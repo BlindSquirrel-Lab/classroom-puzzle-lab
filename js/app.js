@@ -1,0 +1,282 @@
+// Classroom Puzzle Lab: app shell.
+// Each game calls PuzzleLab.registerGame({...}) in its own file.
+// The shell draws the home screen and switches between games using the
+// address bar (#word-guess, #category-match ...), so Back works.
+(function () {
+  var games = [];
+  var packResult = null;
+  var cleanup = null;
+
+  // Small helper to build elements without writing HTML strings.
+  // Text always goes in as text, so teacher words can never break the page.
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    attrs = attrs || {};
+    Object.keys(attrs).forEach(function (k) {
+      var v = attrs[k];
+      if (v === null || v === undefined || v === false) return;
+      if (k === "class") node.className = v;
+      else if (k === "text") node.textContent = v;
+      else if (k.indexOf("on") === 0 && typeof v === "function") node.addEventListener(k.slice(2), v);
+      else node.setAttribute(k, v === true ? "" : v);
+    });
+    (children || []).forEach(function (c) {
+      if (c === null || c === undefined || c === false) return;
+      node.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+    });
+    return node;
+  }
+
+  function shuffle(list) {
+    var a = list.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
+
+  function registerGame(game) { games.push(game); }
+
+  // ---------- Levels ----------
+  var LEVEL_NAMES = { easy: "Easy", medium: "Medium", challenge: "Challenge" };
+
+  function remembered(gameId) {
+    var v = window.PackLoader.safeGet("puzzleLab.level." + gameId);
+    return LEVEL_NAMES[v] ? v : "";
+  }
+
+  // Which level a game opens at. Order:
+  // 1. Teacher locked a level in the pack  2. Level in the link (?level=easy)
+  // 3. Teacher's starting level in the pack  4. Last level used on this computer  5. Game default
+  function resolveLevel(game, params) {
+    var s = packResult.pack.settings[game.settingsKey] || {};
+    if (s.lockLevel && s.level) return { level: s.level, locked: true };
+    var fromLink = String(params.level || "").toLowerCase();
+    if (LEVEL_NAMES[fromLink]) return { level: fromLink, locked: false };
+    if (s.level) return { level: s.level, locked: false };
+    return { level: remembered(game.id) || game.defaultLevel || "medium", locked: false };
+  }
+
+  // ---------- Mastery ----------
+  // Win 3 rounds in a row and the game offers the next level up.
+  // Miss 2 rounds in a row and it offers to step back down.
+  // Progress is saved on this computer only (there are no student accounts).
+  var WINS_TO_MOVE_UP = 3, MISSES_TO_MOVE_DOWN = 2;
+  var LEVEL_ORDER = ["easy", "medium", "challenge"];
+
+  function readMastery(gameId) {
+    try { return JSON.parse(window.PackLoader.safeGet("puzzleLab.mastery." + gameId)) || {}; } catch (e) { return {}; }
+  }
+
+  function makeTracker(gameId, levelInfo, enabled, setLevel) {
+    var box = el("div", { class: "mastery", "aria-live": "polite" });
+    if (!enabled) { box.hidden = true; return { box: box, result: function () {}, levelChanged: function () {} }; }
+
+    var state = readMastery(gameId);
+    if (state.level !== levelInfo.level) state = { level: levelInfo.level, wins: 0, misses: 0 };
+    var note = el("p", { class: "mastery-note" });
+    var banner = el("div", { class: "mastery-banner", hidden: true });
+    box.appendChild(note);
+    box.appendChild(banner);
+
+    function save() { window.PackLoader.safeSet("puzzleLab.mastery." + gameId, JSON.stringify(state)); }
+
+    function drawNote() {
+      note.innerHTML = "";
+      if (state.level === "challenge") {
+        note.appendChild(document.createTextNode("Wins in a row at Challenge: " + state.wins + " "));
+        note.appendChild(el("span", { class: "mastery-star earned", "aria-hidden": "true", text: "★" }));
+        return;
+      }
+      note.appendChild(document.createTextNode("Wins in a row (" + WINS_TO_MOVE_UP + " to level up): "));
+      for (var i = 0; i < WINS_TO_MOVE_UP; i++) {
+        note.appendChild(el("span", { class: "mastery-star" + (i < state.wins ? " earned" : ""), "aria-hidden": "true", text: i < state.wins ? "★" : "☆" }));
+      }
+      note.appendChild(el("span", { class: "sr-only", text: state.wins + " of " + WINS_TO_MOVE_UP }));
+    }
+
+    function offer(direction) {
+      var i = LEVEL_ORDER.indexOf(state.level);
+      var next = LEVEL_ORDER[direction === "up" ? i + 1 : i - 1];
+      if (!next) return;
+      banner.innerHTML = "";
+      banner.appendChild(el("p", {
+        class: "mastery-text",
+        text: direction === "up"
+          ? "You mastered " + LEVEL_NAMES[state.level] + "! Ready for " + LEVEL_NAMES[next] + "?"
+          : "These are tricky! Want to practice at " + LEVEL_NAMES[next] + " for a while?"
+      }));
+      banner.appendChild(el("div", { class: "button-row" }, [
+        el("button", { type: "button", class: "btn btn-primary", text: (direction === "up" ? "Move up to " : "Go to ") + LEVEL_NAMES[next], onclick: function () { banner.hidden = true; setLevel(next); } }),
+        el("button", { type: "button", class: "btn", text: "Stay here", onclick: function () {
+          banner.hidden = true;
+          if (direction === "up") state.wins = 0; else state.misses = 0;
+          save(); drawNote();
+        } })
+      ]));
+      banner.hidden = false;
+    }
+
+    drawNote();
+    return {
+      box: box,
+      // Games call this when a round ends: won = true or false.
+      result: function (won) {
+        if (won) { state.wins++; state.misses = 0; } else { state.misses++; state.wins = 0; }
+        save(); drawNote();
+        if (state.wins >= WINS_TO_MOVE_UP && state.level !== "challenge") offer("up");
+        else if (state.misses >= MISSES_TO_MOVE_DOWN && state.level !== "easy") offer("down");
+        else banner.hidden = true;
+      },
+      levelChanged: function (lv) {
+        state = { level: lv, wins: 0, misses: 0 };
+        banner.hidden = true;
+        save(); drawNote();
+      }
+    };
+  }
+
+  // Level buttons (or a "set by your teacher" note when locked), plus mastery stars.
+  // The returned element has .mastery.result(won) for games to report each round.
+  function levelPicker(gameId, levelInfo, onChange) {
+    var wrap = el("div", { class: "level-wrap" });
+    var masteryOn = packResult.pack.settings.mastery !== false && !levelInfo.locked;
+    if (levelInfo.locked) {
+      wrap.appendChild(el("p", { class: "level-locked" }, [
+        el("span", { class: "label", text: "Level:" }),
+        LEVEL_NAMES[levelInfo.level] + " (set by your teacher)"
+      ]));
+    }
+    var row = el("div", { class: "button-row level-row", role: "group", "aria-label": "Level", hidden: levelInfo.locked });
+    var buttons = {};
+    var tracker;
+    function choose(key) {
+      Object.keys(buttons).forEach(function (k) { buttons[k].setAttribute("aria-pressed", k === key ? "true" : "false"); });
+      window.PackLoader.safeSet("puzzleLab.level." + gameId, key);
+      levelInfo.level = key;
+      tracker.levelChanged(key);
+      onChange(key);
+    }
+    Object.keys(LEVEL_NAMES).forEach(function (key) {
+      buttons[key] = el("button", {
+        type: "button", class: "btn",
+        "aria-pressed": key === levelInfo.level ? "true" : "false",
+        text: LEVEL_NAMES[key],
+        onclick: function () { if (levelInfo.level !== key) choose(key); }
+      });
+      row.appendChild(buttons[key]);
+    });
+    tracker = makeTracker(gameId, levelInfo, masteryOn, choose);
+    wrap.appendChild(row);
+    wrap.appendChild(tracker.box);
+    wrap.mastery = tracker;
+    return wrap;
+  }
+
+  // Clears remembered levels and mastery stars on this computer (for shared Chromebooks).
+  function startFresh() {
+    var keys = [];
+    try { for (var i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i)); } catch (e) { return; }
+    keys.forEach(function (k) {
+      if (k.indexOf("puzzleLab.level.") === 0 || k.indexOf("puzzleLab.mastery.") === 0) window.PackLoader.safeSet(k, null);
+    });
+  }
+
+  // Items with no level tag show at every level; tagged items only at their level.
+  function forLevel(items, level) {
+    return items.filter(function (x) { return !x.level || x.level === level; });
+  }
+
+  function renderHome(app) {
+    document.title = "Classroom Puzzle Lab";
+    app.appendChild(el("h1", { class: "page-title", text: "Pick a puzzle" }));
+    var grid = el("div", { class: "game-grid" });
+    games.forEach(function (g) {
+      grid.appendChild(el("a", { class: "game-card accent-" + g.accent, href: "#" + g.id }, [
+        el("span", { class: "game-card-title", text: g.title }),
+        el("span", { class: "game-card-desc", text: g.description })
+      ]));
+    });
+    app.appendChild(grid);
+    var done = el("span", { class: "sr-only", role: "status" });
+    app.appendChild(el("div", { class: "home-actions" }, [
+      el("button", {
+        type: "button", class: "btn btn-quiet",
+        text: "Start fresh on this computer",
+        title: "Clears saved levels and stars, for a new student on a shared Chromebook",
+        onclick: function (e) {
+          if (!window.confirm("Clear saved levels and stars on this computer? Use this when a new student takes over the Chromebook.")) return;
+          startFresh();
+          e.target.textContent = "Done! Levels and stars cleared.";
+          done.textContent = "Levels and stars cleared.";
+        }
+      }),
+      done
+    ]));
+  }
+
+  function renderGame(app, game, params) {
+    document.title = game.title + " · Classroom Puzzle Lab";
+    app.appendChild(el("div", { class: "game-header" }, [
+      el("a", { class: "btn btn-quiet back-link", href: "#", text: "← All puzzles" }),
+      el("h1", { class: "page-title", text: game.title })
+    ]));
+    var holder = el("section", { class: "game-area", "aria-label": game.title });
+    app.appendChild(holder);
+    cleanup = game.mount(holder, packResult.pack, resolveLevel(game, params)) || null;
+  }
+
+  // Reads "#word-guess?level=easy" into { id: "word-guess", params: { level: "easy" } }.
+  function parseHash() {
+    var h = (location.hash || "").replace(/^#/, "");
+    var q = h.indexOf("?");
+    var id = q === -1 ? h : h.slice(0, q);
+    var params = {};
+    if (q !== -1) h.slice(q + 1).split("&").forEach(function (pair) {
+      var kv = pair.split("=");
+      if (kv[0]) params[decodeURIComponent(kv[0])] = decodeURIComponent(kv[1] || "");
+    });
+    return { id: id, params: params };
+  }
+
+  function route() {
+    if (typeof cleanup === "function") cleanup();
+    cleanup = null;
+    var app = document.getElementById("app");
+    app.innerHTML = "";
+    var where = parseHash();
+    var game = games.filter(function (g) { return g.id === where.id; })[0];
+    if (game) renderGame(app, game, where.params); else renderHome(app);
+    window.scrollTo(0, 0);
+  }
+
+  function renderFooter() {
+    var f = document.getElementById("footer");
+    if (!f) return;
+    var text = "Words from: " + packResult.pack.packName;
+    if (packResult.source === "saved") text += " (saved on this computer)";
+    f.textContent = text;
+  }
+
+  function start() {
+    packResult = window.PackLoader.load();
+    renderFooter();
+    window.addEventListener("hashchange", route);
+    route();
+  }
+
+  window.PuzzleLab = {
+    registerGame: registerGame,
+    start: start,
+    el: el,
+    shuffle: shuffle,
+    pick: pick,
+    levelPicker: levelPicker,
+    startFresh: startFresh,
+    forLevel: forLevel,
+    LEVEL_NAMES: LEVEL_NAMES
+  };
+})();
