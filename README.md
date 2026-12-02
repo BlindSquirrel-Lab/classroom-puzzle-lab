@@ -118,7 +118,11 @@ Use `"+"`, `"-"`, `"x"`, `"/"`.
 - Mixed numbers have a space: `1 1/2`. Spaces around `+` and `-` are optional.
 - The Teacher page checks every problem and tells you if one can't be read.
 
-**How Fraction Lab checks answers.** A round is 5 questions, and 4 right wins the round for mastery. A right answer is never marked wrong:
+**Hints and second tries.** If a student's first answer is wrong, they get a hint and one more try. The hint points to their actual mistake when it can (for 1/3 + 1/4 = 2/7: "It looks like you added the tops and the bottoms…"; "Check the sign. This one is subtract."; for the LCD of 4 and 9, typing 24: "24 works for 4, but 9 does not go into 24 evenly"). Otherwise it nudges toward the next step ("Count by 6s…", "The bottom changed from 3 to 12…"). Hints never give the answer. Easy hints say the most and Challenge hints say the least. After a second wrong answer, the game shows the answer and the steps.
+
+**Scoring.** Right on the first try = 1 point. Right after a hint = ½ point (a half-green dot). A round is 5 questions, and **4 points** wins the round for mastery, so students can't level up on hints alone.
+
+**How Fraction Lab checks answers.** A right answer is never marked wrong:
 - **Easy:** students tap one of 4 answers. Fraction bar pictures and a **Show me how** button help.
 - **Medium:** students type answers. An unsimplified answer like `2/4` counts as right, with a note: "In simplest form, that's 1/2."
 - **Challenge:** an unsimplified answer gets "Almost! Can you simplify it?" with no penalty. If the student answers unsimplified again, it counts as right with the note.

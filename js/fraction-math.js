@@ -281,6 +281,82 @@
     return "";
   }
 
+  // ---------- Hints after a first wrong answer ----------
+  // A nudge toward the method, based on the student's actual answer when possible.
+  // Hints never give away the answer. Easy hints say the most; Challenge hints say the least.
+  function smallestCommonFactor(a, b) {
+    for (var k = 2; k <= Math.min(a, b); k++) if (a % k === 0 && b % k === 0) return k;
+    return 0;
+  }
+
+  function hint(p, input, level) {
+    var r = p.type === "compare" ? null : parseNumber(input);
+    var v = r && r.ok ? r.value : null;
+    var easy = level === "easy", challenge = level === "challenge";
+    var dens, D, k;
+
+    if (p.type === "lcd") {
+      dens = p.fracs.map(function (f) { return f.d; });
+      var big = Math.max.apply(null, dens);
+      var others = dens.filter(function (d) { return d !== big; }).join(" and ");
+      // When the biggest denominator IS the answer, don't name it in the hint.
+      var bigIsAnswer = big === p.answer;
+      if (v && v.d === 1 && v.n > 0) {
+        var works = dens.filter(function (d) { return v.n % d === 0; });
+        var fails = dens.filter(function (d) { return v.n % d !== 0; });
+        if (works.length && fails.length) {
+          return bigIsAnswer
+            ? v.n + " works for " + works.join(" and ") + ", but not for every denominator. Keep looking!"
+            : v.n + " works for " + works.join(" and ") + ", but " + fails.join(" and ") + " does not go into " + v.n + " evenly. Keep looking!";
+        }
+        if (v.n < big) return bigIsAnswer ? "The LCD can't be smaller than the biggest denominator." : "The LCD can't be smaller than the biggest denominator, " + big + ".";
+      }
+      if (bigIsAnswer) return "Look closely at the biggest denominator. Do " + others + " go into it evenly? Sometimes a denominator is already the LCD!";
+      if (challenge) return "Look for the smallest number that " + dens.join(", ") + " all divide into evenly.";
+      if (!easy) return "Count by " + big + "s. Stop at the first number that " + others + " also goes into.";
+      return "Count by " + big + "s: " + big + ", " + big * 2 + ", " + big * 3 + "… Stop at the first number that " + others + " also goes into.";
+    }
+
+    if (p.type === "equivalent") {
+      k = p.newDen / p.frac.d;
+      if (v && v.d === 1 && v.n === p.frac.n + (p.newDen - p.frac.d)) return "It looks like you added. For equal fractions, multiply the top and the bottom by the same number.";
+      if (challenge) return "What number times " + p.frac.d + " makes " + p.newDen + "? Do the same thing to the top.";
+      return "The bottom changed from " + p.frac.d + " to " + p.newDen + ". " + p.frac.d + " × ? = " + p.newDen + ". Multiply the top by that same number.";
+    }
+
+    if (p.type === "simplify") {
+      var f = smallestCommonFactor(p.frac.n, p.frac.d);
+      var start = v && !equal(v, p.frac) ? "Your answer isn't equal to " + raw(p.frac) + ". Divide the top AND the bottom by the same number. " : "";
+      if (challenge) return start + "Find a number that divides both " + p.frac.n + " and " + p.frac.d + " evenly.";
+      return start + "Both " + p.frac.n + " and " + p.frac.d + " can be divided by " + f + ". Try that, then check if you can divide again.";
+    }
+
+    if (p.type === "compare") {
+      if (p.a.n === p.b.n) return "The tops are the same. When the bottom is bigger, the pieces are smaller.";
+      if (p.a.d === p.b.d) return "The bottoms are the same, so compare the tops.";
+      D = lcm(p.a.d, p.b.d);
+      if (challenge) return "Rewrite both fractions with the same denominator, then compare the tops.";
+      return "Change both fractions to " + D + "ths (both " + p.a.d + " and " + p.b.d + " go into " + D + "). Then compare the tops.";
+    }
+
+    // add / subtract
+    D = lcm(p.a.d, p.b.d);
+    if (v) {
+      var topBottom = p.type === "add" ? frac(p.a.n + p.b.n, p.a.d + p.b.d) : frac(p.a.n - p.b.n, Math.abs(p.a.d - p.b.d) || 1);
+      if (equal(v, topBottom)) return "It looks like you " + (p.type === "add" ? "added" : "subtracted") + " the tops and the bottoms. You can only " + (p.type === "add" ? "add" : "subtract") + " the tops when the bottoms match. Find a common denominator first.";
+      if (p.type === "subtract" && equal(v, add(p.a, p.b))) return "Check the sign. This one is subtract.";
+      if (p.type === "add" && equal(v, sub(p.a, p.b))) return "Check the sign. This one is add.";
+      if (r.den === D && !r.mixed) return "Your denominator, " + D + ", is right! Now check the tops: rewrite each fraction as ?/" + D + ".";
+    }
+    if (p.mixed) return "Try changing the mixed numbers to improper fractions first. For example, 1 1/2 = 3/2.";
+    if (challenge) return "Find a common denominator, rewrite both fractions, then " + (p.type === "add" ? "add" : "subtract") + " the tops.";
+    if (p.a.d === D || p.b.d === D) {
+      var other = p.a.d === D ? p.b : p.a;
+      return D + " can be the common denominator. Rewrite " + raw(other) + " as ?/" + D + ", then " + (p.type === "add" ? "add" : "subtract") + " the tops.";
+    }
+    return "Use " + D + " as the common denominator. Rewrite " + raw(p.a) + " and " + raw(p.b) + " as ?/" + D + ", then " + (p.type === "add" ? "add" : "subtract") + " the tops.";
+  }
+
   // ---------- Multiple choice (Easy level) ----------
   function choices(p) {
     var right = answerText(p), list = [right], guard = 0;
@@ -324,7 +400,7 @@
   window.FractionMath = {
     gcd: gcd, lcm: lcm, frac: frac, reduce: reduce, equal: equal, text: text, raw: raw,
     parseNumber: parseNumber, parseProblem: parseProblem, generate: generate,
-    prompt: prompt, explain: explain, answerText: answerText, check: check, choices: choices,
+    prompt: prompt, explain: explain, answerText: answerText, check: check, choices: choices, hint: hint,
     SKILLS: ["lcd", "equivalent", "simplify", "compare", "add", "subtract"],
     SKILL_NAMES: { lcd: "Least common denominator", equivalent: "Equivalent fractions", simplify: "Simplify", compare: "Compare", add: "Add", subtract: "Subtract" }
   };

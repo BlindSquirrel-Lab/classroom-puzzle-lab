@@ -294,6 +294,8 @@ select { font: inherit; font-size: 0.95rem; padding: 8px 10px; min-height: 48px;
 .fl-dot { display: inline-block; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--text-soft); margin: 0 3px; vertical-align: -2px; }
 .fl-dot.right { background: var(--good); border-color: var(--good); }
 .fl-dot.missed { background: var(--bad); border-color: var(--bad); }
+.fl-dot.hinted { background: linear-gradient(90deg, var(--good) 50%, transparent 50%); border-color: var(--good); }
+.fl-feedback.nudge { color: var(--text); background: var(--surface-2); border-left: 6px solid var(--accent-4); border-radius: var(--radius); padding: 8px 12px; text-align: left; }
 .fl-card { background: var(--surface); border-radius: 14px; padding: 16px; max-width: 760px; margin: 0 auto; text-align: center; }
 .fl-prompt { font-weight: 700; font-size: 1.05rem; margin: 4px 0 10px; }
 .fl-problem { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; font-size: 2rem; font-weight: 800; margin: 6px 0 12px; }

@@ -7,7 +7,8 @@
 //               count as right, with a note showing the simplest form.
 //   Challenge - denominators up to 20, mixed numbers, LCD of 3 fractions. Unsimplified
 //               answers get "Almost! Can you simplify it?" once, with no penalty.
-// A right answer is never marked wrong. Getting 4 of 5 right counts as a win for mastery.
+// A right answer is never marked wrong. A first wrong answer gets a hint and a second try:
+// right on the first try = 1 point, right after a hint = ½ point. 4 points wins the round (mastery).
 (function () {
   var el = PuzzleLab.el, FM = window.FractionMath;
   var ROUND = 5, WIN_SCORE = 4;
@@ -39,7 +40,7 @@
     var cfg = pack.fractions;
     var level = levelInfo.level;
     var skill = "mix";
-    var round, index, score, current, askedToSimplify, answered, wrongChoices;
+    var round, index, score, current, askedToSimplify, answered, wrongChoices, hinted;
 
     var levels = PuzzleLab.levelPicker("fraction-lab", levelInfo, function (lv) { level = lv; newRound(); });
     root.appendChild(levels);
@@ -87,10 +88,10 @@
 
     function drawProgress() {
       progress.innerHTML = "";
-      progress.appendChild(document.createTextNode(index < ROUND ? "Question " + (index + 1) + " of " + ROUND + " (4 right wins)  " : "Round finished  "));
+      progress.appendChild(document.createTextNode(index < ROUND ? "Question " + (index + 1) + " of " + ROUND + " (4 points wins)  " : "Round finished  "));
       for (var i = 0; i < ROUND; i++) {
         var cls = "fl-dot";
-        if (i < index || (i === index && answered)) cls += round[i].result ? " right" : " missed";
+        if (i < index || (i === index && answered)) cls += " " + (round[i].result || "missed");
         progress.appendChild(el("span", { class: cls, "aria-hidden": "true" }));
       }
       progress.appendChild(el("span", { class: "sr-only", text: "Score " + score }));
@@ -127,7 +128,7 @@
 
     function showQuestion() {
       card.innerHTML = "";
-      answered = false; askedToSimplify = false; wrongChoices = []; input = null;
+      answered = false; askedToSimplify = false; wrongChoices = []; input = null; hinted = false;
       if (index >= ROUND) return showEnd();
       current = round[index];
       drawProgress();
@@ -200,11 +201,22 @@
         if (input) input.select();
         return;
       }
+      // First wrong answer: give a hint and a second try.
+      if (res.status === "wrong" && !hinted) {
+        hinted = true;
+        if (choiceBtn) { choiceBtn.disabled = true; choiceBtn.classList.add("picked-wrong"); }
+        setFeedback("Not yet. Here's a hint: " + FM.hint(current, value, level), "nudge");
+        if (input) input.select();
+        return;
+      }
       answered = true;
-      current.result = res.status === "correct";
-      if (current.result) {
-        score++;
-        setFeedback((["Yes!", "Correct!", "Nice work!", "You got it!"][Math.floor(Math.random() * 4)]) + (res.message ? " " + res.message : ""), "good");
+      current.result = res.status === "correct" ? (hinted ? "hinted" : "right") : "missed";
+      if (res.status === "correct") {
+        score += hinted ? 0.5 : 1;
+        var praise = hinted
+          ? ["You got it with a hint!", "Yes! That hint helped.", "Nice comeback!"][Math.floor(Math.random() * 3)] + " (½ point)"
+          : ["Yes!", "Correct!", "Nice work!", "You got it!"][Math.floor(Math.random() * 4)];
+        setFeedback(praise + (res.message ? " " + res.message : ""), "good");
         if (choiceBtn) choiceBtn.classList.add("picked-right");
       } else {
         setFeedback("Not quite. The answer is " + FM.answerText(current) + "." + (res.message ? " " + res.message : ""), "bad");
@@ -220,8 +232,13 @@
     function showEnd() {
       drawProgress();
       var won = score >= WIN_SCORE;
-      card.appendChild(el("p", { class: "fl-score", text: "You got " + score + " out of " + ROUND + "!" }));
-      card.appendChild(el("p", { class: "fl-prompt", text: won ? (score === ROUND ? "Perfect round!" : "Great job! You won this round.") : "Good practice! Get " + WIN_SCORE + " right to win a round." }));
+      var hints = round.filter(function (p) { return p.result === "hinted"; }).length;
+      var shown = Math.floor(score) + (score % 1 ? "½" : "");
+      card.appendChild(el("p", { class: "fl-score", text: "You scored " + shown + " out of " + ROUND + "!" }));
+      if (hints) card.appendChild(el("p", { class: "how-to", text: hints + (hints === 1 ? " answer" : " answers") + " used a hint (½ point each)." }));
+      card.appendChild(el("p", { class: "fl-prompt", text: won
+        ? (score === ROUND ? "Perfect round!" : "Great job! You won this round.")
+        : "Good practice! Score " + WIN_SCORE + " points to win a round." + (hints ? " Try to get more right on the first try." : "") }));
       card.appendChild(el("div", { class: "button-row" }, [el("button", { type: "button", class: "btn btn-primary", text: "New round", onclick: newRound })]));
       levels.mastery.result(won);
     }
