@@ -144,6 +144,12 @@ main:focus { outline: none; }
 
 .level-locked { text-align: center; margin: 8px 0; font-weight: 700; }
 .level-row { margin-bottom: 4px; }
+.mastery-note { text-align: center; font-size: 0.85rem; color: var(--text-soft); margin: 0 0 6px; }
+.mastery-star { font-size: 1.1rem; margin: 0 1px; color: var(--text-soft); }
+.mastery-star.earned { color: var(--present); -webkit-text-stroke: 1px var(--text); }
+.mastery-banner { background: var(--surface); border: 3px solid var(--good); border-radius: 14px; padding: 10px 14px; margin: 6px auto 10px; max-width: 620px; text-align: center; }
+.mastery-text { font-weight: 800; font-size: 1.05rem; margin: 4px 0; }
+.home-actions { text-align: center; margin-top: 28px; }
 .cm-names { text-align: center; background: var(--surface); border-radius: var(--radius); padding: 8px 12px; margin: 0 auto 10px; max-width: 720px; }
 .button-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 14px 0; }
 

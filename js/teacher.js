@@ -36,7 +36,8 @@
       "Starting levels: " + [["Word Guess", "wordGuess"], ["Category Match", "categoryMatch"], ["Number Logic", "numberLogic"]].map(function (g) {
         var s = p.settings[g[1]];
         return g[0] + " " + (s.level ? s.level + (s.lockLevel ? " (locked)" : "") : "students choose");
-      }).join(", ")
+      }).join(", "),
+      "Mastery (level up after 3 wins in a row): " + (p.settings.mastery === false ? "off" : "on")
     ].forEach(function (t) { statsEl.appendChild(li(t)); });
     listEl.innerHTML = "";
     result.errors.forEach(function (t) { listEl.appendChild(li("Problem: " + t, "err")); });
@@ -163,6 +164,7 @@
 
   function buildSettings() {
     var settings = PackLoader.load().pack.settings;
+    $("mastery-on").checked = settings.mastery !== false;
     var wrap = $("settings-rows");
     wrap.innerHTML = "";
     GAMES.forEach(function (g) {
@@ -189,7 +191,7 @@
 
   function packWithSettings() {
     var raw = JSON.parse(JSON.stringify(currentRaw()));
-    raw.settings = {};
+    raw.settings = { mastery: $("mastery-on").checked };
     GAMES.forEach(function (g) {
       raw.settings[g.key] = { level: controls[g.key].sel.value, lockLevel: controls[g.key].lock.checked };
     });

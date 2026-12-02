@@ -44,7 +44,8 @@
     var answer, guesses, current, done, clueShown, revealed;
 
     root.appendChild(el("p", { class: "how-to", text: "Guess the hidden word. Type a word and press Enter. The colors tell you how close you are." }));
-    root.appendChild(PuzzleLab.levelPicker("word-guess", levelInfo, function (lv) { level = lv; rules = RULES[lv]; setupLevel(); }));
+    var levels = PuzzleLab.levelPicker("word-guess", levelInfo, function (lv) { level = lv; rules = RULES[lv]; setupLevel(); });
+    root.appendChild(levels);
 
     var lengthRow = el("div", { class: "button-row", role: "group", "aria-label": "Word length" });
     var lengthButtons = {};
@@ -61,7 +62,11 @@
     var message = el("div", { class: "message", role: "status", "aria-live": "polite" });
     var triesNote = el("p", { class: "how-to" });
     var hintBtn = el("button", { type: "button", class: "btn", onclick: giveHint });
-    var newBtn = el("button", { type: "button", class: "btn btn-primary", text: "New word", onclick: newGame });
+    var newBtn = el("button", { type: "button", class: "btn btn-primary", text: "New word", onclick: function () {
+      // Skipping a word after guessing counts as a miss for mastery.
+      if (!done && guesses.length) levels.mastery.result(false);
+      newGame();
+    } });
     var legend = el("div", { class: "wg-legend" }, [
       el("span", { class: "lg-correct", text: "Right spot" }),
       el("span", { class: "lg-present", text: "In the word, wrong spot" }),
@@ -221,10 +226,12 @@
         done = true;
         setMessage(["Amazing!", "You got it!", "Great thinking!", "Nice work!", "Well done!", "You did it!", "Phew, you did it!"][guesses.length - 1], "good");
         showAnswer();
+        levels.mastery.result(true);
       } else if (guesses.length >= rules.tries) {
         done = true;
         setMessage("Good try! The word was " + answer.word + ".", "bad");
         showAnswer();
+        levels.mastery.result(false);
       } else {
         setMessage("", "");
       }

@@ -25,9 +25,15 @@
     var puzzle, words, selected, solved, mistakes, done, guessed;
 
     root.appendChild(el("p", { class: "how-to", text: "Find 4 groups of 4 words that go together. Pick 4 words, then press Check." }));
-    root.appendChild(PuzzleLab.levelPicker("category-match", levelInfo, function (lv) { level = lv; rules = RULES[lv]; lastPuzzle = 0; setupLevel(); }));
+    var levels = PuzzleLab.levelPicker("category-match", levelInfo, function (lv) { level = lv; rules = RULES[lv]; lastPuzzle = 0; setupLevel(); });
+    root.appendChild(levels);
 
-    var picker = el("select", { id: "cm-picker", onchange: function () { lastPuzzle = Number(picker.value); newGame(); } });
+    var picker = el("select", { id: "cm-picker", onchange: function () {
+      // Leaving a puzzle partway through counts as a miss for mastery.
+      if (!done && (mistakes > 0 || solved.length > 0)) levels.mastery.result(false);
+      lastPuzzle = Number(picker.value);
+      newGame();
+    } });
     var pickerWrap = el("div", { class: "select-wrap" }, [el("label", { class: "label", for: "cm-picker", text: "Puzzle:" }), picker]);
     var noPuzzles = el("p", { class: "empty-note", hidden: true });
     var namesBox = el("p", { class: "cm-names", hidden: true });
@@ -157,6 +163,7 @@
           done = true;
           setMessage(mistakes === 0 ? "Perfect! No mistakes!" : "You found all 4 groups!", "good");
           finish();
+          levels.mastery.result(true);
         } else {
           setMessage("Yes! You found a group.", "good");
         }
@@ -172,6 +179,7 @@
         selected = [];
         setMessage("Good try! Here are the groups.", "bad");
         finish();
+        levels.mastery.result(false);
       } else {
         setMessage(rules.oneAway && best === 3 ? "So close! One word is in the wrong group." : "Not quite. Try a different mix.", "bad");
       }

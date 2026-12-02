@@ -37,7 +37,7 @@
       wordGuess: { words: [] },
       categoryMatch: { puzzles: [] },
       numberLogic: { challengeOperations: ["+", "-", "x", "/"] },
-      settings: { wordGuess: { level: "", lockLevel: false }, categoryMatch: { level: "", lockLevel: false }, numberLogic: { level: "", lockLevel: false } }
+      settings: { mastery: true, wordGuess: { level: "", lockLevel: false }, categoryMatch: { level: "", lockLevel: false }, numberLogic: { level: "", lockLevel: false } }
     };
 
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
@@ -119,7 +119,11 @@
     // ---- Class settings (starting level and lock for each game) ----
     if (raw.settings !== undefined) {
       if (!raw.settings || typeof raw.settings !== "object") warnings.push("\"settings\" should be in { curly brackets }; ignored.");
-      else GAME_KEYS.forEach(function (key) {
+      else {
+        if (raw.settings.mastery === false) pack.settings.mastery = false;
+        else if (raw.settings.mastery !== undefined && raw.settings.mastery !== true) warnings.push("Settings: \"mastery\" should be true or false (no quotes). Mastery stays on.");
+      }
+      if (raw.settings && typeof raw.settings === "object") GAME_KEYS.forEach(function (key) {
         var s = raw.settings[key];
         if (!s) return;
         pack.settings[key].level = readLevel(s.level, "Settings for " + key, warnings);

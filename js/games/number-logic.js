@@ -231,7 +231,8 @@
     var level = levelInfo.level;
 
     root.appendChild(el("p", { class: "how-to", text: "Fill every box so each row and each column has each number only once. In a cage (thick lines), the numbers must make the target." }));
-    root.appendChild(PuzzleLab.levelPicker("number-logic", levelInfo, function (lv) { level = lv; newGame(); }));
+    var levels = PuzzleLab.levelPicker("number-logic", levelInfo, function (lv) { level = lv; newGame(); });
+    root.appendChild(levels);
 
     var ruleNote = el("p", { class: "how-to" });
     var board = el("div", { class: "nl-board", role: "grid", "aria-label": "Number grid" });
@@ -245,7 +246,12 @@
     side.appendChild(el("div", { class: "button-row" }, [
       el("button", { type: "button", class: "btn", text: "Check", onclick: check }),
       el("button", { type: "button", class: "btn", text: "Clear", onclick: function () { entries = puzzle.givens.slice(); solvedFlag = false; setMessage("", ""); draw(); } }),
-      el("button", { type: "button", class: "btn btn-primary", text: "New puzzle", onclick: newGame })
+      el("button", { type: "button", class: "btn btn-primary", text: "New puzzle", onclick: function () {
+        // Giving up on a started puzzle counts as a miss for mastery.
+        var started = entries.some(function (x, i) { return x && !puzzle.givens[i]; });
+        if (!solvedFlag && started) levels.mastery.result(false);
+        newGame();
+      } })
     ]));
 
     function newGame() {
@@ -324,7 +330,7 @@
       entries[selectedCell] = v;
       if (entries.indexOf(0) === -1) {
         var right = entries.every(function (x, i) { return x === puzzle.solution[i]; });
-        if (right) { solvedFlag = true; setMessage("You solved it! Great logic!", "good"); }
+        if (right) { solvedFlag = true; setMessage("You solved it! Great logic!", "good"); levels.mastery.result(true); }
         else setMessage("The grid is full, but something is not right. Press Check.", "bad");
       } else setMessage("", "");
       draw();

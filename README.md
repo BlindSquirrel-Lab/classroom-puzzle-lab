@@ -152,6 +152,19 @@ Or type it into `content/teacher-pack.js` yourself, at the bottom:
 
 The **Teacher** page lists a link for every game and level, for example `.../index.html#word-guess?level=easy`. Post different links in Google Classroom for different groups. A link only sets the starting level: students can still switch unless the level is locked. A locked level wins over a link.
 
+### Mastery: moving up and down
+
+Mastery is **on** by default. Under the level buttons, students see stars: ☆☆☆.
+- **3 wins in a row** at a level fills the stars, and the game offers the next level up ("You mastered Easy! Ready for Medium?").
+- **2 misses in a row** offers to step back down to practice.
+- Students choose **Move up** or **Stay here**. The game never switches levels without asking.
+
+What counts as a miss: running out of tries or mistakes, or skipping to a new word or puzzle after starting one.
+
+To turn it off, uncheck **Mastery** on the Teacher page, or set `"mastery": false` in `settings`. Mastery is always off for a game whose level is locked.
+
+**Shared Chromebooks:** there are no student accounts, so stars and levels are saved on the Chromebook, not for each student. When a new student sits down, click **Start fresh on this computer** at the bottom of the home page.
+
 ---
 
 ## Folder guide
