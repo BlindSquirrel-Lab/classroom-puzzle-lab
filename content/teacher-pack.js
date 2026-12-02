@@ -15,6 +15,9 @@
 //     "simplify 6/8", "compare 3/5 2/3", or "2/3 = ?/12".
 //   - Number Logic operations: "+", "-", "x", "/". Medium uses
 //     "mediumOperations" (try ["x"] for times-tables practice).
+//   - Crossword lists: each word needs a "clue". Word Search lists are just
+//     words. Both take 3 to 12 letters, letters only.
+//   - Cross-Number operations: "+", "-", "x", "/" for each level.
 //   - "settings" at the bottom sets each game's starting level and lock.
 //     "level": "" means students choose. The Teacher page can fill this in.
 //     "mastery": true offers a level up after 3 wins in a row (false = off).
@@ -85,6 +88,43 @@ window.TEACHER_PACK = {
     "challengeOperations": ["+", "-", "x", "/"]
   },
 
+  "crossword": {
+    "puzzles": [
+      {
+        "title": "Weather and Sky",
+        "words": [
+          { "word": "cloud",    "clue": "White or gray, floating in the sky." },
+          { "word": "rain",     "clue": "Water that falls from clouds." },
+          { "word": "thunder",  "clue": "The loud boom you hear in a storm." },
+          { "word": "rainbow",  "clue": "Colors in the sky after rain." },
+          { "word": "snow",     "clue": "Cold, white flakes that fall in winter." },
+          { "word": "sunny",    "clue": "A bright day with no clouds." },
+          { "word": "wind",     "clue": "Moving air you can feel but not see." },
+          { "word": "storm",    "clue": "Bad weather with wind and rain." },
+          { "word": "planet",   "clue": "Earth is one. It travels around the Sun." },
+          { "word": "star",     "clue": "A tiny light in the night sky. The Sun is one." },
+          { "word": "moon",     "clue": "It shines at night and changes shape." },
+          { "word": "weather",  "clue": "Rain, sun, wind, and snow are all kinds of this." }
+        ]
+      }
+    ]
+  },
+
+  "wordSearch": {
+    "puzzles": [
+      {
+        "title": "Around School",
+        "words": ["pencil", "folder", "eraser", "library", "teacher", "recess", "lunch", "music", "science", "reading", "math", "desk"]
+      }
+    ]
+  },
+
+  "crossNumber": {
+    "easyOperations": ["+", "-"],
+    "mediumOperations": ["+", "x"],
+    "challengeOperations": ["+", "-", "x", "/"]
+  },
+
   "fractions": {
     "skills": ["lcd", "equivalent", "simplify", "compare", "add", "subtract"],
     "maxDenominator": 20,
@@ -104,6 +144,9 @@ window.TEACHER_PACK = {
     "wordGuess":     { "level": "", "lockLevel": false },
     "categoryMatch": { "level": "", "lockLevel": false },
     "numberLogic":   { "level": "", "lockLevel": false },
-    "fractions":     { "level": "", "lockLevel": false }
+    "fractions":     { "level": "", "lockLevel": false },
+    "crossword":     { "level": "", "lockLevel": false },
+    "wordSearch":    { "level": "", "lockLevel": false },
+    "crossNumber":   { "level": "", "lockLevel": false }
   }
 };

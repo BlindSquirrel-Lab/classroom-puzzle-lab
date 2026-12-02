@@ -215,6 +215,100 @@
       "/"
     ]
   },
+  "crossword": {
+    "puzzles": [
+      {
+        "title": "Weather and Sky",
+        "words": [
+          {
+            "word": "cloud",
+            "clue": "White or gray, floating in the sky."
+          },
+          {
+            "word": "rain",
+            "clue": "Water that falls from clouds."
+          },
+          {
+            "word": "thunder",
+            "clue": "The loud boom you hear in a storm."
+          },
+          {
+            "word": "rainbow",
+            "clue": "Colors in the sky after rain."
+          },
+          {
+            "word": "snow",
+            "clue": "Cold, white flakes that fall in winter."
+          },
+          {
+            "word": "sunny",
+            "clue": "A bright day with no clouds."
+          },
+          {
+            "word": "wind",
+            "clue": "Moving air you can feel but not see."
+          },
+          {
+            "word": "storm",
+            "clue": "Bad weather with wind and rain."
+          },
+          {
+            "word": "planet",
+            "clue": "Earth is one. It travels around the Sun."
+          },
+          {
+            "word": "star",
+            "clue": "A tiny light in the night sky. The Sun is one."
+          },
+          {
+            "word": "moon",
+            "clue": "It shines at night and changes shape."
+          },
+          {
+            "word": "weather",
+            "clue": "Rain, sun, wind, and snow are all kinds of this."
+          }
+        ]
+      }
+    ]
+  },
+  "wordSearch": {
+    "puzzles": [
+      {
+        "title": "Around School",
+        "words": [
+          "pencil",
+          "folder",
+          "eraser",
+          "library",
+          "teacher",
+          "recess",
+          "lunch",
+          "music",
+          "science",
+          "reading",
+          "math",
+          "desk"
+        ]
+      }
+    ]
+  },
+  "crossNumber": {
+    "easyOperations": [
+      "+",
+      "-"
+    ],
+    "mediumOperations": [
+      "+",
+      "x"
+    ],
+    "challengeOperations": [
+      "+",
+      "-",
+      "x",
+      "/"
+    ]
+  },
   "fractions": {
     "skills": [
       "lcd",
@@ -253,6 +347,18 @@
       "lockLevel": false
     },
     "fractions": {
+      "level": "",
+      "lockLevel": false
+    },
+    "crossword": {
+      "level": "",
+      "lockLevel": false
+    },
+    "wordSearch": {
+      "level": "",
+      "lockLevel": false
+    },
+    "crossNumber": {
       "level": "",
       "lockLevel": false
     }

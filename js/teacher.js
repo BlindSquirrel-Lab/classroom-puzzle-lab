@@ -16,6 +16,11 @@
     return window.TEACHER_PACK || {};
   }
 
+  function listText(lists) {
+    if (!lists.length) return "no lists of your own";
+    return lists.length + " list(s): " + lists.map(function (l) { return l.title + " (" + l.words.length + " words)"; }).join(", ");
+  }
+
   function countTags(items) {
     var c = { easy: 0, medium: 0, challenge: 0 };
     items.forEach(function (x) { if (x.level) c[x.level]++; });
@@ -32,13 +37,16 @@
       "Word Guess: " + counts[4] + " four-letter, " + counts[5] + " five-letter, " + counts[6] + " six-letter words",
       "Category Match: " + p.categoryMatch.puzzles.length + " puzzle(s)" + (p.categoryMatch.puzzles.length ? ": " + p.categoryMatch.puzzles.map(function (x) { return x.title; }).join(", ") : ""),
       "Number Logic Medium uses: " + p.numberLogic.mediumOperations.join("  ") + "; Challenge uses: " + p.numberLogic.challengeOperations.join("  "),
+      "Crossword: " + listText(p.crossword.puzzles) + " (plus Word Guess words that have a clue)",
+      "Word Search: " + listText(p.wordSearch.puzzles) + " (plus all Word Guess words)",
+      "Cross-Number uses: Easy " + p.crossNumber.easyOperations.join(" ") + "; Medium " + p.crossNumber.mediumOperations.join(" ") + "; Challenge " + p.crossNumber.challengeOperations.join(" "),
       "Level tags: " + countTags(p.wordGuess.words) + " words, " + countTags(p.categoryMatch.puzzles) + " category puzzles (untagged items show at every level)",
       "Fraction Lab: skills on: " + p.fractions.skills.map(function (s) { return FractionMath.SKILL_NAMES[s]; }).join(", ") +
         "; largest denominator " + p.fractions.maxDenominator + "; " + p.fractions.problems.length + " problem(s) of your own" +
         (p.fractions.useOnlyMyProblems ? " (only these are used when there are enough)" : ""),
-      "Starting levels: " + [["Word Guess", "wordGuess"], ["Category Match", "categoryMatch"], ["Number Logic", "numberLogic"], ["Fraction Lab", "fractions"]].map(function (g) {
-        var s = p.settings[g[1]];
-        return g[0] + " " + (s.level ? s.level + (s.lockLevel ? " (locked)" : "") : "students choose");
+      "Starting levels: " + GAMES.map(function (g) {
+        var s = p.settings[g.key];
+        return g.name + " " + (s.level ? s.level + (s.lockLevel ? " (locked)" : "") : "students choose");
       }).join(", "),
       "Mastery (level up after 3 wins in a row): " + (p.settings.mastery === false ? "off" : "on")
     ].forEach(function (t) { statsEl.appendChild(li(t)); });
@@ -110,7 +118,7 @@
     var stats = document.createElement("ul");
     describe(result, stats, $("check-list"));
     Array.prototype.slice.call(stats.children).reverse().forEach(function (c) { $("check-list").insertBefore(c, $("check-list").firstChild); });
-    var usable = result.pack.wordGuess.words.length || result.pack.categoryMatch.puzzles.length || raw.fractions || raw.numberLogic;
+    var usable = result.pack.wordGuess.words.length || result.pack.categoryMatch.puzzles.length || raw.fractions || raw.numberLogic || raw.crossword || raw.wordSearch || raw.crossNumber;
     if (!usable) { setMsg("Nothing usable was found in this pack. See the problems below.", "bad"); return; }
     checked = raw;
     $("use-btn").disabled = false;
@@ -154,7 +162,10 @@
     { key: "wordGuess", id: "word-guess", name: "Word Guess" },
     { key: "categoryMatch", id: "category-match", name: "Category Match" },
     { key: "numberLogic", id: "number-logic", name: "Number Logic" },
-    { key: "fractions", id: "fraction-lab", name: "Fraction Lab" }
+    { key: "fractions", id: "fraction-lab", name: "Fraction Lab" },
+    { key: "crossword", id: "crossword", name: "Crossword" },
+    { key: "wordSearch", id: "word-search", name: "Word Search" },
+    { key: "crossNumber", id: "cross-number", name: "Cross-Number" }
   ];
   var LEVEL_NAMES = { easy: "Easy", medium: "Medium", challenge: "Challenge" };
   var controls = {};

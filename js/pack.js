@@ -19,7 +19,7 @@
   // Check a raw pack object. Returns { pack, errors, warnings }.
   // Bad items are skipped with a message instead of breaking the app.
   var LEVELS = ["easy", "medium", "challenge"];
-  var GAME_KEYS = ["wordGuess", "categoryMatch", "numberLogic", "fractions"];
+  var GAME_KEYS = ["wordGuess", "categoryMatch", "numberLogic", "fractions", "crossword", "wordSearch", "crossNumber"];
 
   // Reads an optional "level" tag. Returns "easy", "medium", "challenge", or "" (all levels).
   function readLevel(value, label, warnings) {
@@ -37,8 +37,11 @@
       wordGuess: { words: [] },
       categoryMatch: { puzzles: [] },
       numberLogic: { mediumOperations: ["+", "x"], challengeOperations: ["+", "-", "x", "/"] },
+      crossword: { puzzles: [] },
+      wordSearch: { puzzles: [] },
+      crossNumber: { easyOperations: ["+", "-"], mediumOperations: ["+", "x"], challengeOperations: ["+", "-", "x", "/"] },
       fractions: { skills: ["lcd", "equivalent", "simplify", "compare", "add", "subtract"], maxDenominator: 20, useOnlyMyProblems: false, problems: [] },
-      settings: { mastery: true, wordGuess: { level: "", lockLevel: false }, categoryMatch: { level: "", lockLevel: false }, numberLogic: { level: "", lockLevel: false }, fractions: { level: "", lockLevel: false } }
+      settings: { mastery: true, wordGuess: { level: "", lockLevel: false }, categoryMatch: { level: "", lockLevel: false }, numberLogic: { level: "", lockLevel: false }, fractions: { level: "", lockLevel: false }, crossword: { level: "", lockLevel: false }, wordSearch: { level: "", lockLevel: false }, crossNumber: { level: "", lockLevel: false } }
     };
 
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
@@ -104,20 +107,70 @@
     }
 
     // ---- Number Logic ----
-    ["mediumOperations", "challengeOperations"].forEach(function (key) {
-      var ops = raw.numberLogic && raw.numberLogic[key];
-      if (ops === undefined) return;
-      if (!Array.isArray(ops)) { warnings.push("Number Logic: \"" + key + "\" should be a list in [square brackets]; ignored."); return; }
-      var map = { "+": "+", "-": "-", "x": "x", "*": "x", "×": "x", "/": "/", "÷": "/" };
-      var picked = [];
-      ops.forEach(function (o) {
-        var m = map[String(o).trim().toLowerCase()];
-        if (m && picked.indexOf(m) === -1) picked.push(m);
-        else if (!m) warnings.push("Number Logic " + key + ": \"" + o + "\" is not an operation. Use \"+\", \"-\", \"x\", or \"/\".");
+    function readOps(section, name, keys) {
+      keys.forEach(function (key) {
+        var ops = raw[section] && raw[section][key];
+        if (ops === undefined) return;
+        if (!Array.isArray(ops)) { warnings.push(name + ": \"" + key + "\" should be a list in [square brackets]; ignored."); return; }
+        var map = { "+": "+", "-": "-", "x": "x", "*": "x", "×": "x", "/": "/", "÷": "/" };
+        var picked = [];
+        ops.forEach(function (o) {
+          var m = map[String(o).trim().toLowerCase()];
+          if (m && picked.indexOf(m) === -1) picked.push(m);
+          else if (!m) warnings.push(name + " " + key + ": \"" + o + "\" is not an operation. Use \"+\", \"-\", \"x\", or \"/\".");
+        });
+        if (picked.length) pack[section][key] = picked;
+        else warnings.push(name + ": no usable operations in " + key + ", so the usual ones are used.");
       });
-      if (picked.length) pack.numberLogic[key] = picked;
-      else warnings.push("Number Logic: no usable operations in " + key + ", so the usual ones are used.");
-    });
+    }
+    readOps("numberLogic", "Number Logic", ["mediumOperations", "challengeOperations"]);
+    readOps("crossNumber", "Cross-Number", ["easyOperations", "mediumOperations", "challengeOperations"]);
+
+    // ---- Crossword and Word Search lists ----
+    // Words: letters only, 3 to 12 letters. Crossword words also need a clue.
+    function readLists(section, name, withClues) {
+      var lists = raw[section] && raw[section].puzzles;
+      if (lists === undefined) return;
+      if (!Array.isArray(lists)) { errors.push("\"" + section + "\" → \"puzzles\" must be a list in [ square brackets ]."); return; }
+      lists.forEach(function (p, i) {
+        var label = name + " list " + (i + 1) + (p && p.title ? " (\"" + p.title + "\")" : "");
+        if (!p || !Array.isArray(p.words)) { errors.push(label + " has no \"words\" list; skipped."); return; }
+        var seen = {}, words = [];
+        p.words.forEach(function (item, wi) {
+          var word = typeof item === "string" ? item : item && item.word;
+          if (typeof word !== "string") { warnings.push(label + ": item " + (wi + 1) + " has no \"word\"; skipped."); return; }
+          var clean = word.trim().toUpperCase();
+          if (!/^[A-Z]+$/.test(clean)) { warnings.push(label + ": \"" + word + "\" has spaces, numbers, or symbols; skipped. Use letters only."); return; }
+          if (clean.length < 3 || clean.length > 12) { warnings.push(label + ": \"" + word + "\" has " + clean.length + " letters; skipped. Use 3 to 12 letters."); return; }
+          if (seen[clean]) { warnings.push(label + ": \"" + word + "\" is listed twice; the extra copy was skipped."); return; }
+          if (withClues) {
+            var clue = item && typeof item === "object" && typeof item.clue === "string" ? item.clue.trim() : "";
+            if (!clue) { warnings.push(label + ": \"" + word + "\" needs a \"clue\"; skipped."); return; }
+            seen[clean] = true;
+            words.push({ word: clean, clue: clue });
+          } else {
+            seen[clean] = true;
+            words.push(clean);
+          }
+        });
+        var min = withClues ? 3 : 4;
+        if (words.length < min) { errors.push(label + " needs at least " + min + " good words; skipped."); return; }
+        if (withClues) {
+          // A word that shares no letter with any other word can never cross them.
+          words.forEach(function (w) {
+            var crosses = words.some(function (o) { return o !== w && o.word.split("").some(function (ch) { return w.word.indexOf(ch) !== -1; }); });
+            if (!crosses) warnings.push(label + ": \"" + w.word.toLowerCase() + "\" shares no letters with the other words, so it will always be left out.");
+          });
+        }
+        pack[section].puzzles.push({
+          title: (p.title && String(p.title).trim()) || (name + " " + (i + 1)),
+          words: words,
+          level: readLevel(p.level, label, warnings)
+        });
+      });
+    }
+    readLists("crossword", "Crossword", true);
+    readLists("wordSearch", "Word Search", false);
 
     // ---- Fractions ----
     var fr = raw.fractions;
