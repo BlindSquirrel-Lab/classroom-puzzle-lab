@@ -1,0 +1,135 @@
+# Classroom Puzzle Lab
+
+Simple puzzle games for the classroom. They run in one Chrome tab, with no logins, no student accounts, no ads, and no tracking. Nothing is sent over the internet.
+
+**Round 1 games**
+1. **Word Guess**: find a hidden 4, 5, or 6-letter word in 6 tries. Has clues and letter hints.
+2. **Category Match**: sort 16 words into 4 groups.
+3. **Number Logic**: number-grid puzzles at Easy, Medium, and Challenge levels. A new puzzle is made every time.
+
+All words and categories come from a **Teacher Content Pack** you can edit.
+
+---
+
+## Preview it on your Mac
+
+**Easiest way:**
+1. Open Finder and go to your home folder, then `Classroom-Puzzle-Lab`.
+2. Right-click `index.html`, choose **Open With**, then **Google Chrome**.
+
+That's it. Everything works this way, including your own word lists.
+
+**Optional, a local web server** (this acts more like a real website):
+1. Open the **Terminal** app.
+2. Paste this line and press Return:
+
+```bash
+cd ~/Classroom-Puzzle-Lab && python3 -m http.server 8000
+```
+
+3. In Chrome, go to `http://localhost:8000`
+4. When you're done, click the Terminal window and press **Control + C** to stop it.
+
+---
+
+## Add your classwork words
+
+There are two ways. Use **Way 1** for words every student should get. Use **Way 2** to quickly try a list on one computer.
+
+### Way 1: Edit the content pack file (all students)
+
+1. Open `content/teacher-pack.js` in a plain text editor. TextEdit works if you first turn off curly quotes: in TextEdit choose **Edit → Substitutions** and uncheck **Smart Quotes**. (A free editor like VS Code also works.)
+2. Change the words. Keep the first line `window.TEACHER_PACK = {` and the last line `};` as they are.
+3. Save, then refresh Chrome (press **Command + R**).
+4. Open the **Teacher** page (top right corner) to check for mistakes.
+
+**Word Guess words** go in this list. Words must be **4, 5, or 6 letters, letters only**. The clue is optional but helps a lot.
+
+```js
+"wordGuess": {
+  "words": [
+    { "word": "plant", "hint": "A living thing with roots, a stem, and leaves." },
+    { "word": "moon",  "hint": "It shines in the night sky." },
+    { "word": "planet" }
+  ]
+},
+```
+
+Students pick 4, 5, or 6 letters on the game screen. If a length has no words, that button is greyed out.
+
+**Category Match puzzles**: each puzzle needs a title and **exactly 4 groups of 4 words**. A word can only be in one group. Words can be anything short, including math facts like `"3 x 4"`.
+
+```js
+"categoryMatch": {
+  "puzzles": [
+    {
+      "title": "Unit 3 Science",
+      "groups": [
+        { "name": "States of matter", "words": ["solid", "liquid", "gas", "plasma"] },
+        { "name": "Parts of a plant", "words": ["root", "stem", "leaf", "flower"] },
+        { "name": "Weather tools",    "words": ["thermometer", "barometer", "rain gauge", "wind vane"] },
+        { "name": "Energy sources",   "words": ["sun", "wind", "coal", "water"] }
+      ]
+    }
+  ]
+},
+```
+
+Oops! In that example, "wind" is in two groups. The Teacher page will catch that and tell you.
+
+**Number Logic** makes its own puzzles. You can choose which operations the Challenge level uses. For example, for a class that has only learned adding and subtracting:
+
+```js
+"numberLogic": {
+  "challengeOperations": ["+", "-"]
+}
+```
+
+Use `"+"`, `"-"`, `"x"`, `"/"`.
+
+**Typing rules that matter:**
+- Every word goes inside `"double quotes"`.
+- Put a comma between items, but **not** after the last item in a list.
+- If the games stop showing your words, open the Teacher page. It will point to the problem.
+
+### Way 2: Teacher page (just this computer)
+
+1. Click **Teacher** in the top corner.
+2. Paste a pack into the box, or click **Open a file** and choose a `.json` file (try `content/sample-pack.json`).
+3. Click **Check pack**, then **Use this pack**.
+
+This only changes the games in that one Chrome browser. Click **Go back to the built-in pack** to undo. **Download this pack** saves a copy you can share or keep.
+
+---
+
+## Folder guide
+
+```
+Classroom-Puzzle-Lab/
+├── index.html              The puzzle home page (open this)
+├── teacher.html            Teacher page: check, try, and download packs
+├── README.md               This guide
+├── content/
+│   ├── teacher-pack.js     YOUR WORDS (edit this one)
+│   └── sample-pack.json    Same words as a plain .json file, for the Teacher page
+├── css/style.css           Colors, sizes, light and dark mode
+└── js/
+    ├── app.js              Home screen and switching between games
+    ├── pack.js             Reads and checks the content pack
+    ├── theme.js            Light/dark mode button
+    ├── teacher.js          Teacher page
+    └── games/
+        ├── word-guess.js
+        ├── category-match.js
+        └── number-logic.js
+```
+
+**Adding a game later:** make a new file in `js/games/`, have it call `PuzzleLab.registerGame({...})` like the other three, and add one `<script>` line for it in `index.html`. It shows up on the home screen automatically.
+
+## Why the words are in a `.js` file and not `.json`
+
+Chrome won't let a page read a separate `.json` file when you double-click `index.html` to open it. A `.js` file loads fine, so double-clicking still works on a Mac or a Chromebook. Apart from its first and last lines, the file is written exactly like JSON.
+
+## Putting it online later (optional)
+
+The folder is a plain static website. It can go on GitHub Pages or any simple web host as is. Nothing needs to be installed or built.

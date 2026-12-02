@@ -1,0 +1,210 @@
+{
+  "packName": "Sample Pack",
+  "wordGuess": {
+    "words": [
+      {
+        "word": "frog",
+        "hint": "A small green animal that hops and lives near ponds."
+      },
+      {
+        "word": "moon",
+        "hint": "It shines in the night sky."
+      },
+      {
+        "word": "kind",
+        "hint": "Being nice and helpful to others."
+      },
+      {
+        "word": "seed",
+        "hint": "A plant grows from this."
+      },
+      {
+        "word": "wind",
+        "hint": "Moving air you can feel but not see."
+      },
+      {
+        "word": "plant",
+        "hint": "A living thing with roots, a stem, and leaves."
+      },
+      {
+        "word": "cloud",
+        "hint": "White or gray, floating in the sky. It can bring rain."
+      },
+      {
+        "word": "brave",
+        "hint": "Not afraid to do something hard."
+      },
+      {
+        "word": "ocean",
+        "hint": "A very large body of salt water."
+      },
+      {
+        "word": "solve",
+        "hint": "To find the answer to a problem."
+      },
+      {
+        "word": "habit",
+        "hint": "Something you do so often you do it without thinking."
+      },
+      {
+        "word": "spell",
+        "hint": "To say or write the letters of a word in order."
+      },
+      {
+        "word": "planet",
+        "hint": "Earth is one. It travels around the Sun."
+      },
+      {
+        "word": "friend",
+        "hint": "Someone you like and trust."
+      },
+      {
+        "word": "number",
+        "hint": "Seven, ten, and one hundred are all one of these."
+      },
+      {
+        "word": "listen",
+        "hint": "To pay attention to sounds or words."
+      },
+      {
+        "word": "travel",
+        "hint": "To go from one place to another, often far away."
+      }
+    ]
+  },
+  "categoryMatch": {
+    "puzzles": [
+      {
+        "title": "Around School",
+        "groups": [
+          {
+            "name": "Things in a backpack",
+            "words": [
+              "pencil",
+              "folder",
+              "eraser",
+              "lunchbox"
+            ]
+          },
+          {
+            "name": "School subjects",
+            "words": [
+              "math",
+              "science",
+              "reading",
+              "music"
+            ]
+          },
+          {
+            "name": "Places at school",
+            "words": [
+              "library",
+              "gym",
+              "office",
+              "cafeteria"
+            ]
+          },
+          {
+            "name": "Words for a test",
+            "words": [
+              "quiz",
+              "exam",
+              "check",
+              "review"
+            ]
+          }
+        ]
+      },
+      {
+        "title": "ESL Everyday Words",
+        "groups": [
+          {
+            "name": "Kitchen things",
+            "words": [
+              "spoon",
+              "bowl",
+              "oven",
+              "sink"
+            ]
+          },
+          {
+            "name": "Weather words",
+            "words": [
+              "sunny",
+              "rainy",
+              "windy",
+              "snowy"
+            ]
+          },
+          {
+            "name": "Feelings",
+            "words": [
+              "happy",
+              "tired",
+              "angry",
+              "excited"
+            ]
+          },
+          {
+            "name": "Action verbs",
+            "words": [
+              "run",
+              "jump",
+              "write",
+              "read"
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Math Facts",
+        "groups": [
+          {
+            "name": "Equals 12",
+            "words": [
+              "3 x 4",
+              "6 + 6",
+              "20 - 8",
+              "24 / 2"
+            ]
+          },
+          {
+            "name": "Equals 10",
+            "words": [
+              "5 x 2",
+              "7 + 3",
+              "15 - 5",
+              "30 / 3"
+            ]
+          },
+          {
+            "name": "Equals 18",
+            "words": [
+              "9 x 2",
+              "9 + 9",
+              "25 - 7",
+              "36 / 2"
+            ]
+          },
+          {
+            "name": "Equals 20",
+            "words": [
+              "4 x 5",
+              "11 + 9",
+              "28 - 8",
+              "40 / 2"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "numberLogic": {
+    "challengeOperations": [
+      "+",
+      "-",
+      "x",
+      "/"
+    ]
+  }
+}

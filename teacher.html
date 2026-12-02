@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Teacher Page · Classroom Puzzle Lab</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/theme.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html">Classroom Puzzle Lab</a>
+    <nav class="topbar-actions">
+      <button type="button" class="btn btn-quiet" id="theme-toggle" aria-label="Switch light or dark mode">Dark mode</button>
+      <a class="btn btn-quiet" href="index.html">Puzzles</a>
+    </nav>
+  </header>
+
+  <main id="teacher">
+    <h1 class="page-title">Teacher page</h1>
+
+    <section class="panel">
+      <h2>Words in use right now</h2>
+      <ul class="stat-list" id="current-stats"></ul>
+      <ul class="check-list" id="current-checks"></ul>
+      <div class="button-row" style="justify-content:flex-start">
+        <button type="button" class="btn" id="download-current">Download this pack</button>
+        <button type="button" class="btn" id="use-builtin">Go back to the built-in pack</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Try a new pack on this computer</h2>
+      <p>Paste a pack below (or open a <code>.json</code> file), press <strong>Check pack</strong>, then <strong>Use this pack</strong>.
+        It is saved only in this Chrome browser on this computer. To change the pack for every student, edit
+        <code>content/teacher-pack.js</code> instead (see the README).</p>
+      <p><label class="label" for="file-input">Open a file:</label> <input type="file" id="file-input" accept=".json,.js,.txt,application/json"></p>
+      <textarea id="pack-text" spellcheck="false" aria-label="Pack text"></textarea>
+      <div class="button-row" style="justify-content:flex-start">
+        <button type="button" class="btn" id="check-btn">Check pack</button>
+        <button type="button" class="btn btn-primary" id="use-btn" disabled>Use this pack</button>
+        <button type="button" class="btn" id="load-current">Copy the current pack into the box</button>
+      </div>
+      <div class="message" id="check-message" role="status" aria-live="polite"></div>
+      <ul class="check-list" id="check-list"></ul>
+    </section>
+  </main>
+
+  <script src="content/teacher-pack.js"></script>
+  <script src="js/pack.js"></script>
+  <script src="js/teacher.js"></script>
+</body>
+</html>
