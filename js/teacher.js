@@ -31,7 +31,7 @@
       "Pack name: " + p.packName + (result.source === "saved" ? " (saved on this computer)" : result.source === "built-in" ? " (built-in file)" : ""),
       "Word Guess: " + counts[4] + " four-letter, " + counts[5] + " five-letter, " + counts[6] + " six-letter words",
       "Category Match: " + p.categoryMatch.puzzles.length + " puzzle(s)" + (p.categoryMatch.puzzles.length ? ": " + p.categoryMatch.puzzles.map(function (x) { return x.title; }).join(", ") : ""),
-      "Number Logic Challenge uses: " + p.numberLogic.challengeOperations.join("  "),
+      "Number Logic Medium uses: " + p.numberLogic.mediumOperations.join("  ") + "; Challenge uses: " + p.numberLogic.challengeOperations.join("  "),
       "Level tags: " + countTags(p.wordGuess.words) + " words, " + countTags(p.categoryMatch.puzzles) + " category puzzles (untagged items show at every level)",
       "Fraction Lab: skills on: " + p.fractions.skills.map(function (s) { return FractionMath.SKILL_NAMES[s]; }).join(", ") +
         "; largest denominator " + p.fractions.maxDenominator + "; " + p.fractions.problems.length + " problem(s) of your own" +
@@ -169,6 +169,12 @@
   function buildSettings() {
     var settings = PackLoader.load().pack.settings;
     $("mastery-on").checked = settings.mastery !== false;
+    var mediumOps = PackLoader.load().pack.numberLogic.mediumOperations.join(",");
+    var opsSel = $("nl-medium-ops");
+    if (![].some.call(opsSel.options, function (o) { return o.value === mediumOps; })) {
+      opsSel.appendChild(make("option", { value: mediumOps }, "As in your pack: " + mediumOps.split(",").join(" ")));
+    }
+    opsSel.value = mediumOps;
     var wrap = $("settings-rows");
     wrap.innerHTML = "";
     GAMES.forEach(function (g) {
@@ -196,6 +202,8 @@
   function packWithSettings() {
     var raw = JSON.parse(JSON.stringify(currentRaw()));
     raw.settings = { mastery: $("mastery-on").checked };
+    raw.numberLogic = raw.numberLogic || {};
+    raw.numberLogic.mediumOperations = $("nl-medium-ops").value.split(",");
     GAMES.forEach(function (g) {
       raw.settings[g.key] = { level: controls[g.key].sel.value, lockLevel: controls[g.key].lock.checked };
     });

@@ -36,7 +36,7 @@
       packName: "Untitled Pack",
       wordGuess: { words: [] },
       categoryMatch: { puzzles: [] },
-      numberLogic: { challengeOperations: ["+", "-", "x", "/"] },
+      numberLogic: { mediumOperations: ["+", "x"], challengeOperations: ["+", "-", "x", "/"] },
       fractions: { skills: ["lcd", "equivalent", "simplify", "compare", "add", "subtract"], maxDenominator: 20, useOnlyMyProblems: false, problems: [] },
       settings: { mastery: true, wordGuess: { level: "", lockLevel: false }, categoryMatch: { level: "", lockLevel: false }, numberLogic: { level: "", lockLevel: false }, fractions: { level: "", lockLevel: false } }
     };
@@ -104,18 +104,20 @@
     }
 
     // ---- Number Logic ----
-    var ops = raw.numberLogic && raw.numberLogic.challengeOperations;
-    if (Array.isArray(ops)) {
+    ["mediumOperations", "challengeOperations"].forEach(function (key) {
+      var ops = raw.numberLogic && raw.numberLogic[key];
+      if (ops === undefined) return;
+      if (!Array.isArray(ops)) { warnings.push("Number Logic: \"" + key + "\" should be a list in [square brackets]; ignored."); return; }
       var map = { "+": "+", "-": "-", "x": "x", "*": "x", "×": "x", "/": "/", "÷": "/" };
       var picked = [];
       ops.forEach(function (o) {
         var m = map[String(o).trim().toLowerCase()];
         if (m && picked.indexOf(m) === -1) picked.push(m);
-        else if (!m) warnings.push("Number Logic: \"" + o + "\" is not an operation. Use \"+\", \"-\", \"x\", or \"/\".");
+        else if (!m) warnings.push("Number Logic " + key + ": \"" + o + "\" is not an operation. Use \"+\", \"-\", \"x\", or \"/\".");
       });
-      if (picked.length) pack.numberLogic.challengeOperations = picked;
-      else warnings.push("Number Logic: no usable operations, so all four are used.");
-    }
+      if (picked.length) pack.numberLogic[key] = picked;
+      else warnings.push("Number Logic: no usable operations in " + key + ", so the usual ones are used.");
+    });
 
     // ---- Fractions ----
     var fr = raw.fractions;

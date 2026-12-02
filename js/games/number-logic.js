@@ -1,6 +1,6 @@
 // Number Logic: fill the grid so every row and column uses each number once.
 // Easy:      4x4, some numbers already filled in.
-// Medium:    4x4 with "cages" - the numbers in a cage add up to its target.
+// Medium:    4x4 with "cages" that use + and x (teacher can choose).
 // Challenge: 6x6 with cages that use + - x / (teacher can choose which).
 // A new puzzle is made every time, and each one has exactly one answer.
 (function () {
@@ -8,7 +8,7 @@
 
   var LEVELS = {
     easy:      { label: "Easy",      size: 4, cages: false, givens: 7 },
-    medium:    { label: "Medium",    size: 4, cages: true,  sizes: [[1, 1], [2, 6], [3, 3]], ops: ["+"] },
+    medium:    { label: "Medium",    size: 4, cages: true,  sizes: [[1, 1], [2, 6], [3, 3]] },
     challenge: { label: "Challenge", size: 6, cages: true,  sizes: [[1, 1], [2, 10], [3, 7], [4, 2]] }
   };
   var SYMBOL = { "+": "+", "-": "−", "x": "×", "/": "÷" };
@@ -255,12 +255,12 @@
     ]));
 
     function newGame() {
-      puzzle = generate(level, pack.numberLogic.challengeOperations);
+      puzzle = generate(level, level === "medium" ? pack.numberLogic.mediumOperations : pack.numberLogic.challengeOperations);
       entries = puzzle.givens.slice();
       selectedCell = puzzle.givens.indexOf(0);
       solvedFlag = false;
       var n = puzzle.n;
-      ruleNote.textContent = "Use the numbers 1 to " + n + "." + (puzzle.cages ? " Example: a cage marked 7+ adds up to 7." : "");
+      ruleNote.textContent = "Use the numbers 1 to " + n + "." + (puzzle.cages ? " Example: " + example(puzzle.cages) : "");
       board.style.gridTemplateColumns = "repeat(" + n + ", auto)";
       board.className = "nl-board size-" + n;
       pad.innerHTML = "";
@@ -270,6 +270,20 @@
       pad.appendChild(el("button", { type: "button", class: "btn", text: "Erase", onclick: function () { enter(0); } }));
       setMessage("", "");
       draw();
+    }
+
+    // One example line that matches the operations in this puzzle.
+    function example(cages) {
+      var has = {};
+      cages.forEach(function (c) { has[c.op] = true; });
+      var parts = [];
+      if (has["+"]) parts.push("a cage marked 7+ adds up to 7");
+      if (has["x"]) parts.push("a cage marked 12× multiplies to 12");
+      if (has["-"]) parts.push("2− means one number minus the other is 2");
+      if (has["/"]) parts.push("2÷ means one number divided by the other is 2");
+      if (!parts.length) return "";
+      var first = parts[0].charAt(0).toUpperCase() + parts[0].slice(1);
+      return [first].concat(parts.slice(1)).join("; ") + ".";
     }
 
     function setMessage(text, kind) {

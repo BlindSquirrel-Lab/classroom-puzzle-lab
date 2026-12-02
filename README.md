@@ -78,15 +78,16 @@ Students pick 4, 5, or 6 letters on the game screen. If a length has no words, t
 
 Oops! In that example, "wind" is in two groups. The Teacher page will catch that and tell you.
 
-**Number Logic** makes its own puzzles. You can choose which operations the Challenge level uses. For example, for a class that has only learned adding and subtracting:
+**Number Logic** makes its own puzzles. You can choose which operations the Medium and Challenge levels use. For example, for times-tables practice on Medium, and a Challenge level without dividing:
 
 ```js
 "numberLogic": {
-  "challengeOperations": ["+", "-"]
+  "mediumOperations": ["x"],
+  "challengeOperations": ["+", "-", "x"]
 }
 ```
 
-Use `"+"`, `"-"`, `"x"`, `"/"`.
+Use `"+"`, `"-"`, `"x"`, `"/"`. Medium uses adding and multiplying unless you change it. You can also pick Medium's operations on the Teacher page under **Class settings**.
 
 **Typing rules that matter:**
 - Every word goes inside `"double quotes"`.
@@ -149,7 +150,7 @@ Every game has **Easy**, **Medium**, and **Challenge**.
 |---|---|---|---|
 | **Word Guess** | 7 tries, clue shown, first letter given | 6 tries, clues when asked | 6 tries, no hints |
 | **Category Match** | Group names shown, 6 mistakes | Names hidden, 4 mistakes, "So close!" help | Names hidden, 3 mistakes, no help |
-| **Number Logic** | 4×4 with numbers filled in | 4×4 with adding cages | 6×6 cages with + − × ÷ |
+| **Number Logic** | 4×4 with numbers filled in | 4×4 cages with + and × | 6×6 cages with + − × ÷ |
 | **Fraction Lab** | Denominators up to 6, tap answers, pictures | Up to 12, type answers | Up to 20, mixed numbers, LCD of 3 fractions |
 
 ### Give a word or puzzle a level (optional)

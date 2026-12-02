@@ -204,6 +204,10 @@
     ]
   },
   "numberLogic": {
+    "mediumOperations": [
+      "+",
+      "x"
+    ],
     "challengeOperations": [
       "+",
       "-",

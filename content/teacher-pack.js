@@ -13,6 +13,8 @@
 //     puzzle to show it only at that level. Untagged items show at every level.
 //   - Fraction problems can be typed like: "1/3 + 1/4", "LCD 4 6",
 //     "simplify 6/8", "compare 3/5 2/3", or "2/3 = ?/12".
+//   - Number Logic operations: "+", "-", "x", "/". Medium uses
+//     "mediumOperations" (try ["x"] for times-tables practice).
 //   - "settings" at the bottom sets each game's starting level and lock.
 //     "level": "" means students choose. The Teacher page can fill this in.
 //     "mastery": true offers a level up after 3 wins in a row (false = off).
@@ -79,6 +81,7 @@ window.TEACHER_PACK = {
   },
 
   "numberLogic": {
+    "mediumOperations": ["+", "x"],
     "challengeOperations": ["+", "-", "x", "/"]
   },
 
