@@ -6,6 +6,7 @@ Simple puzzle games for the classroom. They run in one Chrome tab, with no login
 1. **Word Guess**: find a hidden 4, 5, or 6-letter word in 6 tries. Has clues and letter hints.
 2. **Category Match**: sort 16 words into 4 groups.
 3. **Number Logic**: number-grid puzzles at Easy, Medium, and Challenge levels. A new puzzle is made every time.
+4. **Fraction Lab**: rounds of 5 questions on least common denominators, equivalent fractions, simplifying, comparing, adding, and subtracting.
 
 All words and categories come from a **Teacher Content Pack** you can edit.
 
@@ -92,6 +93,40 @@ Use `"+"`, `"-"`, `"x"`, `"/"`.
 - Put a comma between items, but **not** after the last item in a list.
 - If the games stop showing your words, open the Teacher page. It will point to the problem.
 
+**Fraction Lab** makes its own problems, and you can add problems from a class assignment. Type each problem in one of these ways:
+
+```js
+"fractions": {
+  "skills": ["lcd", "equivalent", "simplify", "compare", "add", "subtract"],
+  "maxDenominator": 12,
+  "useOnlyMyProblems": false,
+  "problems": [
+    "LCD 4 6",
+    "simplify 6/8",
+    "compare 3/5 2/3",
+    "2/3 = ?/12",
+    "1/3 + 1/4",
+    "3/4 - 1/6",
+    { "problem": "1 1/2 + 2/3", "level": "challenge" }
+  ]
+},
+```
+
+- `"skills"`: remove any skill your class hasn't learned yet.
+- `"maxDenominator"`: the largest bottom number in made-up problems (4 to 20).
+- `"useOnlyMyProblems": true` uses only your problems when there are enough for the level and skill. With `false`, about half the questions are yours.
+- Mixed numbers have a space: `1 1/2`. Spaces around `+` and `-` are optional.
+- The Teacher page checks every problem and tells you if one can't be read.
+
+**How Fraction Lab checks answers.** A round is 5 questions, and 4 right wins the round for mastery. A right answer is never marked wrong:
+- **Easy:** students tap one of 4 answers. Fraction bar pictures and a **Show me how** button help.
+- **Medium:** students type answers. An unsimplified answer like `2/4` counts as right, with a note: "In simplest form, that's 1/2."
+- **Challenge:** an unsimplified answer gets "Almost! Can you simplify it?" with no penalty. If the student answers unsimplified again, it counts as right with the note.
+- **"Simplify" questions** always ask for simplest form, since that's the skill being practiced.
+- A common denominator that isn't the *least* one, like 24 for 1/4 and 1/6, gets "Almost! Is there a smaller one?"
+- Improper fractions (5/4) and mixed numbers (1 1/4) both count. Decimals get a reminder to use a fraction.
+- When an answer is wrong, the game shows the right answer and the steps. If a student added the tops and the bottoms (1/3 + 1/4 = 2/7), it points that out.
+
 ### Way 2: Teacher page (just this computer)
 
 1. Click **Teacher** in the top corner.
@@ -111,6 +146,7 @@ Every game has **Easy**, **Medium**, and **Challenge**.
 | **Word Guess** | 7 tries, clue shown, first letter given | 6 tries, clues when asked | 6 tries, no hints |
 | **Category Match** | Group names shown, 6 mistakes | Names hidden, 4 mistakes, "So close!" help | Names hidden, 3 mistakes, no help |
 | **Number Logic** | 4×4 with numbers filled in | 4×4 with adding cages | 6×6 cages with + − × ÷ |
+| **Fraction Lab** | Denominators up to 6, tap answers, pictures | Up to 12, type answers | Up to 20, mixed numbers, LCD of 3 fractions |
 
 ### Give a word or puzzle a level (optional)
 
@@ -183,10 +219,12 @@ Classroom-Puzzle-Lab/
     ├── pack.js             Reads and checks the content pack
     ├── theme.js            Light/dark mode button
     ├── teacher.js          Teacher page
+    ├── fraction-math.js    Fraction math and answer checking
     └── games/
         ├── word-guess.js
         ├── category-match.js
-        └── number-logic.js
+        ├── number-logic.js
+        └── fraction-lab.js
 ```
 
 **Adding a game later:** make a new file in `js/games/`, have it call `PuzzleLab.registerGame({...})` like the other three, and add one `<script>` line for it in `index.html`. It shows up on the home screen automatically.

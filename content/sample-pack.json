@@ -211,6 +211,29 @@
       "/"
     ]
   },
+  "fractions": {
+    "skills": [
+      "lcd",
+      "equivalent",
+      "simplify",
+      "compare",
+      "add",
+      "subtract"
+    ],
+    "maxDenominator": 20,
+    "useOnlyMyProblems": false,
+    "problems": [
+      "LCD 4 6",
+      "simplify 6/8",
+      "compare 3/5 2/3",
+      "2/3 = ?/12",
+      "1/3 + 1/4",
+      {
+        "problem": "1 1/2 + 2/3",
+        "level": "challenge"
+      }
+    ]
+  },
   "settings": {
     "mastery": true,
     "wordGuess": {
@@ -222,6 +245,10 @@
       "lockLevel": false
     },
     "numberLogic": {
+      "level": "",
+      "lockLevel": false
+    },
+    "fractions": {
       "level": "",
       "lockLevel": false
     }

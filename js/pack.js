@@ -19,7 +19,7 @@
   // Check a raw pack object. Returns { pack, errors, warnings }.
   // Bad items are skipped with a message instead of breaking the app.
   var LEVELS = ["easy", "medium", "challenge"];
-  var GAME_KEYS = ["wordGuess", "categoryMatch", "numberLogic"];
+  var GAME_KEYS = ["wordGuess", "categoryMatch", "numberLogic", "fractions"];
 
   // Reads an optional "level" tag. Returns "easy", "medium", "challenge", or "" (all levels).
   function readLevel(value, label, warnings) {
@@ -37,7 +37,8 @@
       wordGuess: { words: [] },
       categoryMatch: { puzzles: [] },
       numberLogic: { challengeOperations: ["+", "-", "x", "/"] },
-      settings: { mastery: true, wordGuess: { level: "", lockLevel: false }, categoryMatch: { level: "", lockLevel: false }, numberLogic: { level: "", lockLevel: false } }
+      fractions: { skills: ["lcd", "equivalent", "simplify", "compare", "add", "subtract"], maxDenominator: 20, useOnlyMyProblems: false, problems: [] },
+      settings: { mastery: true, wordGuess: { level: "", lockLevel: false }, categoryMatch: { level: "", lockLevel: false }, numberLogic: { level: "", lockLevel: false }, fractions: { level: "", lockLevel: false } }
     };
 
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
@@ -114,6 +115,41 @@
       });
       if (picked.length) pack.numberLogic.challengeOperations = picked;
       else warnings.push("Number Logic: no usable operations, so all four are used.");
+    }
+
+    // ---- Fractions ----
+    var fr = raw.fractions;
+    if (fr !== undefined && (!fr || typeof fr !== "object")) warnings.push("\"fractions\" should be in { curly brackets }; ignored.");
+    else if (fr) {
+      var allSkills = pack.fractions.skills.slice();
+      if (Array.isArray(fr.skills)) {
+        var picked2 = [];
+        fr.skills.forEach(function (s) {
+          var k = String(s).trim().toLowerCase();
+          if (allSkills.indexOf(k) !== -1) { if (picked2.indexOf(k) === -1) picked2.push(k); }
+          else warnings.push("Fractions: \"" + s + "\" is not a skill. Use: " + allSkills.join(", ") + ".");
+        });
+        if (picked2.length) pack.fractions.skills = picked2;
+        else warnings.push("Fractions: no usable skills, so all skills are on.");
+      }
+      if (fr.maxDenominator !== undefined) {
+        var md = Number(fr.maxDenominator);
+        if (md >= 4 && md <= 20 && Math.floor(md) === md) pack.fractions.maxDenominator = md;
+        else warnings.push("Fractions: \"maxDenominator\" should be a whole number from 4 to 20. Using 20.");
+      }
+      pack.fractions.useOnlyMyProblems = fr.useOnlyMyProblems === true;
+      if (fr.problems !== undefined && !Array.isArray(fr.problems)) errors.push("\"fractions\" → \"problems\" must be a list in [ square brackets ].");
+      else (fr.problems || []).forEach(function (item, i) {
+        var str = typeof item === "string" ? item : item && item.problem;
+        if (typeof str !== "string") { warnings.push("Fraction problem " + (i + 1) + " has no \"problem\"; skipped."); return; }
+        var parsed = window.FractionMath ? window.FractionMath.parseProblem(str) : { ok: false, message: "Fraction tools did not load." };
+        if (!parsed.ok) { warnings.push("Fraction problem \"" + str + "\": " + parsed.message + " Skipped."); return; }
+        pack.fractions.problems.push({
+          source: str,
+          problem: parsed.problem,
+          level: item && typeof item === "object" ? readLevel(item.level, "Fraction problem \"" + str + "\"", warnings) : ""
+        });
+      });
     }
 
     // ---- Class settings (starting level and lock for each game) ----

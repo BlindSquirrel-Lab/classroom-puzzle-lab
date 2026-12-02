@@ -33,7 +33,10 @@
       "Category Match: " + p.categoryMatch.puzzles.length + " puzzle(s)" + (p.categoryMatch.puzzles.length ? ": " + p.categoryMatch.puzzles.map(function (x) { return x.title; }).join(", ") : ""),
       "Number Logic Challenge uses: " + p.numberLogic.challengeOperations.join("  "),
       "Level tags: " + countTags(p.wordGuess.words) + " words, " + countTags(p.categoryMatch.puzzles) + " category puzzles (untagged items show at every level)",
-      "Starting levels: " + [["Word Guess", "wordGuess"], ["Category Match", "categoryMatch"], ["Number Logic", "numberLogic"]].map(function (g) {
+      "Fraction Lab: skills on: " + p.fractions.skills.map(function (s) { return FractionMath.SKILL_NAMES[s]; }).join(", ") +
+        "; largest denominator " + p.fractions.maxDenominator + "; " + p.fractions.problems.length + " problem(s) of your own" +
+        (p.fractions.useOnlyMyProblems ? " (only these are used when there are enough)" : ""),
+      "Starting levels: " + [["Word Guess", "wordGuess"], ["Category Match", "categoryMatch"], ["Number Logic", "numberLogic"], ["Fraction Lab", "fractions"]].map(function (g) {
         var s = p.settings[g[1]];
         return g[0] + " " + (s.level ? s.level + (s.lockLevel ? " (locked)" : "") : "students choose");
       }).join(", "),
@@ -107,7 +110,7 @@
     var stats = document.createElement("ul");
     describe(result, stats, $("check-list"));
     Array.prototype.slice.call(stats.children).reverse().forEach(function (c) { $("check-list").insertBefore(c, $("check-list").firstChild); });
-    var usable = result.pack.wordGuess.words.length || result.pack.categoryMatch.puzzles.length;
+    var usable = result.pack.wordGuess.words.length || result.pack.categoryMatch.puzzles.length || raw.fractions || raw.numberLogic;
     if (!usable) { setMsg("Nothing usable was found in this pack. See the problems below.", "bad"); return; }
     checked = raw;
     $("use-btn").disabled = false;
@@ -150,7 +153,8 @@
   var GAMES = [
     { key: "wordGuess", id: "word-guess", name: "Word Guess" },
     { key: "categoryMatch", id: "category-match", name: "Category Match" },
-    { key: "numberLogic", id: "number-logic", name: "Number Logic" }
+    { key: "numberLogic", id: "number-logic", name: "Number Logic" },
+    { key: "fractions", id: "fraction-lab", name: "Fraction Lab" }
   ];
   var LEVEL_NAMES = { easy: "Easy", medium: "Medium", challenge: "Challenge" };
   var controls = {};

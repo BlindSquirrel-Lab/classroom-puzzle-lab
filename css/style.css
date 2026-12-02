@@ -32,6 +32,7 @@
   --accent-1: #1b7a3a;
   --accent-2: #7a3fc4;
   --accent-3: #c2410c;
+  --accent-4: #0e7490;
 
   --radius: 10px;
   --font: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
@@ -69,6 +70,7 @@
   --accent-1: #6fd38a;
   --accent-2: #c3a0f5;
   --accent-3: #ffa36b;
+  --accent-4: #5fd0e6;
   color-scheme: dark;
 }
 
@@ -285,6 +287,59 @@ select { font: inherit; font-size: 0.95rem; padding: 8px 10px; min-height: 48px;
 .nl-board.solved { border-color: var(--good); }
 .nl-pad { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
 .nl-pad .btn { min-width: 56px; font-size: 1.3rem; }
+
+/* ---------- Fraction Lab ---------- */
+.game-card.accent-4 { border-top-color: var(--accent-4); }
+.fl-progress { text-align: center; font-weight: 700; margin: 4px 0 8px; }
+.fl-dot { display: inline-block; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--text-soft); margin: 0 3px; vertical-align: -2px; }
+.fl-dot.right { background: var(--good); border-color: var(--good); }
+.fl-dot.missed { background: var(--bad); border-color: var(--bad); }
+.fl-card { background: var(--surface); border-radius: 14px; padding: 16px; max-width: 760px; margin: 0 auto; text-align: center; }
+.fl-prompt { font-weight: 700; font-size: 1.05rem; margin: 4px 0 10px; }
+.fl-problem { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; font-size: 2rem; font-weight: 800; margin: 6px 0 12px; }
+.fr-wrap { display: inline-flex; align-items: center; gap: 4px; }
+.fr { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.fr-top { padding: 0 6px 2px; border-bottom: 4px solid var(--text); min-width: 1.4em; }
+.fr-bot { padding: 2px 6px 0; min-width: 1.4em; }
+.fr-whole { font-size: 2.1rem; }
+.fr-sym { font-size: 1.8rem; color: var(--text-soft); }
+.fr-box { display: inline-flex; align-items: center; justify-content: center; min-width: 1.6em; height: 1.4em; border: 3px dashed var(--border); border-radius: 8px; color: var(--text-soft); font-size: 1.4rem; }
+.fr-bars { display: flex; flex-direction: column; gap: 6px; align-items: center; margin-bottom: 10px; }
+.fr-bar-row { display: flex; align-items: center; gap: 10px; }
+.fr-bar { display: flex; width: 300px; height: 28px; border: 3px solid var(--text); border-radius: 6px; overflow: hidden; }
+.fr-bar span { flex: 1; border-right: 2px solid var(--text); }
+.fr-bar span:last-child { border-right: none; }
+.fr-bar span.on { background: var(--accent-4); }
+.fr-bar-label { font-weight: 800; min-width: 3em; text-align: left; }
+.fl-answer { display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
+.fl-choice { min-width: 96px; font-size: 1.3rem; min-height: 56px; }
+.fl-choice.picked-right { background: var(--good); color: #fff; border-color: var(--good); opacity: 1; }
+.fl-choice.picked-wrong { background: var(--bad); color: #fff; border-color: var(--bad); opacity: 1; }
+.fl-input { font: inherit; font-size: 1.5rem; font-weight: 800; text-align: center; width: 200px; min-height: 56px; border-radius: var(--radius); border: 3px solid var(--border); background: var(--bg); color: var(--text); }
+.fl-tip { width: 100%; margin: 4px 0 0; font-size: 0.85rem; color: var(--text-soft); }
+.fl-feedback { min-height: 1.6em; font-weight: 700; font-size: 1.05rem; margin: 8px auto; max-width: 620px; }
+.fl-feedback.good { color: var(--good); }
+.fl-feedback.bad { color: var(--bad); }
+.fl-feedback.almost { color: var(--text); background: var(--present); border-radius: var(--radius); padding: 8px 12px; color: var(--present-text); }
+.fl-feedback.hint { color: var(--text-soft); }
+.fl-steps { text-align: left; max-width: 560px; margin: 8px auto; background: var(--bg); border-radius: var(--radius); padding: 10px 14px 10px 34px; }
+.fl-steps li { margin: 4px 0; }
+.fl-score { font-size: 1.8rem; font-weight: 800; margin: 10px 0 4px; }
+.fl-toolbar { display: flex; justify-content: center; align-items: center; gap: 8px 24px; flex-wrap: wrap; margin-bottom: 8px; }
+.fl-toolbar .select-wrap { margin-bottom: 0; }
+.fl-toolbar .fl-progress { margin: 0; }
+@media (max-width: 520px) { .fr-bar { width: 200px; } .fl-problem { font-size: 1.6rem; } }
+@media (max-height: 820px) {
+  .fl-card { padding: 10px 16px; }
+  .fl-prompt { margin: 2px 0 4px; }
+  .fl-problem { font-size: 1.6rem; margin: 2px 0 6px; }
+  .fr-whole { font-size: 1.7rem; }
+  .fr-bar { height: 20px; }
+  .fr-bars { gap: 4px; margin-bottom: 6px; }
+  .fl-choice { min-height: 48px; }
+  .fl-feedback { margin: 4px auto; }
+  .fl-card .button-row { margin: 4px 0; }
+}
 
 /* ---------- Teacher page ---------- */
 .panel { background: var(--surface); border-radius: 14px; padding: 18px; margin-bottom: 16px; }

@@ -11,6 +11,8 @@
 //   - Each Category Match puzzle needs exactly 4 groups of 4 words.
 //   - Optional: add "level": "easy", "medium", or "challenge" to a word or
 //     puzzle to show it only at that level. Untagged items show at every level.
+//   - Fraction problems can be typed like: "1/3 + 1/4", "LCD 4 6",
+//     "simplify 6/8", "compare 3/5 2/3", or "2/3 = ?/12".
 //   - "settings" at the bottom sets each game's starting level and lock.
 //     "level": "" means students choose. The Teacher page can fill this in.
 //     "mastery": true offers a level up after 3 wins in a row (false = off).
@@ -80,10 +82,25 @@ window.TEACHER_PACK = {
     "challengeOperations": ["+", "-", "x", "/"]
   },
 
+  "fractions": {
+    "skills": ["lcd", "equivalent", "simplify", "compare", "add", "subtract"],
+    "maxDenominator": 20,
+    "useOnlyMyProblems": false,
+    "problems": [
+      "LCD 4 6",
+      "simplify 6/8",
+      "compare 3/5 2/3",
+      "2/3 = ?/12",
+      "1/3 + 1/4",
+      { "problem": "1 1/2 + 2/3", "level": "challenge" }
+    ]
+  },
+
   "settings": {
     "mastery": true,
     "wordGuess":     { "level": "", "lockLevel": false },
     "categoryMatch": { "level": "", "lockLevel": false },
-    "numberLogic":   { "level": "", "lockLevel": false }
+    "numberLogic":   { "level": "", "lockLevel": false },
+    "fractions":     { "level": "", "lockLevel": false }
   }
 };
