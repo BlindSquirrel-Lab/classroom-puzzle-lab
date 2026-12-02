@@ -30,6 +30,27 @@
     </section>
 
     <section class="panel">
+      <h2>Class settings: levels</h2>
+      <p>Choose where each game starts. Check <strong>Lock</strong> to stop students from changing the level.
+        Then click <strong>Download teacher-pack.js</strong> and put that file in the <code>content</code> folder in place of the old one,
+        so every student gets these settings.</p>
+      <div id="settings-rows"></div>
+      <div class="button-row" style="justify-content:flex-start">
+        <button type="button" class="btn btn-primary" id="download-js">Download teacher-pack.js</button>
+        <button type="button" class="btn" id="settings-local">Use on this computer only</button>
+      </div>
+      <div class="message" id="settings-message" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Level links</h2>
+      <p>Each link opens a game at that level. Post them in Google Classroom, for example one link per reading group.
+        Students can still change the level unless it is locked above. These links work once the app is on a website.
+        On this Mac they point to the files on this Mac.</p>
+      <div id="level-links"></div>
+    </section>
+
+    <section class="panel">
       <h2>Try a new pack on this computer</h2>
       <p>Paste a pack below (or open a <code>.json</code> file), press <strong>Check pack</strong>, then <strong>Use this pack</strong>.
         It is saved only in this Chrome browser on this computer. To change the pack for every student, edit

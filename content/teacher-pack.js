@@ -9,6 +9,10 @@
 //   - Put a comma after every item except the last one in a list.
 //   - Word Guess words must be 4, 5, or 6 letters (letters only).
 //   - Each Category Match puzzle needs exactly 4 groups of 4 words.
+//   - Optional: add "level": "easy", "medium", or "challenge" to a word or
+//     puzzle to show it only at that level. Untagged items show at every level.
+//   - "settings" at the bottom sets each game's starting level and lock.
+//     "level": "" means students choose. The Teacher page can fill this in.
 //  The Teacher page (teacher.html) will check your pack for mistakes.
 // =====================================================================
 
@@ -17,8 +21,8 @@ window.TEACHER_PACK = {
 
   "wordGuess": {
     "words": [
-      { "word": "frog",   "hint": "A small green animal that hops and lives near ponds." },
-      { "word": "moon",   "hint": "It shines in the night sky." },
+      { "word": "frog",   "hint": "A small green animal that hops and lives near ponds.", "level": "easy" },
+      { "word": "moon",   "hint": "It shines in the night sky.", "level": "easy" },
       { "word": "kind",   "hint": "Being nice and helpful to others." },
       { "word": "seed",   "hint": "A plant grows from this." },
       { "word": "wind",   "hint": "Moving air you can feel but not see." },
@@ -28,13 +32,13 @@ window.TEACHER_PACK = {
       { "word": "brave",  "hint": "Not afraid to do something hard." },
       { "word": "ocean",  "hint": "A very large body of salt water." },
       { "word": "solve",  "hint": "To find the answer to a problem." },
-      { "word": "habit",  "hint": "Something you do so often you do it without thinking." },
+      { "word": "habit",  "hint": "Something you do so often you do it without thinking.", "level": "challenge" },
       { "word": "spell",  "hint": "To say or write the letters of a word in order." },
 
       { "word": "planet", "hint": "Earth is one. It travels around the Sun." },
       { "word": "friend", "hint": "Someone you like and trust." },
       { "word": "number", "hint": "Seven, ten, and one hundred are all one of these." },
-      { "word": "listen", "hint": "To pay attention to sounds or words." },
+      { "word": "listen", "hint": "To pay attention to sounds or words.", "level": "challenge" },
       { "word": "travel", "hint": "To go from one place to another, often far away." }
     ]
   },
@@ -73,5 +77,11 @@ window.TEACHER_PACK = {
 
   "numberLogic": {
     "challengeOperations": ["+", "-", "x", "/"]
+  },
+
+  "settings": {
+    "wordGuess":     { "level": "", "lockLevel": false },
+    "categoryMatch": { "level": "", "lockLevel": false },
+    "numberLogic":   { "level": "", "lockLevel": false }
   }
 };

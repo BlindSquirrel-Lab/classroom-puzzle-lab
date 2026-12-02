@@ -18,9 +18,27 @@
 
   // Check a raw pack object. Returns { pack, errors, warnings }.
   // Bad items are skipped with a message instead of breaking the app.
+  var LEVELS = ["easy", "medium", "challenge"];
+  var GAME_KEYS = ["wordGuess", "categoryMatch", "numberLogic"];
+
+  // Reads an optional "level" tag. Returns "easy", "medium", "challenge", or "" (all levels).
+  function readLevel(value, label, warnings) {
+    if (value === undefined || value === null || value === "") return "";
+    var v = String(value).trim().toLowerCase();
+    if (LEVELS.indexOf(v) !== -1) return v;
+    warnings.push(label + ": level \"" + value + "\" is not \"easy\", \"medium\", or \"challenge\", so it will show at every level.");
+    return "";
+  }
+
   function validate(raw) {
     var errors = [], warnings = [];
-    var pack = { packName: "Untitled Pack", wordGuess: { words: [] }, categoryMatch: { puzzles: [] }, numberLogic: { challengeOperations: ["+", "-", "x", "/"] } };
+    var pack = {
+      packName: "Untitled Pack",
+      wordGuess: { words: [] },
+      categoryMatch: { puzzles: [] },
+      numberLogic: { challengeOperations: ["+", "-", "x", "/"] },
+      settings: { wordGuess: { level: "", lockLevel: false }, categoryMatch: { level: "", lockLevel: false }, numberLogic: { level: "", lockLevel: false } }
+    };
 
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
       errors.push("The pack must start with { and end with }.");
@@ -45,7 +63,8 @@
         if (clean.length < MIN_LEN || clean.length > MAX_LEN) { warnings.push("\"" + word + "\" has " + clean.length + " letters; skipped. Use 4, 5, or 6 letters."); return; }
         if (seen[clean]) { warnings.push("\"" + word + "\" is listed twice; the extra copy was skipped."); return; }
         seen[clean] = true;
-        pack.wordGuess.words.push({ word: clean, hint: hint });
+        var lvl = item && typeof item === "object" ? readLevel(item.level, "Word \"" + word + "\"", warnings) : "";
+        pack.wordGuess.words.push({ word: clean, hint: hint, level: lvl });
       });
     }
 
@@ -75,7 +94,11 @@
           }
           groups.push({ name: gname, words: words });
         });
-        if (ok) pack.categoryMatch.puzzles.push({ title: (p.title && String(p.title).trim()) || ("Puzzle " + (i + 1)), groups: groups });
+        if (ok) pack.categoryMatch.puzzles.push({
+          title: (p.title && String(p.title).trim()) || ("Puzzle " + (i + 1)),
+          groups: groups,
+          level: readLevel(p.level, label, warnings)
+        });
       });
     }
 
@@ -91,6 +114,21 @@
       });
       if (picked.length) pack.numberLogic.challengeOperations = picked;
       else warnings.push("Number Logic: no usable operations, so all four are used.");
+    }
+
+    // ---- Class settings (starting level and lock for each game) ----
+    if (raw.settings !== undefined) {
+      if (!raw.settings || typeof raw.settings !== "object") warnings.push("\"settings\" should be in { curly brackets }; ignored.");
+      else GAME_KEYS.forEach(function (key) {
+        var s = raw.settings[key];
+        if (!s) return;
+        pack.settings[key].level = readLevel(s.level, "Settings for " + key, warnings);
+        pack.settings[key].lockLevel = s.lockLevel === true;
+        if (pack.settings[key].lockLevel && !pack.settings[key].level) {
+          warnings.push("Settings for " + key + ": \"lockLevel\" is on but no \"level\" is chosen, so students can still choose.");
+          pack.settings[key].lockLevel = false;
+        }
+      });
     }
 
     return { pack: pack, errors: errors, warnings: warnings };
@@ -114,6 +152,8 @@
   window.PackLoader = {
     load: load,
     validate: validate,
+    LEVELS: LEVELS,
+    GAME_KEYS: GAME_KEYS,
     saveCustom: function (rawObj) { return safeSet(STORAGE_KEY, JSON.stringify(rawObj)); },
     clearCustom: function () { return safeSet(STORAGE_KEY, null); },
     hasCustom: function () { return !!safeGet(STORAGE_KEY); },

@@ -1,10 +1,19 @@
-// Word Guess: find the hidden word in 6 tries.
-// Words (4, 5, or 6 letters) and hints come from the Teacher Content Pack.
+// Word Guess: find the hidden word.
+// Words (4, 5, or 6 letters), hints, and optional level tags come from the Teacher Content Pack.
+//
+// Levels:
+//   Easy      - 7 tries, the clue shows right away, the first letter is given.
+//   Medium    - 6 tries, clue and letter hints when you ask.
+//   Challenge - 6 tries, no hints. The clue shows at the end.
 (function () {
   var el = PuzzleLab.el;
-  var MAX_TRIES = 6;
   var LENGTHS = [4, 5, 6];
-  var usedWords = {}; // remembers words already played this visit, so they don't repeat right away
+  var RULES = {
+    easy:      { tries: 7, clueAtStart: true,  firstLetter: true,  hints: true },
+    medium:    { tries: 6, clueAtStart: false, firstLetter: false, hints: true },
+    challenge: { tries: 6, clueAtStart: false, firstLetter: false, hints: false }
+  };
+  var usedWords = {}; // words already played this visit, so they don't repeat right away
 
   // Compare a guess to the answer. Handles repeated letters correctly.
   function score(guess, answer) {
@@ -23,39 +32,34 @@
     return result;
   }
 
-  function mount(root, pack) {
+  function mount(root, pack, levelInfo) {
     var all = pack.wordGuess.words;
     if (!all.length) {
       root.appendChild(el("p", { class: "empty-note", text: "There are no words yet. Ask your teacher to add words to the content pack." }));
       return;
     }
-    var byLength = {};
-    LENGTHS.forEach(function (n) { byLength[n] = all.filter(function (w) { return w.word.length === n; }); });
 
-    var length = byLength[5].length ? 5 : LENGTHS.filter(function (n) { return byLength[n].length; })[0];
-    var answer, guesses, current, done, hintStep, revealed;
+    var level = levelInfo.level, rules = RULES[level];
+    var byLength = {}, length = 5;
+    var answer, guesses, current, done, clueShown, revealed;
 
-    root.appendChild(el("p", { class: "how-to", text: "Guess the hidden word in 6 tries. Type a word and press Enter. The colors tell you how close you are." }));
+    root.appendChild(el("p", { class: "how-to", text: "Guess the hidden word. Type a word and press Enter. The colors tell you how close you are." }));
+    root.appendChild(PuzzleLab.levelPicker("word-guess", levelInfo, function (lv) { level = lv; rules = RULES[lv]; setupLevel(); }));
 
     var lengthRow = el("div", { class: "button-row", role: "group", "aria-label": "Word length" });
     var lengthButtons = {};
     LENGTHS.forEach(function (n) {
-      var count = byLength[n].length;
-      var b = el("button", {
-        type: "button", class: "btn",
-        disabled: count === 0,
-        title: count === 0 ? "No " + n + "-letter words in the content pack yet" : null,
-        text: n + " letters",
-        onclick: function () { length = n; newGame(); }
-      });
+      var b = el("button", { type: "button", class: "btn", text: n + " letters", onclick: function () { length = n; newGame(); } });
       lengthButtons[n] = b;
       lengthRow.appendChild(b);
     });
     root.appendChild(lengthRow);
 
+    var noWords = el("p", { class: "empty-note", hidden: true });
     var board = el("div", { class: "wg-board", "aria-live": "off" });
     var hintBox = el("div", { class: "wg-hint", hidden: true });
     var message = el("div", { class: "message", role: "status", "aria-live": "polite" });
+    var triesNote = el("p", { class: "how-to" });
     var hintBtn = el("button", { type: "button", class: "btn", onclick: giveHint });
     var newBtn = el("button", { type: "button", class: "btn btn-primary", text: "New word", onclick: newGame });
     var legend = el("div", { class: "wg-legend" }, [
@@ -65,11 +69,13 @@
     ]);
     var keyboard = el("div", { class: "keyboard" });
 
+    root.appendChild(noWords);
     // Two columns on wide screens (board left, keyboard right) so it fits a Chromebook without scrolling.
-    root.appendChild(el("div", { class: "wg-layout" }, [
+    var layout = el("div", { class: "wg-layout" }, [
       el("div", { class: "wg-main" }, [board, legend]),
-      el("div", { class: "wg-side" }, [message, hintBox, el("div", { class: "button-row" }, [hintBtn, newBtn]), keyboard])
-    ]));
+      el("div", { class: "wg-side" }, [triesNote, message, hintBox, el("div", { class: "button-row" }, [hintBtn, newBtn]), keyboard])
+    ]);
+    root.appendChild(layout);
 
     var keyButtons = {};
     ["QWERTYUIOP", "ASDFGHJKL", "+ZXCVBNM-"].forEach(function (row) {
@@ -84,6 +90,32 @@
       keyboard.appendChild(r);
     });
 
+    // Pick the words for this level and turn length buttons on or off.
+    function setupLevel() {
+      var words = PuzzleLab.forLevel(all, level);
+      LENGTHS.forEach(function (n) {
+        byLength[n] = words.filter(function (w) { return w.word.length === n; });
+        lengthButtons[n].disabled = byLength[n].length === 0;
+        lengthButtons[n].title = byLength[n].length ? "" : "No " + n + "-letter words for this level yet";
+      });
+      if (!byLength[length].length) {
+        length = byLength[5].length ? 5 : LENGTHS.filter(function (n) { return byLength[n].length; })[0];
+      }
+      if (!length) {
+        length = 5;
+        done = true;
+        noWords.textContent = "There are no words for the " + PuzzleLab.LEVEL_NAMES[level] + " level yet. Ask your teacher to add some.";
+        noWords.hidden = false;
+        layout.hidden = true;
+        lengthRow.hidden = true;
+        return;
+      }
+      noWords.hidden = true;
+      layout.hidden = false;
+      lengthRow.hidden = false;
+      newGame();
+    }
+
     function chooseWord() {
       var list = byLength[length];
       var used = usedWords[length] || (usedWords[length] = {});
@@ -96,11 +128,15 @@
 
     function newGame() {
       answer = chooseWord();
-      guesses = []; current = ""; done = false; hintStep = 0; revealed = {};
+      guesses = []; current = ""; done = false; revealed = {};
+      clueShown = rules.clueAtStart && !!answer.hint;
+      if (rules.firstLetter) revealed[0] = true;
       LENGTHS.forEach(function (n) { lengthButtons[n].setAttribute("aria-pressed", n === length ? "true" : "false"); });
       Object.keys(keyButtons).forEach(function (k) { keyButtons[k].className = "key"; });
-      hintBox.hidden = true; hintBox.textContent = "";
+      board.className = "wg-board tries-" + rules.tries;
+      triesNote.textContent ="You have " + rules.tries + " tries." + (rules.hints ? "" : " No hints at this level!");
       setMessage("", "");
+      drawHints();
       updateHintButton();
       drawBoard();
     }
@@ -112,7 +148,7 @@
 
     function drawBoard() {
       board.innerHTML = "";
-      for (var r = 0; r < MAX_TRIES; r++) {
+      for (var r = 0; r < rules.tries; r++) {
         var row = el("div", { class: "wg-row" });
         var g = guesses[r];
         var letters = g ? g.word : (r === guesses.length ? current : "");
@@ -137,31 +173,39 @@
       }
     }
 
+    function unknownCount() {
+      var n = 0;
+      for (var i = 0; i < length; i++) if (!revealed[i]) n++;
+      return n;
+    }
+
     function updateHintButton() {
-      if (hintStep === 0 && answer.hint) hintBtn.textContent = "Show clue";
-      else hintBtn.textContent = "Reveal a letter";
-      var unknown = 0;
-      for (var i = 0; i < length; i++) if (!revealed[i]) unknown++;
-      hintBtn.disabled = done || (hintStep > 0 || !answer.hint) && unknown <= 1;
+      hintBtn.hidden = !rules.hints;
+      hintBtn.textContent = !clueShown && answer.hint ? "Show clue" : "Reveal a letter";
+      hintBtn.disabled = done || ((clueShown || !answer.hint) && unknownCount() <= 1);
+    }
+
+    function drawHints() {
+      var lines = [];
+      if (clueShown) lines.push("Clue: " + answer.hint);
+      if (Object.keys(revealed).length) {
+        var pattern = [];
+        for (var k = 0; k < length; k++) pattern.push(revealed[k] ? answer.word[k] : "_");
+        lines.push("Letters: " + pattern.join(" "));
+      }
+      hintBox.textContent = lines.join("   ·   ");
+      hintBox.hidden = !lines.length;
     }
 
     function giveHint() {
-      if (done) return;
-      var lines = [];
-      if (hintStep === 0 && answer.hint) {
-        hintStep = 1;
-      } else {
+      if (done || !rules.hints) return;
+      if (!clueShown && answer.hint) clueShown = true;
+      else {
         var open = [];
         for (var i = 0; i < length; i++) if (!revealed[i]) open.push(i);
         if (open.length > 1) revealed[PuzzleLab.pick(open)] = true;
-        hintStep = Math.max(hintStep, 1);
       }
-      if (answer.hint) lines.push("Clue: " + answer.hint);
-      var pattern = "";
-      for (var k = 0; k < length; k++) pattern += (revealed[k] ? answer.word[k] : "_") + " ";
-      if (Object.keys(revealed).length) lines.push("Letters: " + pattern.trim());
-      hintBox.textContent = lines.join("   ·   ");
-      hintBox.hidden = false;
+      drawHints();
       updateHintButton();
     }
 
@@ -175,9 +219,9 @@
       drawBoard();
       if (won) {
         done = true;
-        setMessage(["Amazing!", "You got it!", "Great thinking!", "Nice work!", "Well done!", "Phew, you did it!"][guesses.length - 1], "good");
+        setMessage(["Amazing!", "You got it!", "Great thinking!", "Nice work!", "Well done!", "You did it!", "Phew, you did it!"][guesses.length - 1], "good");
         showAnswer();
-      } else if (guesses.length >= MAX_TRIES) {
+      } else if (guesses.length >= rules.tries) {
         done = true;
         setMessage("Good try! The word was " + answer.word + ".", "bad");
         showAnswer();
@@ -215,14 +259,16 @@
     }
     document.addEventListener("keydown", onKey);
 
-    newGame();
+    setupLevel();
     return function () { document.removeEventListener("keydown", onKey); };
   }
 
   PuzzleLab.registerGame({
     id: "word-guess",
+    settingsKey: "wordGuess",
+    defaultLevel: "medium",
     title: "Word Guess",
-    description: "Find the hidden 4, 5, or 6-letter word in 6 tries. Use clues if you get stuck.",
+    description: "Find the hidden 4, 5, or 6-letter word. Use clues if you get stuck.",
     accent: 1,
     mount: mount
   });

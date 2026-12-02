@@ -5,7 +5,6 @@
 // A new puzzle is made every time, and each one has exactly one answer.
 (function () {
   var el = PuzzleLab.el;
-  var level = "easy";
 
   var LEVELS = {
     easy:      { label: "Easy",      size: 4, cages: false, givens: 7 },
@@ -227,19 +226,12 @@
 
   // ---------- Playing ----------
 
-  function mount(root, pack) {
+  function mount(root, pack, levelInfo) {
     var puzzle, entries, selectedCell, solvedFlag;
+    var level = levelInfo.level;
 
     root.appendChild(el("p", { class: "how-to", text: "Fill every box so each row and each column has each number only once. In a cage (thick lines), the numbers must make the target." }));
-
-    var levelRow = el("div", { class: "button-row", role: "group", "aria-label": "Level" });
-    var levelButtons = {};
-    Object.keys(LEVELS).forEach(function (key) {
-      var b = el("button", { type: "button", class: "btn", text: LEVELS[key].label, onclick: function () { level = key; newGame(); } });
-      levelButtons[key] = b;
-      levelRow.appendChild(b);
-    });
-    root.appendChild(levelRow);
+    root.appendChild(PuzzleLab.levelPicker("number-logic", levelInfo, function (lv) { level = lv; newGame(); }));
 
     var ruleNote = el("p", { class: "how-to" });
     var board = el("div", { class: "nl-board", role: "grid", "aria-label": "Number grid" });
@@ -257,7 +249,6 @@
     ]));
 
     function newGame() {
-      Object.keys(levelButtons).forEach(function (k) { levelButtons[k].setAttribute("aria-pressed", k === level ? "true" : "false"); });
       puzzle = generate(level, pack.numberLogic.challengeOperations);
       entries = puzzle.givens.slice();
       selectedCell = puzzle.givens.indexOf(0);
@@ -376,6 +367,8 @@
 
   PuzzleLab.registerGame({
     id: "number-logic",
+    settingsKey: "numberLogic",
+    defaultLevel: "easy",
     title: "Number Logic",
     description: "Fill the number grid with no repeats. Three levels: Easy, Medium, and Challenge.",
     accent: 3,

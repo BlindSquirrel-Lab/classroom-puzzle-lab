@@ -4,11 +4,13 @@
     "words": [
       {
         "word": "frog",
-        "hint": "A small green animal that hops and lives near ponds."
+        "hint": "A small green animal that hops and lives near ponds.",
+        "level": "easy"
       },
       {
         "word": "moon",
-        "hint": "It shines in the night sky."
+        "hint": "It shines in the night sky.",
+        "level": "easy"
       },
       {
         "word": "kind",
@@ -44,7 +46,8 @@
       },
       {
         "word": "habit",
-        "hint": "Something you do so often you do it without thinking."
+        "hint": "Something you do so often you do it without thinking.",
+        "level": "challenge"
       },
       {
         "word": "spell",
@@ -64,7 +67,8 @@
       },
       {
         "word": "listen",
-        "hint": "To pay attention to sounds or words."
+        "hint": "To pay attention to sounds or words.",
+        "level": "challenge"
       },
       {
         "word": "travel",
@@ -206,5 +210,19 @@
       "x",
       "/"
     ]
+  },
+  "settings": {
+    "wordGuess": {
+      "level": "",
+      "lockLevel": false
+    },
+    "categoryMatch": {
+      "level": "",
+      "lockLevel": false
+    },
+    "numberLogic": {
+      "level": "",
+      "lockLevel": false
+    }
   }
 }

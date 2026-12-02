@@ -16,6 +16,12 @@
     return window.TEACHER_PACK || {};
   }
 
+  function countTags(items) {
+    var c = { easy: 0, medium: 0, challenge: 0 };
+    items.forEach(function (x) { if (x.level) c[x.level]++; });
+    return c.easy + " easy, " + c.medium + " medium, " + c.challenge + " challenge";
+  }
+
   function describe(result, statsEl, listEl) {
     var p = result.pack;
     var counts = { 4: 0, 5: 0, 6: 0 };
@@ -25,7 +31,12 @@
       "Pack name: " + p.packName + (result.source === "saved" ? " (saved on this computer)" : result.source === "built-in" ? " (built-in file)" : ""),
       "Word Guess: " + counts[4] + " four-letter, " + counts[5] + " five-letter, " + counts[6] + " six-letter words",
       "Category Match: " + p.categoryMatch.puzzles.length + " puzzle(s)" + (p.categoryMatch.puzzles.length ? ": " + p.categoryMatch.puzzles.map(function (x) { return x.title; }).join(", ") : ""),
-      "Number Logic Challenge uses: " + p.numberLogic.challengeOperations.join("  ")
+      "Number Logic Challenge uses: " + p.numberLogic.challengeOperations.join("  "),
+      "Level tags: " + countTags(p.wordGuess.words) + " words, " + countTags(p.categoryMatch.puzzles) + " category puzzles (untagged items show at every level)",
+      "Starting levels: " + [["Word Guess", "wordGuess"], ["Category Match", "categoryMatch"], ["Number Logic", "numberLogic"]].map(function (g) {
+        var s = p.settings[g[1]];
+        return g[0] + " " + (s.level ? s.level + (s.lockLevel ? " (locked)" : "") : "students choose");
+      }).join(", ")
     ].forEach(function (t) { statsEl.appendChild(li(t)); });
     listEl.innerHTML = "";
     result.errors.forEach(function (t) { listEl.appendChild(li("Problem: " + t, "err")); });
@@ -134,5 +145,109 @@
     reader.readAsText(file);
   });
 
+  // ---------- Class settings ----------
+  var GAMES = [
+    { key: "wordGuess", id: "word-guess", name: "Word Guess" },
+    { key: "categoryMatch", id: "category-match", name: "Category Match" },
+    { key: "numberLogic", id: "number-logic", name: "Number Logic" }
+  ];
+  var LEVEL_NAMES = { easy: "Easy", medium: "Medium", challenge: "Challenge" };
+  var controls = {};
+
+  function make(tag, attrs, text) {
+    var n = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (text) n.textContent = text;
+    return n;
+  }
+
+  function buildSettings() {
+    var settings = PackLoader.load().pack.settings;
+    var wrap = $("settings-rows");
+    wrap.innerHTML = "";
+    GAMES.forEach(function (g) {
+      var row = make("div", { class: "settings-row" });
+      var sel = make("select", { id: "lvl-" + g.key, "aria-label": g.name + " starting level" });
+      sel.appendChild(make("option", { value: "" }, "Students choose"));
+      Object.keys(LEVEL_NAMES).forEach(function (k) { sel.appendChild(make("option", { value: k }, "Start at " + LEVEL_NAMES[k])); });
+      sel.value = settings[g.key].level || "";
+      var lock = make("input", { type: "checkbox", id: "lock-" + g.key });
+      lock.checked = settings[g.key].lockLevel;
+      var lockLabel = make("label", { for: "lock-" + g.key, class: "lock-label" });
+      lockLabel.appendChild(lock);
+      lockLabel.appendChild(document.createTextNode(" Lock"));
+      function sync() { lock.disabled = !sel.value; if (!sel.value) lock.checked = false; }
+      sel.addEventListener("change", sync);
+      sync();
+      row.appendChild(make("span", { class: "label settings-name" }, g.name));
+      row.appendChild(sel);
+      row.appendChild(lockLabel);
+      wrap.appendChild(row);
+      controls[g.key] = { sel: sel, lock: lock };
+    });
+  }
+
+  function packWithSettings() {
+    var raw = JSON.parse(JSON.stringify(currentRaw()));
+    raw.settings = {};
+    GAMES.forEach(function (g) {
+      raw.settings[g.key] = { level: controls[g.key].sel.value, lockLevel: controls[g.key].lock.checked };
+    });
+    return raw;
+  }
+
+  function setSettingsMsg(text, kind) {
+    var m = $("settings-message");
+    m.textContent = text;
+    m.className = "message" + (kind ? " " + kind : "");
+  }
+
+  $("download-js").addEventListener("click", function () {
+    var text = "// TEACHER CONTENT PACK for Classroom Puzzle Lab.\n" +
+      "// Made on the Teacher page. See README.md for how to edit it.\n" +
+      "// Keep the first line (window.TEACHER_PACK = {) and the last line (};) as they are.\n\n" +
+      "window.TEACHER_PACK = " + JSON.stringify(packWithSettings(), null, 2) + ";\n";
+    var blob = new Blob([text], { type: "text/javascript" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "teacher-pack.js";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    setSettingsMsg("Downloaded. Now move teacher-pack.js into the content folder, replacing the old file.", "good");
+  });
+
+  $("settings-local").addEventListener("click", function () {
+    if (PackLoader.saveCustom(packWithSettings())) { setSettingsMsg("Saved in this Chrome browser only.", "good"); showCurrent(); }
+    else setSettingsMsg("This browser would not save it (private window or storage turned off).", "bad");
+  });
+
+  // ---------- Level links ----------
+  function buildLinks() {
+    var base = location.href.split("#")[0].replace(/teacher\.html.*$/, "index.html");
+    var wrap = $("level-links");
+    GAMES.forEach(function (g) {
+      wrap.appendChild(make("h3", { class: "links-game" }, g.name));
+      Object.keys(LEVEL_NAMES).forEach(function (k) {
+        var url = base + "#" + g.id + "?level=" + k;
+        var row = make("div", { class: "link-row" });
+        var input = make("input", { type: "text", readonly: "readonly", value: url, "aria-label": g.name + " " + LEVEL_NAMES[k] + " link" });
+        var btn = make("button", { type: "button", class: "btn" }, "Copy");
+        btn.addEventListener("click", function () {
+          input.select();
+          var done = function () { btn.textContent = "Copied!"; setTimeout(function () { btn.textContent = "Copy"; }, 1500); };
+          if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(done, function () { document.execCommand("copy"); done(); });
+          else { document.execCommand("copy"); done(); }
+        });
+        row.appendChild(make("span", { class: "link-level" }, LEVEL_NAMES[k]));
+        row.appendChild(input);
+        row.appendChild(btn);
+        wrap.appendChild(row);
+      });
+    });
+  }
+
   showCurrent();
+  buildSettings();
+  buildLinks();
 })();

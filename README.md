@@ -102,6 +102,58 @@ This only changes the games in that one Chrome browser. Click **Go back to the b
 
 ---
 
+## Levels
+
+Every game has **Easy**, **Medium**, and **Challenge**.
+
+| | Easy | Medium | Challenge |
+|---|---|---|---|
+| **Word Guess** | 7 tries, clue shown, first letter given | 6 tries, clues when asked | 6 tries, no hints |
+| **Category Match** | Group names shown, 6 mistakes | Names hidden, 4 mistakes, "So close!" help | Names hidden, 3 mistakes, no help |
+| **Number Logic** | 4×4 with numbers filled in | 4×4 with adding cages | 6×6 cages with + − × ÷ |
+
+### Give a word or puzzle a level (optional)
+
+Add `"level"` to a word or a category puzzle. Then it only shows at that level. Anything without a level shows at every level.
+
+```js
+{ "word": "habit", "hint": "Something you do without thinking.", "level": "challenge" },
+```
+
+```js
+{
+  "title": "Unit 1 Review",
+  "level": "easy",
+  "groups": [ ... ]
+}
+```
+
+### Set levels for your class ahead of time
+
+**Easiest:** open the **Teacher** page and find **Class settings: levels**.
+1. For each game, choose a starting level, or **Students choose**.
+2. Check **Lock** if students should not be able to change it. They will see "set by your teacher" instead of the level buttons.
+3. Click **Download teacher-pack.js**.
+4. Move the downloaded file into the `content` folder, replacing the old `teacher-pack.js`.
+
+Or type it into `content/teacher-pack.js` yourself, at the bottom:
+
+```js
+"settings": {
+  "wordGuess":     { "level": "easy",   "lockLevel": true },
+  "categoryMatch": { "level": "medium", "lockLevel": false },
+  "numberLogic":   { "level": "",       "lockLevel": false }
+}
+```
+
+`"level": ""` means students choose. Each Chromebook remembers the last level a student picked.
+
+### Level links
+
+The **Teacher** page lists a link for every game and level, for example `.../index.html#word-guess?level=easy`. Post different links in Google Classroom for different groups. A link only sets the starting level: students can still switch unless the level is locked. A locked level wins over a link.
+
+---
+
 ## Folder guide
 
 ```

@@ -40,6 +40,58 @@
 
   function registerGame(game) { games.push(game); }
 
+  // ---------- Levels ----------
+  var LEVEL_NAMES = { easy: "Easy", medium: "Medium", challenge: "Challenge" };
+
+  function remembered(gameId) {
+    var v = window.PackLoader.safeGet("puzzleLab.level." + gameId);
+    return LEVEL_NAMES[v] ? v : "";
+  }
+
+  // Which level a game opens at. Order:
+  // 1. Teacher locked a level in the pack  2. Level in the link (?level=easy)
+  // 3. Teacher's starting level in the pack  4. Last level used on this computer  5. Game default
+  function resolveLevel(game, params) {
+    var s = packResult.pack.settings[game.settingsKey] || {};
+    if (s.lockLevel && s.level) return { level: s.level, locked: true };
+    var fromLink = String(params.level || "").toLowerCase();
+    if (LEVEL_NAMES[fromLink]) return { level: fromLink, locked: false };
+    if (s.level) return { level: s.level, locked: false };
+    return { level: remembered(game.id) || game.defaultLevel || "medium", locked: false };
+  }
+
+  // Level buttons (or a "set by your teacher" note when locked).
+  function levelPicker(gameId, levelInfo, onChange) {
+    if (levelInfo.locked) {
+      return el("p", { class: "level-locked" }, [
+        el("span", { class: "label", text: "Level:" }),
+        LEVEL_NAMES[levelInfo.level] + " (set by your teacher)"
+      ]);
+    }
+    var row = el("div", { class: "button-row level-row", role: "group", "aria-label": "Level" });
+    var buttons = {};
+    Object.keys(LEVEL_NAMES).forEach(function (key) {
+      buttons[key] = el("button", {
+        type: "button", class: "btn",
+        "aria-pressed": key === levelInfo.level ? "true" : "false",
+        text: LEVEL_NAMES[key],
+        onclick: function () {
+          Object.keys(buttons).forEach(function (k) { buttons[k].setAttribute("aria-pressed", k === key ? "true" : "false"); });
+          window.PackLoader.safeSet("puzzleLab.level." + gameId, key);
+          levelInfo.level = key;
+          onChange(key);
+        }
+      });
+      row.appendChild(buttons[key]);
+    });
+    return row;
+  }
+
+  // Items with no level tag show at every level; tagged items only at their level.
+  function forLevel(items, level) {
+    return items.filter(function (x) { return !x.level || x.level === level; });
+  }
+
   function renderHome(app) {
     document.title = "Classroom Puzzle Lab";
     app.appendChild(el("h1", { class: "page-title", text: "Pick a puzzle" }));
@@ -53,7 +105,7 @@
     app.appendChild(grid);
   }
 
-  function renderGame(app, game) {
+  function renderGame(app, game, params) {
     document.title = game.title + " · Classroom Puzzle Lab";
     app.appendChild(el("div", { class: "game-header" }, [
       el("a", { class: "btn btn-quiet back-link", href: "#", text: "← All puzzles" }),
@@ -61,7 +113,20 @@
     ]));
     var holder = el("section", { class: "game-area", "aria-label": game.title });
     app.appendChild(holder);
-    cleanup = game.mount(holder, packResult.pack) || null;
+    cleanup = game.mount(holder, packResult.pack, resolveLevel(game, params)) || null;
+  }
+
+  // Reads "#word-guess?level=easy" into { id: "word-guess", params: { level: "easy" } }.
+  function parseHash() {
+    var h = (location.hash || "").replace(/^#/, "");
+    var q = h.indexOf("?");
+    var id = q === -1 ? h : h.slice(0, q);
+    var params = {};
+    if (q !== -1) h.slice(q + 1).split("&").forEach(function (pair) {
+      var kv = pair.split("=");
+      if (kv[0]) params[decodeURIComponent(kv[0])] = decodeURIComponent(kv[1] || "");
+    });
+    return { id: id, params: params };
   }
 
   function route() {
@@ -69,9 +134,9 @@
     cleanup = null;
     var app = document.getElementById("app");
     app.innerHTML = "";
-    var id = (location.hash || "").replace("#", "");
-    var game = games.filter(function (g) { return g.id === id; })[0];
-    if (game) renderGame(app, game); else renderHome(app);
+    var where = parseHash();
+    var game = games.filter(function (g) { return g.id === where.id; })[0];
+    if (game) renderGame(app, game, where.params); else renderHome(app);
     window.scrollTo(0, 0);
   }
 
@@ -95,6 +160,9 @@
     start: start,
     el: el,
     shuffle: shuffle,
-    pick: pick
+    pick: pick,
+    levelPicker: levelPicker,
+    forLevel: forLevel,
+    LEVEL_NAMES: LEVEL_NAMES
   };
 })();
