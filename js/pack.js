@@ -19,7 +19,7 @@
   // Check a raw pack object. Returns { pack, errors, warnings }.
   // Bad items are skipped with a message instead of breaking the app.
   var LEVELS = ["easy", "medium", "challenge"];
-  var GAME_KEYS = ["wordGuess", "categoryMatch", "numberLogic", "fractions", "crossword", "wordSearch", "crossNumber"];
+  var GAME_KEYS = ["wordGuess", "categoryMatch", "numberLogic", "fractions", "crossword", "wordSearch", "crossNumber", "factorDrop", "fractionDrop"];
 
   // Reads an optional "level" tag. Returns "easy", "medium", "challenge", or "" (all levels).
   function readLevel(value, label, warnings) {
@@ -41,7 +41,7 @@
       wordSearch: { puzzles: [] },
       crossNumber: { easyOperations: ["+", "-"], mediumOperations: ["+", "x"], challengeOperations: ["+", "-", "x", "/"] },
       fractions: { skills: ["lcd", "equivalent", "simplify", "compare", "add", "subtract"], maxDenominator: 20, useOnlyMyProblems: false, problems: [] },
-      settings: { mastery: true, wordGuess: { level: "", lockLevel: false }, categoryMatch: { level: "", lockLevel: false }, numberLogic: { level: "", lockLevel: false }, fractions: { level: "", lockLevel: false }, crossword: { level: "", lockLevel: false }, wordSearch: { level: "", lockLevel: false }, crossNumber: { level: "", lockLevel: false } }
+      settings: { mastery: true, wordGuess: { level: "", lockLevel: false }, categoryMatch: { level: "", lockLevel: false }, numberLogic: { level: "", lockLevel: false }, fractions: { level: "", lockLevel: false }, crossword: { level: "", lockLevel: false }, wordSearch: { level: "", lockLevel: false }, crossNumber: { level: "", lockLevel: false }, factorDrop: { level: "", lockLevel: false }, fractionDrop: { level: "", lockLevel: false } }
     };
 
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) {

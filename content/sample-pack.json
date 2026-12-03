@@ -361,6 +361,14 @@
     "crossNumber": {
       "level": "",
       "lockLevel": false
+    },
+    "factorDrop": {
+      "level": "",
+      "lockLevel": false
+    },
+    "fractionDrop": {
+      "level": "",
+      "lockLevel": false
     }
   }
 }

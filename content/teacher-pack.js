@@ -147,6 +147,8 @@ window.TEACHER_PACK = {
     "fractions":     { "level": "", "lockLevel": false },
     "crossword":     { "level": "", "lockLevel": false },
     "wordSearch":    { "level": "", "lockLevel": false },
-    "crossNumber":   { "level": "", "lockLevel": false }
+    "crossNumber":   { "level": "", "lockLevel": false },
+    "factorDrop":    { "level": "", "lockLevel": false },
+    "fractionDrop":  { "level": "", "lockLevel": false }
   }
 };

@@ -474,3 +474,43 @@ textarea { width: 100%; min-height: 260px; font-family: ui-monospace, Menlo, Con
   .nl-cell { width: 54px; height: 54px; font-size: 1.4rem; }
   .cm-word { font-size: 0.72rem; min-height: 64px; text-transform: none; padding: 4px 2px; }
 }
+
+/* ---------- Factor Drop and Fraction Drop ---------- */
+.fd-layout { display: grid; grid-template-columns: auto 310px; grid-template-areas: "board info" "board controls"; gap: 10px 24px; justify-content: center; align-items: start; }
+.fd-board { grid-area: board; position: relative; justify-self: center; line-height: 0; }
+.fd-canvas { display: block; border: 3px solid var(--border); border-radius: 6px; touch-action: manipulation; cursor: pointer; }
+.fd-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.35); line-height: 1.45; border-radius: 6px; }
+.fd-overlay-card { background: var(--bg); color: var(--text); border-radius: var(--radius); padding: 16px 20px; text-align: center; max-width: 88%; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3); }
+.fd-overlay-card p { margin: 0 0 10px; }
+.fd-overlay-title { font-weight: 800; font-size: 1.2rem; }
+.fd-info { grid-area: info; }
+.fd-controls { grid-area: controls; }
+.fd-label { min-height: 3.6em; }
+.fd-big { font-size: 1.6rem; font-weight: 800; margin: 0; line-height: 1.2; }
+.fd-sub { margin: 0; color: var(--text-soft); }
+.fd-frac { display: flex; align-items: center; gap: 10px; }
+.fd-frac .fr-top { border-bottom-width: 3px; }
+.fd-of { font-size: 1rem; font-weight: 700; color: var(--text-soft); }
+.fd-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.fd-chip { font: inherit; font-size: 0.85rem; font-weight: 700; min-height: 36px; padding: 4px 10px; border-radius: 999px; border: 2px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; }
+.fd-chip[aria-pressed="true"] { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }
+.fd-next { margin: 4px 0; font-weight: 700; }
+.fd-stats { display: flex; gap: 16px; margin: 4px 0 8px; color: var(--text-soft); }
+.fd-pad { display: flex; flex-direction: column; gap: 8px; }
+.fd-pad-row { display: flex; gap: 8px; }
+.fd-pad-btn { flex: 1; min-height: 50px; padding: 6px 8px; }
+.fd-wide { flex: 1.7; }
+.fd-status { min-height: 1.45em; font-weight: 800; color: var(--good); margin: 8px 0 0; }
+.fd-keys { font-size: 0.8rem; color: var(--text-soft); margin: 6px 0 0; }
+@media (pointer: coarse) { .fd-keys { display: none; } }
+@media (max-width: 759px) {
+  .fd-layout { grid-template-columns: 1fr; grid-template-areas: "info" "board" "controls"; gap: 8px; }
+  .fd-info { text-align: center; }
+  .fd-label { min-height: 0; }
+  .fd-big { font-size: 1.25rem; }
+  .fd-frac { justify-content: center; }
+  .fd-chips, .fd-stats { justify-content: center; }
+  .fd-chips { margin: 4px 0; }
+  .fd-next, .fd-stats { display: inline-flex; margin: 0 8px; font-size: 0.9rem; }
+  .fd-pad-btn { min-height: 46px; }
+}
