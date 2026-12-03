@@ -10,6 +10,7 @@ Simple puzzle games for the classroom. They run in one Chrome tab, with no login
 5. **Crossword**: fill in words from clues. The grid is built fresh from your word list every time.
 6. **Word Search**: find the hidden words in a grid of letters.
 7. **Cross-Number**: a crossword with numbers. Every clue is a math problem, and answers cross and share digits.
+8. **Factor Drop**: number blocks fall. Change each block's shape to a factor pair (12 = 3 × 4 = 2 × 6) and fill whole rows.
 
 All words and categories come from a **Teacher Content Pack** you can edit.
 
@@ -135,6 +136,8 @@ Crossword and Word Search lists can have a `"level"` too, just like Category Mat
 
 `["x"]` on Easy or Medium gives times-tables practice (factors up to 10 on Easy, 12 on Medium).
 
+**Factor Drop** makes its own blocks, so there is nothing to type in the pack. You can still set a starting level for it on the Teacher page. Controls: ← → move, ↑ change shape, ↓ down one row, Space drops, P pauses. On a touch screen, use the big buttons, or tap the board to change the shape. A block can be changed any time until it lands and locks.
+
 **Typing rules that matter:**
 - Every word goes inside `"double quotes"`.
 - Put a comma between items, but **not** after the last item in a list.
@@ -201,6 +204,7 @@ Every game has **Easy**, **Medium**, and **Challenge**.
 | **Crossword** | About 6 words, word bank, first letters given, 3 reveals | About 8 words, 2 reveals | Up to 12 words, no reveals, Check only counts mistakes |
 | **Word Search** | 8×8, 6 words, across and down, 3 hints | 10×10, 8 words, adds diagonals, 2 hints | 12×12, 10 words, any direction including backwards |
 | **Cross-Number** | 2-digit answers, + and − | 2 and 3-digit answers, + and × | 3 and 4-digit answers, + − × ÷, no reveals |
+| **Factor Drop** | 8 wide, numbers up to 20, slow, 6 rows to win | 10 wide, up to 30, 8 rows | 12 wide, up to 40, speeds up, no landing shadow, 10 rows |
 
 ### Give a word or puzzle a level (optional)
 
@@ -283,7 +287,8 @@ Classroom-Puzzle-Lab/
         ├── fraction-lab.js
         ├── crossword.js
         ├── word-search.js
-        └── cross-number.js
+        ├── cross-number.js
+        └── factor-drop.js
 ```
 
 **Adding a game later:** make a new file in `js/games/`, have it call `PuzzleLab.registerGame({...})` like the others, and add one `<script>` line for it in `index.html`. It shows up on the home screen automatically.
