@@ -166,7 +166,9 @@
     { key: "crossword", id: "crossword", name: "Crossword" },
     { key: "wordSearch", id: "word-search", name: "Word Search" },
     { key: "crossNumber", id: "cross-number", name: "Cross-Number" },
-    { key: "factorDrop", id: "factor-drop", name: "Factor Drop" }
+    { key: "factorDrop", id: "factor-drop", name: "Factor Drop" },
+    { key: "balanceMobiles", id: "balance-mobiles", name: "Balance Mobiles" },
+    { key: "fractionMobiles", id: "fraction-mobiles", name: "Fraction Mobiles" }
   ];
   var LEVEL_NAMES = { easy: "Easy", medium: "Medium", challenge: "Challenge" };
   var controls = {};

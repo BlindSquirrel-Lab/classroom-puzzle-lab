@@ -148,6 +148,8 @@ window.TEACHER_PACK = {
     "crossword":     { "level": "", "lockLevel": false },
     "wordSearch":    { "level": "", "lockLevel": false },
     "crossNumber":   { "level": "", "lockLevel": false },
-    "factorDrop":    { "level": "", "lockLevel": false }
+    "factorDrop":    { "level": "", "lockLevel": false },
+    "balanceMobiles":  { "level": "", "lockLevel": false },
+    "fractionMobiles": { "level": "", "lockLevel": false }
   }
 };

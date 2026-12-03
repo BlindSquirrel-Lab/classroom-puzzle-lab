@@ -365,6 +365,14 @@
     "factorDrop": {
       "level": "",
       "lockLevel": false
+    },
+    "balanceMobiles": {
+      "level": "",
+      "lockLevel": false
+    },
+    "fractionMobiles": {
+      "level": "",
+      "lockLevel": false
     }
   }
 }
