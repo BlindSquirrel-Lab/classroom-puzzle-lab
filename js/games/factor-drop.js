@@ -1,23 +1,14 @@
-// Factor Drop and Fraction Drop: blocks fall onto a board. Fill whole rows to clear them.
+// Factor Drop: number blocks fall onto a board. Fill whole rows to clear them.
+// Each block is a number. While it falls, change its shape to any factor pair
+// that fits (12 = 1 × 12, 2 × 6, 3 × 4, 4 × 3, 6 × 2).
 //
-//   Factor Drop:   each block is a number. While it falls, change its shape to any
-//                  factor pair that fits (12 = 1 × 12, 2 × 6, 3 × 4, 4 × 3, 6 × 2).
-//   Fraction Drop: each row is 1 whole, and pieces are fractions of a row. While a
-//                  piece falls, change its name to an equal fraction (2/3 = 4/6 = 8/12).
-//                  A full row shows its fractions adding up to 1.
+// A block can change shape any time until it lands and locks. When it touches
+// down there is a short pause before it locks, so there is still time to move
+// it or change it.
 //
-// A block can change shape (or name) any time until it lands and locks.
-// When it touches down there is a short pause before it locks, so there is
-// still time to move it or change it.
-//
-// Levels (Factor Drop):   Easy 8 wide, numbers to 20, slow, 6 rows to win.
-//                         Medium 10 wide, to 30, 8 rows. Challenge 12 wide, to 40,
-//                         speeds up, no landing shadow, no shape list, 10 rows.
-// Levels (Fraction Drop): Easy halves, fourths, eighths, 5 rows to win.
-//                         Medium halves, thirds, fourths, sixths, twelfths, 7 rows.
-//                         Challenge all of those plus eighths and 24ths; pieces may
-//                         start with an unsimplified name; speeds up; 7 rows.
-// Fraction Drop: about half the pieces exactly fill an open gap on the board.
+// Levels: Easy 8 wide, numbers to 20, slow, 6 rows to win.
+//         Medium 10 wide, to 30, 8 rows.
+//         Challenge 12 wide, to 40, speeds up, no landing shadow, no shape list, 10 rows.
 (function () {
   var el = PuzzleLab.el;
   var MAX_LOCK_RESETS = 15; // stops a block from being kept in the air forever
@@ -73,86 +64,7 @@
     rowMessage: function () { return "Row cleared!"; }
   };
 
-  // ---------- Fraction Drop: fraction bars ----------
-  var FRACTION_RULES = {
-    easy:      { w: 8,  h: 12, dens: [2, 4, 8],          help: 0.6, speed: 1000, speedUp: 0,  minSpeed: 1000, rows: 5, skips: 6, lockDelay: 900, ghost: true,  options: true,  simplestFirst: true },
-    medium:    { w: 12, h: 12, dens: [2, 3, 4, 6, 12],   help: 0.5, speed: 800,  speedUp: 15, minSpeed: 450,  rows: 7, skips: 4, lockDelay: 700, ghost: true,  options: true,  simplestFirst: true },
-    challenge: { w: 24, h: 14, dens: [2, 3, 4, 6, 8, 12, 24], help: 0.5, speed: 650, speedUp: 20, minSpeed: 320,  rows: 7, skips: 3, lockDelay: 550, ghost: false, options: false, simplestFirst: false }
-  };
-
-  // Every name for n/d whose parts line up with the row's squares: 2/3 = 4/6 = 8/12.
-  function fractionShapes(n, d, rules) {
-    var out = [];
-    for (var m = 1; d * m <= rules.w; m++) {
-      if (rules.w % (d * m)) continue;
-      out.push({ rows: 1, cols: rules.w * n / d, num: n * m, den: d * m, part: rules.w / (d * m), chip: (n * m) + "/" + (d * m) });
-    }
-    return out;
-  }
-
-  // The width of the lowest gap that a piece could fall straight into and
-  // that a fraction from this level would fill exactly (0 if none).
-  function openGap(grid, rules) {
-    var W = rules.w;
-    for (var y = grid.length - 1; y >= 0; y--) {
-      var row = grid[y], filled = row.filter(function (v) { return v; }).length;
-      if (!filled) continue;
-      for (var x = 0; x < W; x++) {
-        if (row[x]) continue;
-        var end = x; while (end + 1 < W && !row[end + 1]) end++;
-        var len = end - x + 1, open = true;
-        for (var yy = 0; yy < y && open; yy++) for (var c = x; c <= end; c++) if (grid[yy][c]) { open = false; break; }
-        var den = W / gcd(len, W);
-        if (open && len < W && rules.dens.indexOf(den) !== -1) return len;
-        x = end;
-      }
-    }
-    return 0;
-  }
-
-  function fracNode(num, den) {
-    return el("span", { class: "fr", "aria-label": num + " over " + den }, [
-      el("span", { class: "fr-top", text: String(num) }),
-      el("span", { class: "fr-bot", text: String(den) })
-    ]);
-  }
-
-  var FRACTION = {
-    rules: FRACTION_RULES,
-    howTo: "Each row is 1 whole. Fit fraction pieces together so a row adds up to 1. As a piece falls, you can change it to an equal fraction (2/3 = 4/6).",
-    shapeWord: "name",
-    newPiece: function (rules, grid) {
-      // Often the piece is exactly what an open gap needs to make 1 whole.
-      var gap = grid && Math.random() < rules.help ? openGap(grid, rules) : 0;
-      var n, d;
-      if (gap) { var g = gcd(gap, rules.w); n = gap / g; d = rules.w / g; }
-      else {
-        d = PuzzleLab.pick(rules.dens);
-        do { n = randInt(1, d - 1); } while (gcd(n, d) !== 1);
-      }
-      var shapes = fractionShapes(n, d, rules);
-      return { value: n + "/" + d, shapes: shapes, si: rules.simplestFirst ? 0 : randInt(0, shapes.length - 1) };
-    },
-    nextText: function (p) { var s = p.shapes[p.si]; return s.num + "/" + s.den; },
-    labelNodes: function (p, s, rules) {
-      return [
-        el("div", { class: "fd-big fd-frac" }, [fracNode(s.num, s.den), el("span", { class: "fd-of", text: "of a row" })]),
-        el("p", { class: "fd-sub", text: s.cols + " of " + rules.w + " squares" })
-      ];
-    },
-    say: function (p, s) { return "Piece " + s.num + "/" + s.den + " of a row."; },
-    pieceText: function (p, s) { return s.num + "/" + s.den; },
-    placedLabel: function (p, s) { return s.num + "/" + s.den; },
-    part: function (s) { return s.part; },
-    // A full row: the pieces in it, left to right, add up to 1.
-    rowMessage: function (row, blocks) {
-      var labels = [], lastId = 0;
-      row.forEach(function (id) { if (id !== lastId) { labels.push(blocks[id].label); lastId = id; } });
-      return labels.join(" + ") + " = 1";
-    }
-  };
-
-  // ---------- The game board (shared by both games) ----------
+  // ---------- The game board ----------
   function makeMount(kind, gameId) {
     return function mount(root, pack, levelInfo) {
       var level = levelInfo.level, rules = kind.rules[level];
@@ -480,7 +392,7 @@
           drawBlock(function (r, c) { var row = grid[r]; return !!row && row[c] === id; },
             H, W, 0, 0, C.blocks[b.color], C.gtext, C.gtext, b.part, b.x0);
         }
-        // Fraction labels on placed pieces.
+        // Labels on placed blocks (if a block type has them).
         for (y = 0; y < H; y++) {
           for (x = 0; x < W; x++) {
             id = grid[y][x];
@@ -584,16 +496,6 @@
     mount: makeMount(FACTOR, "factor-drop")
   });
 
-  PuzzleLab.registerGame({
-    id: "fraction-drop",
-    settingsKey: "fractionDrop",
-    defaultLevel: "easy",
-    title: "Fraction Drop",
-    description: "Fraction pieces fall. Fit them together so each row adds up to 1 whole.",
-    accent: 3,
-    mount: makeMount(FRACTION, "fraction-drop")
-  });
-
   // For testing in the browser console.
-  PuzzleLab._drop = { factorShapes: factorShapes, fractionShapes: fractionShapes, FACTOR_RULES: FACTOR_RULES, FRACTION_RULES: FRACTION_RULES, current: null };
+  PuzzleLab._drop = { factorShapes: factorShapes, FACTOR_RULES: FACTOR_RULES, current: null };
 })();

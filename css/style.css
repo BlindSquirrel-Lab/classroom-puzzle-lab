@@ -475,7 +475,7 @@ textarea { width: 100%; min-height: 260px; font-family: ui-monospace, Menlo, Con
   .cm-word { font-size: 0.72rem; min-height: 64px; text-transform: none; padding: 4px 2px; }
 }
 
-/* ---------- Factor Drop and Fraction Drop ---------- */
+/* ---------- Factor Drop ---------- */
 .fd-layout { display: grid; grid-template-columns: auto 310px; grid-template-areas: "board info" "board controls"; gap: 10px 24px; justify-content: center; align-items: start; }
 .fd-board { grid-area: board; position: relative; justify-self: center; line-height: 0; }
 .fd-canvas { display: block; border: 3px solid var(--border); border-radius: 6px; touch-action: manipulation; cursor: pointer; }
@@ -488,9 +488,6 @@ textarea { width: 100%; min-height: 260px; font-family: ui-monospace, Menlo, Con
 .fd-label { min-height: 3.6em; }
 .fd-big { font-size: 1.6rem; font-weight: 800; margin: 0; line-height: 1.2; }
 .fd-sub { margin: 0; color: var(--text-soft); }
-.fd-frac { display: flex; align-items: center; gap: 10px; }
-.fd-frac .fr-top { border-bottom-width: 3px; }
-.fd-of { font-size: 1rem; font-weight: 700; color: var(--text-soft); }
 .fd-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
 .fd-chip { font: inherit; font-size: 0.85rem; font-weight: 700; min-height: 36px; padding: 4px 10px; border-radius: 999px; border: 2px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; }
 .fd-chip[aria-pressed="true"] { background: var(--primary); color: var(--primary-text); border-color: var(--primary); }
@@ -508,7 +505,6 @@ textarea { width: 100%; min-height: 260px; font-family: ui-monospace, Menlo, Con
   .fd-info { text-align: center; }
   .fd-label { min-height: 0; }
   .fd-big { font-size: 1.25rem; }
-  .fd-frac { justify-content: center; }
   .fd-chips, .fd-stats { justify-content: center; }
   .fd-chips { margin: 4px 0; }
   .fd-next, .fd-stats { display: inline-flex; margin: 0 8px; font-size: 0.9rem; }
