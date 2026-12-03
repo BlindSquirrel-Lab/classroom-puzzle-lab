@@ -62,6 +62,14 @@
     var message = el("div", { class: "message", role: "status", "aria-live": "polite" });
     var triesNote = el("p", { class: "how-to" });
     var hintBtn = el("button", { type: "button", class: "btn", onclick: giveHint });
+    // Present mode (teacher at the board): a button to show the word.
+    var revealBtn = el("button", { type: "button", class: "btn", text: "Show the word", hidden: !PuzzleLab.presenting(), onclick: function () {
+      if (done) return;
+      done = true;
+      setMessage("The word is " + answer.word + ".", "");
+      showAnswer();
+      updateHintButton();
+    } });
     var newBtn = el("button", { type: "button", class: "btn btn-primary", text: "New word", onclick: function () {
       // Skipping a word after guessing counts as a miss for mastery.
       if (!done && guesses.length) levels.mastery.result(false);
@@ -78,7 +86,7 @@
     // Two columns on wide screens (board left, keyboard right) so it fits a Chromebook without scrolling.
     var layout = el("div", { class: "wg-layout" }, [
       el("div", { class: "wg-main" }, [board, legend]),
-      el("div", { class: "wg-side" }, [triesNote, message, hintBox, el("div", { class: "button-row" }, [hintBtn, newBtn]), keyboard])
+      el("div", { class: "wg-side" }, [triesNote, message, hintBox, el("div", { class: "button-row" }, [hintBtn, revealBtn, newBtn]), keyboard])
     ]);
     root.appendChild(layout);
 
@@ -267,6 +275,7 @@
     document.addEventListener("keydown", onKey);
 
     setupLevel();
+    if (levelInfo.demo) levelInfo.demo.peek = function () { return { answer: answer.word, words: all }; };
     return function () { document.removeEventListener("keydown", onKey); };
   }
 

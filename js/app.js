@@ -52,6 +52,8 @@
   // 1. Teacher locked a level in the pack  2. Level in the link (?level=easy)
   // 3. Teacher's starting level in the pack  4. Last level used on this computer  5. Game default
   function resolveLevel(game, params) {
+    // A demo always plays the game's demo level and never counts for stars.
+    if (params.demo) return { level: game.demoLevel || "easy", locked: false, demo: {} };
     var s = packResult.pack.settings[game.settingsKey] || {};
     if (s.lockLevel && s.level) return { level: s.level, locked: true };
     var fromLink = String(params.level || "").toLowerCase();
@@ -143,7 +145,7 @@
   // The returned element has .mastery.result(won) for games to report each round.
   function levelPicker(gameId, levelInfo, onChange) {
     var wrap = el("div", { class: "level-wrap" });
-    var masteryOn = packResult.pack.settings.mastery !== false && !levelInfo.locked;
+    var masteryOn = packResult.pack.settings.mastery !== false && !levelInfo.locked && !levelInfo.demo && !presenting();
     if (levelInfo.locked) {
       wrap.appendChild(el("p", { class: "level-locked" }, [
         el("span", { class: "label", text: "Level:" }),
@@ -220,13 +222,33 @@
 
   function renderGame(app, game, params) {
     document.title = game.title + " · Classroom Puzzle Lab";
+    var hasDemo = window.Demo && window.Demo.has(game.id);
+    var levelInfo = resolveLevel(game, params);
     app.appendChild(el("div", { class: "game-header" }, [
       el("a", { class: "btn btn-quiet back-link", href: "#", text: "← All puzzles" }),
-      el("h1", { class: "page-title", text: game.title })
+      el("h1", { class: "page-title", text: game.title }),
+      levelInfo.demo ? el("span", { class: "demo-badge", text: "Demo" })
+        : hasDemo ? el("a", { class: "btn demo-link", href: "#" + game.id + "?demo=1", text: "▶ Watch a demo" }) : null
     ]));
     var holder = el("section", { class: "game-area", "aria-label": game.title });
     app.appendChild(holder);
-    cleanup = game.mount(holder, packResult.pack, resolveLevel(game, params)) || null;
+    var gameCleanup = game.mount(holder, packResult.pack, levelInfo) || null;
+    var demoCleanup = levelInfo.demo && hasDemo ? window.Demo.run(game, holder, levelInfo.demo, packResult.pack) : null;
+    cleanup = function () {
+      if (demoCleanup) demoCleanup();
+      if (typeof gameCleanup === "function") gameCleanup();
+    };
+  }
+
+  // ---------- Present mode (for showing a game on a projector) ----------
+  // Bigger text, no stars, and answer buttons in every game. Lasts until the tab is closed.
+  function presenting() { return document.documentElement.getAttribute("data-present") === "on"; }
+  function readPresent() { try { return sessionStorage.getItem("puzzleLab.present") === "on"; } catch (e) { return false; } }
+  function setPresent(on) {
+    try { if (on) sessionStorage.setItem("puzzleLab.present", "on"); else sessionStorage.removeItem("puzzleLab.present"); } catch (e) {}
+    if (on) document.documentElement.setAttribute("data-present", "on"); else document.documentElement.removeAttribute("data-present");
+    var b = document.getElementById("present-toggle");
+    if (b) { b.textContent = on ? "Stop presenting" : "Present"; b.setAttribute("aria-pressed", on ? "true" : "false"); }
   }
 
   // Reads "#word-guess?level=easy" into { id: "word-guess", params: { level: "easy" } }.
@@ -262,6 +284,9 @@
   }
 
   function start() {
+    setPresent(readPresent());
+    var pb = document.getElementById("present-toggle");
+    if (pb) pb.addEventListener("click", function () { setPresent(!presenting()); route(); });
     packResult = window.PackLoader.load();
     renderFooter();
     window.addEventListener("hashchange", route);
@@ -277,6 +302,7 @@
     levelPicker: levelPicker,
     startFresh: startFresh,
     forLevel: forLevel,
+    presenting: presenting,
     LEVEL_NAMES: LEVEL_NAMES
   };
 })();

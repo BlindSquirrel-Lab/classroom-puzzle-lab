@@ -303,7 +303,7 @@
           modeButtons[m.id] = el("button", { type: "button", class: "btn", "aria-pressed": m.id === mode ? "true" : "false", text: m.name, onclick: function () {
             if (mode === m.id) return;
             giveUpIfStarted();
-            mode = m.id; PackLoader.safeSet(modeKey, mode);
+            mode = m.id; if (!levelInfo.demo) PackLoader.safeSet(modeKey, mode);
             Object.keys(modeButtons).forEach(function (k) { modeButtons[k].setAttribute("aria-pressed", k === mode ? "true" : "false"); });
             newPuzzle();
           } });
@@ -462,6 +462,7 @@
       newPuzzle();
       // For testing in the browser console.
       PuzzleLab._mobiles.current = function () { return { puzzle: puzzle, inputs: inputs, mode: mode, solved: solved }; };
+      if (levelInfo.demo) levelInfo.demo.peek = PuzzleLab._mobiles.current;
       return function () { cancelAnimationFrame(raf); };
     };
   }

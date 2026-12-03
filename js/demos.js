@@ -1,0 +1,270 @@
+// Demo scripts: one for each game. Each demo plays the Easy level by itself,
+// slowly, with captions. The helpers (say, click, typeKeys ...) come from js/demo.js.
+// A script returns the closing caption.
+(function () {
+  var FM = window.FractionMath;
+
+  function byText(list, text) { return list.filter(function (b) { return b.textContent.trim() === text; })[0] || null; }
+  function sharedLetters(a, b) { var n = 0; for (var i = 0; i < a.length; i++) if (b.indexOf(a[i]) !== -1) n++; return n; }
+
+  // ---------- Word Guess ----------
+  Demo.register("word-guess", async function (d) {
+    var p = d.peek(), answer = p.answer;
+    var key = function (ch) { return byText(d.$$(".keyboard .key"), ch); };
+    await d.say("Word Guess hides a word. Your job is to find it.", d.$(".wg-board"));
+    var hint = d.$(".wg-hint");
+    if (hint && !hint.hidden) await d.say("On Easy, you get a clue and the first letter.", hint);
+    var others = p.words.map(function (w) { return w.word; }).filter(function (w) { return w.length === answer.length && w !== answer; });
+    others.sort(function (a, b) { return sharedLetters(b, answer) - sharedLetters(a, answer); });
+    var guess = others[0] || answer.split("").reverse().join("");
+    await d.say("Type a guess with the letter keys, then press Enter.", d.$(".keyboard"));
+    for (var i = 0; i < guess.length; i++) await d.click(key(guess[i]), 280);
+    await d.click(byText(d.$$(".keyboard .key"), "Enter"));
+    await d.say("Green means the right letter in the right spot. Yellow means the letter is in the word, but in a different spot. Gray means it is not in the word.", d.$(".wg-row"));
+    await d.say("The keys change color too, so you can see which letters are left.", d.$(".keyboard"));
+    await d.say("Use what the colors tell you to make a better guess.");
+    for (var j = 0; j < answer.length; j++) await d.click(key(answer[j]), 280);
+    await d.click(byText(d.$$(".keyboard .key"), "Enter"));
+    await d.say("All green! You found the word.", d.$(".wg-side .message"));
+    return "That's Word Guess! On Medium, the clue is hidden until you ask for it.";
+  });
+
+  // ---------- Category Match ----------
+  Demo.register("category-match", async function (d) {
+    var p = d.peek().puzzle, g = p.groups;
+    var word = function (t) { return byText(d.$$(".cm-word"), t); };
+    var pickAll = async function (list, pause) { for (var i = 0; i < list.length; i++) await d.click(word(list[i]), pause); };
+    await d.say("Here are 16 words. Find 4 groups of 4 words that go together.", d.$(".cm-grid"));
+    var names = d.$(".cm-names");
+    if (names && !names.hidden) await d.say("On Easy, the names of the groups are shown.", names);
+    await d.say("Pick 4 words you think go together, then press Check.");
+    await pickAll(g[0].words.slice(0, 3).concat(g[1].words[0]), 450);
+    await d.click(d.button("Check"));
+    await d.say("“So close” means 3 words are right, and 1 is in the wrong group. You lose one mistake dot.", d.$(".cm-mistakes"));
+    await d.click(d.button("Deselect all"));
+    await d.say("Let's swap that word for the right one.");
+    await pickAll(g[0].words, 400);
+    await d.click(d.button("Check"));
+    await d.say("Yes! A found group moves to the top.", d.$(".cm-solved"));
+    await d.say("Keep going until you find all 4 groups.");
+    for (var k = 1; k < g.length; k++) { await pickAll(g[k].words, 180); await d.click(d.button("Check"), 250); }
+    await d.say("All 4 groups found!", d.$(".message"));
+    return "That's Category Match! On Medium, the group names are hidden.";
+  });
+
+  // ---------- Number Logic ----------
+  Demo.register("number-logic", async function (d) {
+    var p = d.peek(), n = p.n, sol = p.solution, givens = p.givens;
+    var cell = function (i) { return d.$$(".nl-cell")[i]; };
+    var pad = function (v) { return byText(d.$$(".nl-pad .btn"), String(v)); };
+    await d.say("Fill the grid with the numbers 1 to " + n + ". Each row and each column uses each number only once.", d.$(".nl-board"));
+    await d.say("The gray numbers are given. Pick an empty box, then pick a number.", d.$(".nl-pad"));
+    // Show a mistake: a number that is already in the same row.
+    var demoCell = -1, wrongV = 0;
+    for (var i = 0; i < n * n && demoCell < 0; i++) {
+      if (givens[i]) continue;
+      var r = Math.floor(i / n);
+      for (var c = 0; c < n; c++) { var v = givens[r * n + c]; if (v && v !== sol[i]) { demoCell = i; wrongV = v; break; } }
+    }
+    if (demoCell >= 0) {
+      await d.click(cell(demoCell));
+      await d.click(pad(wrongV));
+      await d.say("Oops! " + wrongV + " is already in this row, so it turns red.", cell(demoCell));
+      await d.click(cell(demoCell), 300);
+      await d.click(pad(sol[demoCell]));
+      await d.say("That's better. No repeats in this row or column.", cell(demoCell));
+    }
+    await d.say("Tip: look for a row or column with only one empty box. Start there!");
+    for (var j = 0; j < n * n; j++) {
+      if (givens[j] || j === demoCell) continue;
+      await d.click(cell(j), 180);
+      await d.click(pad(sol[j]), 150);
+    }
+    await d.say("Solved!", d.$(".nl-side .message"));
+    return "That's Number Logic! Medium adds cages: groups of boxes that must make a target number.";
+  });
+
+  // ---------- Fraction Lab ----------
+  Demo.register("fraction-lab", async function (d) {
+    function choices() { return d.$$(".fl-choice"); }
+    function isRight(b) { var cur = d.peek().current; return FM.check(cur, b.textContent.trim(), { level: "easy" }).status === "correct"; }
+    await d.say("Fraction Lab asks 5 questions. 4 points wins the round.", d.$(".fl-progress"));
+    await d.say("Read the question. On Easy, there are fraction bar pictures and answer buttons.", d.$(".fl-card"));
+    var how = d.button("Show me how");
+    if (how) {
+      await d.click(how);
+      await d.say("Show me how gives you the steps.", d.$(".fl-steps"));
+    }
+    await d.click(choices().filter(isRight)[0]);
+    await d.say("Correct! That's 1 point.", d.$(".fl-feedback"));
+    await d.click(d.button("Next question"));
+    await d.say("A new question. Let's see what happens with a wrong answer.", d.$(".fl-card"));
+    var wrong = choices().filter(function (b) { return !isRight(b) && !b.disabled; })[0];
+    if (wrong) {
+      await d.click(wrong);
+      await d.say("A wrong answer gets a hint and one more try.", d.$(".fl-feedback"));
+    }
+    await d.click(choices().filter(function (b) { return isRight(b) && !b.disabled; })[0]);
+    await d.say("Right after a hint is worth half a point.", d.$(".fl-feedback"));
+    return "That's Fraction Lab! Answer all 5 questions to finish a round.";
+  });
+
+  // ---------- Crossword and Cross-Number (same board) ----------
+  function gridDemo(intro, typeWhat, end) {
+    return async function (d) {
+      var b = d.peek().board, n = b.entryCount();
+      var clue = function (i) { return d.$$(".gp-clue")[i]; };
+      await d.say(intro, d.$(".gp-cluelists"));
+      var bank = d.$(".cw-bank");
+      if (bank) await d.say("On Easy, there is a word bank, and the first letter of each word is given.", bank);
+      await d.click(clue(0));
+      await d.say("Clicking a clue picks its squares. Then type the " + typeWhat + ".", d.$(".gp-board"));
+      await d.typeKeys(b.restOfEntry(0), 260);
+      if (n > 1) {
+        var right = b.entryAnswer(1);
+        var last = right[right.length - 1];
+        var wrongCh = /[0-9]/.test(last) ? String((Number(last) + 3) % 10) : (last === "E" ? "A" : "E");
+        await d.click(clue(1));
+        var rest = b.restOfEntry(1);
+        await d.typeKeys(rest.slice(0, -1) + wrongCh, 220);
+        await d.click(d.button("Check"));
+        await d.say("Check marks squares that are wrong. Let's fix that one.", d.$(".gp-board"));
+        await d.click(clue(1));
+        await d.typeKeys(b.restOfEntry(1), 160);
+      }
+      await d.say("Where words cross, they share a square. Keep going!");
+      for (var i = 2; i < n; i++) { await d.click(clue(i), 200); await d.typeKeys(b.restOfEntry(i), 90); }
+      await d.say("Every square is filled in and correct!");
+      return end;
+    };
+  }
+  Demo.register("crossword", gridDemo("Read a clue, then fill in its word. Words cross and share letters.", "word", "That's Crossword! Medium has more words and no word bank."));
+  Demo.register("cross-number", gridDemo("Every clue is a math problem. Work it out, then fill in the answer.", "answer", "That's Cross-Number! Medium adds multiplying and bigger numbers."));
+
+  // ---------- Word Search ----------
+  Demo.register("word-search", async function (d) {
+    var P = d.peek().puzzle;
+    var cell = function (i) { return d.$('.ws-cell[data-i="' + i + '"]'); };
+    await d.say("Find each word in the grid. On Easy, words go across or down.", d.$(".ws-grid"));
+    await d.say("These are the words to find.", d.$(".ws-words"));
+    var w = P.words[0];
+    await d.say("Click the first letter of a word...", cell(w.cells[0]));
+    await d.click(cell(w.cells[0]));
+    await d.say("...then click the last letter. You can also drag across the word.", cell(w.cells[w.cells.length - 1]));
+    await d.click(cell(w.cells[w.cells.length - 1]));
+    await d.say("Found it! The word is crossed off the list.", d.$(".ws-words"));
+    var hint = d.button("Hint");
+    if (hint) { await d.click(hint); await d.say("Stuck? Hint flashes the first letter of a word.", d.$(".ws-grid")); }
+    for (var i = 1; i < P.words.length; i++) {
+      var x = P.words[i];
+      if (x.found) continue;
+      await d.click(cell(x.cells[0]), 250);
+      await d.click(cell(x.cells[x.cells.length - 1]), 250);
+    }
+    await d.say("Every word found!", d.$(".ws-side .message"));
+    return "That's Word Search! Medium adds words that go on a slant.";
+  });
+
+  // ---------- Factor Drop ----------
+  Demo.register("factor-drop", async function (d) {
+    var btn = function (label) { return d.$('.fd-pad-btn[aria-label="' + label + '"]'); };
+    function best(st) {
+      var grid = st.grid, piece = st.piece, W = st.W, H = st.H, top = null;
+      piece.shapes.forEach(function (s, si) {
+        for (var x = 0; x + s.cols <= W; x++) {
+          var fit = function (y) { if (y + s.rows > H) return false; for (var r = 0; r < s.rows; r++) for (var c = 0; c < s.cols; c++) if (grid[y + r][x + c]) return false; return true; };
+          if (!fit(0)) continue;
+          var y = 0; while (fit(y + 1)) y++;
+          var holes = 0; for (var c2 = 0; c2 < s.cols; c2++) for (var yy = y + s.rows; yy < H && !grid[yy][x + c2]; yy++) holes++;
+          var score = -y + holes * 3;
+          if (!top || score < top.score) top = { score: score, si: si, x: x };
+        }
+      });
+      return top;
+    }
+    async function place(pause) {
+      var st = d.peek(); if (!st.running) return false;
+      var b = best(st);
+      if (b) {
+        for (var g = 0; g < 8 && d.peek().piece.si !== b.si; g++) await d.click(btn("Change shape"), pause);
+        for (var m = 0; m < 14 && d.peek().piece.x !== b.x; m++) await d.click(btn(d.peek().piece.x > b.x ? "Move left" : "Move right"), pause);
+      }
+      await d.click(btn("Drop to the bottom"), pause);
+      return true;
+    }
+    await d.say("Number blocks fall onto the board. Fill whole rows to clear them.", d.$(".fd-board"));
+    await d.click(d.$(".fd-overlay button"));
+    var st = d.peek();
+    await d.say("This block is " + st.piece.value + ". It is shown as rows × columns.", d.$(".fd-label"));
+    if (st.piece.shapes.length > 1) {
+      await d.say("Press Shape to change it to another factor pair. You can change it until it lands.", btn("Change shape"));
+      await d.click(btn("Change shape"), 300);
+      await d.wait(700);
+      if (st.piece.shapes.length > 2) { await d.click(btn("Change shape"), 300); await d.wait(700); }
+    }
+    await d.say("Move it with ◀ and ▶, then press Drop.", d.$(".fd-pad"));
+    await place(260);
+    await d.say("Each new block is a new number. Look at Next to plan ahead.", d.$(".fd-next"));
+    var saidRow = false;
+    for (var k = 0; k < 10; k++) {
+      if (!(await place(130))) break;
+      if (!saidRow && d.peek().cleared > 0) { saidRow = true; await d.say("A full row clears!", d.$(".fd-stats")); }
+    }
+    if (d.peek().running) await d.click(btn("Pause"));
+    return "That's Factor Drop! Keys: ← → move, ↑ changes the shape, Space drops.";
+  });
+
+  // ---------- Balance Mobiles ----------
+  function countSides(tree, k) {
+    var c = function (node) {
+      var out = []; for (var i = 0; i < k; i++) out.push(0);
+      (function walk(n) { if (n.bar) { walk(n.left); walk(n.right); } else n.items.forEach(function (it) { if (it.shape !== undefined) out[it.shape]++; }); })(node);
+      return out;
+    };
+    return { left: c(tree.left), right: c(tree.right) };
+  }
+
+  Demo.register("balance-mobiles", async function (d) {
+    var st = d.peek(), p = st.puzzle, ins = st.inputs;
+    var sides = countSides(p.tree, p.k), off = 0;
+    for (var i = 0; i < p.k; i++) if (sides.left[i] !== sides.right[i]) { off = i; break; }
+    await d.say("This is a mobile. Every bar balances: both sides weigh the same.", d.$(".mb-stage"));
+    if (p.topLabel) await d.say("The number at the top is the weight of the whole mobile: " + p.total + ".", d.$(".mb-stage"));
+    await d.say("Each shape has a weight. Let's try a guess.", d.$(".mb-answers"));
+    for (var j = 0; j < p.k; j++) await d.typeInto(ins[j].field, String(j === off ? p.values[j] + 1 : p.values[j]));
+    await d.say("Look: one side tips down. The heavier side drops, so a guess is too big.", d.$(".mb-stage"));
+    await d.typeInto(ins[off].field, String(p.values[off]));
+    await d.say("Now the bar is level. Both sides weigh the same.", d.$(".mb-stage"));
+    await d.click(d.button("Check"));
+    await d.say("Balanced! Every weight is right.", d.$(".mb-side .message"));
+    return "That's Balance Mobiles! Medium and Challenge add more bars and shapes.";
+  });
+
+  // ---------- Fraction Mobiles ----------
+  Demo.register("fraction-mobiles", async function (d) {
+    var mode = function (name) { return byText(d.$$(".mb-modes button"), name); };
+    if (mode("Missing fraction").getAttribute("aria-pressed") !== "true") await d.click(mode("Missing fraction"), 200);
+    var st = d.peek(), b = st.puzzle.blanks[0], inp = st.inputs[0];
+    var right = b.hide === "n" ? b.n : b.d;
+    await d.say("Both sides of a bar weigh the same, so the two fractions must be equal.", d.$(".mb-stage"));
+    await d.say("Find the missing number in A.", d.$(".mb-answers"));
+    await d.typeInto(inp.field, String(right + 1));
+    await d.say("Not quite: the mobile tips. The heavier side drops.", d.$(".mb-stage"));
+    await d.typeInto(inp.field, String(right));
+    await d.say("Now it's level. These are equivalent fractions: they weigh the same.", d.$(".mb-stage"));
+    await d.click(d.button("Check"));
+    await d.say("Balanced!", d.$(".mb-side .message"));
+    await d.say("There is a second kind of puzzle: Fraction shapes.", mode("Fraction shapes"));
+    await d.click(mode("Fraction shapes"));
+    st = d.peek();
+    var p = st.puzzle;
+    await d.say("Here the whole mobile weighs 1. Find the fraction each shape weighs.", d.$(".mb-stage"));
+    for (var i = 0; i < p.k; i++) {
+      var f = FM.reduce({ n: p.values[i], d: p.total });
+      await d.typeInto(st.inputs[i].field, i === 0 ? (f.n * 2) + "/" + (f.d * 2) : f.n + "/" + f.d);
+    }
+    await d.click(d.button("Check"));
+    await d.say("Any equal fraction counts. The game shows the simplest form too.", d.$(".mb-side .message"));
+    return "That's Fraction Mobiles! Pick Missing fraction or Fraction shapes at the top.";
+  });
+})();

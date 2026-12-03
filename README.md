@@ -267,6 +267,24 @@ To turn it off, uncheck **Mastery** on the Teacher page, or set `"mastery": fals
 
 ---
 
+## Demos and Present mode
+
+### Watch a demo
+Every game has a **▶ Watch a demo** button at the top. The game plays one short Easy puzzle by itself, slowly, with a caption at the bottom of the screen that explains each step. An orange ring points at what the caption is about.
+- **Pause** stops the demo. **Next step** skips ahead. **Stop demo** (or the Esc key) ends it.
+- Students can't click the game while a demo plays, so it can't get mixed up.
+- At the end: **Watch again** or **Play it myself**.
+- A demo never counts toward stars.
+- To send students straight to a demo, add `?demo=1` to a game's link, for example `#factor-drop?demo=1`.
+
+### Present mode (for the projector)
+Click **Present** at the top right. Until you click **Stop presenting** (or close the tab):
+- Text and boards are bigger on a wide screen.
+- Stars are hidden and nothing counts toward mastery.
+- Games get answer buttons for teaching: **Show the word** (Word Guess), **Show groups** (Category Match), **Show answer** (Number Logic and Fraction Lab), and **Show me how** at every Fraction Lab level. Crossword, Word Search, Cross-Number and the Mobiles games already have their own answer buttons.
+
+---
+
 ## Folder guide
 
 ```
@@ -286,6 +304,8 @@ Classroom-Puzzle-Lab/
     ├── fraction-math.js    Fraction math and answer checking
     ├── grid-layout.js      Builds crossword grids (Crossword, Cross-Number)
     ├── grid-play.js        The typing board for Crossword and Cross-Number
+    ├── demo.js             The demo player (captions, Pause, Next step, Stop)
+    ├── demos.js            The demo for each game
     └── games/
         ├── word-guess.js
         ├── category-match.js

@@ -106,6 +106,7 @@
     }
 
     setupLevel();
+    if (levelInfo.demo) levelInfo.demo.peek = function () { return { board: board }; };
     return function () { if (board) board.destroy(); };
   }
 

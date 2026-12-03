@@ -283,6 +283,7 @@
     window.addEventListener("resize", fit);
 
     setupLevel();
+    if (levelInfo.demo) levelInfo.demo.peek = function () { return { puzzle: puzzle }; };
     return function () { window.removeEventListener("resize", fit); };
   }
 

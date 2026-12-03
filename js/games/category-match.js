@@ -48,6 +48,16 @@
     var shuffleBtn = el("button", { type: "button", class: "btn", text: "Shuffle", onclick: function () { words = PuzzleLab.shuffle(words); drawGrid(); } });
     var clearBtn = el("button", { type: "button", class: "btn", text: "Deselect all", onclick: function () { selected = []; drawGrid(); } });
     var checkBtn = el("button", { type: "button", class: "btn btn-primary", text: "Check", onclick: check });
+    // Present mode (teacher at the board): a button to show every group.
+    var showBtn = el("button", { type: "button", class: "btn", text: "Show groups", hidden: !PuzzleLab.presenting(), onclick: function () {
+      if (done) return;
+      done = true;
+      puzzle.groups.forEach(function (g, gi) { if (solved.indexOf(gi) === -1) solved.push(gi); });
+      selected = [];
+      setMessage("Here are all 4 groups.", "");
+      finish();
+      drawAll();
+    } });
     var againBtn = el("button", {
       type: "button", class: "btn btn-primary", hidden: true,
       text: puzzles.length > 1 ? "Next puzzle" : "Play again",
@@ -55,7 +65,7 @@
     });
 
     var playArea = el("div", {}, [solvedBox, grid, mistakesBox, message,
-      el("div", { class: "button-row" }, [shuffleBtn, clearBtn, checkBtn, againBtn])]);
+      el("div", { class: "button-row" }, [shuffleBtn, clearBtn, checkBtn, showBtn, againBtn])]);
     root.appendChild(playArea);
 
     // Pick the puzzles for this level and fill the puzzle menu.
@@ -90,6 +100,7 @@
       setMessage("", "");
       againBtn.hidden = true;
       [shuffleBtn, clearBtn, checkBtn].forEach(function (b) { b.hidden = false; });
+      showBtn.hidden = !PuzzleLab.presenting();
       drawAll();
     }
 
@@ -187,11 +198,12 @@
     }
 
     function finish() {
-      [shuffleBtn, clearBtn, checkBtn].forEach(function (b) { b.hidden = true; });
+      [shuffleBtn, clearBtn, checkBtn, showBtn].forEach(function (b) { b.hidden = true; });
       againBtn.hidden = false;
     }
 
     setupLevel();
+    if (levelInfo.demo) levelInfo.demo.peek = function () { return { puzzle: puzzle }; };
   }
 
   PuzzleLab.registerGame({

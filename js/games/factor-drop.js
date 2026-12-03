@@ -281,6 +281,7 @@
         stop();
         over = true;
         draw();
+        drawInfo();
         levels.mastery.result(won);
         if (won) showOverlay("You cleared " + cleared + " rows!", "Points: " + points, "Play again", function () { newGame(true); });
         else showOverlay("The blocks reached the top.", "Rows cleared: " + cleared + " of " + rules.rows + ". Points: " + points, "Try again", function () { newGame(true); });
@@ -474,6 +475,7 @@
       newGame(false);
       // For testing in the browser console.
       PuzzleLab._drop.current = function () { return { grid: grid, piece: piece, W: W, H: H, cleared: cleared, running: running }; };
+      if (levelInfo.demo) levelInfo.demo.peek = PuzzleLab._drop.current;
 
       return function cleanup() {
         stop();

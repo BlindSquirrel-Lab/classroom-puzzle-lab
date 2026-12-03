@@ -556,3 +556,39 @@ textarea { width: 100%; min-height: 260px; font-family: ui-monospace, Menlo, Con
   .mb-answers { flex-direction: row; flex-wrap: wrap; justify-content: center; }
   .mb-buttons { justify-content: center; }
 }
+
+/* ---------- Demo mode ---------- */
+.demo-link { margin-left: auto; }
+.demo-badge { margin-left: auto; background: var(--accent-3); color: #ffffff; font-weight: 800; border-radius: 999px; padding: 6px 14px; }
+body.demo-on { padding-bottom: 140px; }
+.game-area.demo-locked { position: relative; }
+.demo-shield { position: absolute; inset: 0; z-index: 5; cursor: not-allowed; }
+.demo-bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 12px 16px; background: var(--surface); border-top: 4px solid var(--accent-3);
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.18);
+}
+.demo-tag { background: var(--accent-3); color: #ffffff; font-weight: 800; border-radius: 999px; padding: 4px 12px; }
+.demo-caption { flex: 1 1 320px; margin: 0; font-size: 1.15rem; font-weight: 700; min-height: 1.5em; }
+.demo-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.demo-ring {
+  position: absolute; z-index: 40; pointer-events: none;
+  border: 4px solid var(--accent-3); border-radius: 12px;
+  box-shadow: 0 0 0 4px rgba(194, 65, 12, 0.25);
+  transition: left 0.25s, top 0.25s, width 0.25s, height 0.25s;
+}
+@media (prefers-reduced-motion: reduce) { .demo-ring { transition: none; } }
+@media (max-width: 599px) {
+  .demo-caption { font-size: 1rem; flex-basis: 100%; }
+  .demo-buttons .btn { flex: 1; padding: 8px 10px; }
+  body.demo-on { padding-bottom: 190px; }
+}
+
+/* ---------- Present mode (for projecting to the class) ---------- */
+html[data-present="on"] main { max-width: 1200px; zoom: 1.3; }
+html[data-present="on"] .mastery,
+html[data-present="on"] .home-actions,
+html[data-present="on"] .footer { display: none; }
+html[data-present="on"] #present-toggle { background: var(--primary); color: var(--primary-text); }
+@media (max-width: 899px) { html[data-present="on"] main { zoom: 1; } }

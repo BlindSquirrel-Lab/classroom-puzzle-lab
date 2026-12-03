@@ -311,6 +311,11 @@
       started: function () { return startedFlag && !finished; },
       finished: function () { return finished; },
       entryCorrect: function (i) { return entryCells[i].every(function (k) { return values[k] === L.cells[k].ch; }); },
+      // For demos: the answer to entry i, and how many entries there are.
+      entryAnswer: function (i) { return entryCells[i].map(function (k) { return L.cells[k].ch; }).join(""); },
+      // The answer from the selected square to the end of clue i (used by demos).
+      restOfEntry: function (i) { var cells = entryCells[i]; return cells.slice(Math.max(0, cells.indexOf(selected))).map(function (k) { return L.cells[k].ch; }).join(""); },
+      entryCount: function () { return L.entries.length; },
       destroy: function () {
         document.removeEventListener("keydown", onKey);
         window.removeEventListener("resize", fit);
