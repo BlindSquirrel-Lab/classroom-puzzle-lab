@@ -150,7 +150,14 @@
       card.appendChild(steps);
 
       var buttons = el("div", { class: "button-row" });
-      if (level === "easy") buttons.appendChild(el("button", { type: "button", class: "btn", text: "Show me how", onclick: function () { showSteps(); } }));
+      if (level === "easy" || PuzzleLab.presenting()) buttons.appendChild(el("button", { type: "button", class: "btn", text: "Show me how", onclick: function () { showSteps(); } }));
+      // Present mode (teacher at the board): a button to show the answer.
+      if (PuzzleLab.presenting()) buttons.appendChild(el("button", { type: "button", class: "btn", text: "Show answer", onclick: function () {
+        if (answered) return;
+        answered = true; current.result = "missed";
+        setFeedback("The answer is " + FM.answerText(current) + ".", "");
+        showSteps(); lockAnswers(); nextBtn.hidden = false; drawProgress();
+      } }));
       nextBtn = el("button", { type: "button", class: "btn btn-primary", text: index === ROUND - 1 ? "See my score" : "Next question", hidden: true, onclick: function () { index++; showQuestion(); } });
       buttons.appendChild(nextBtn);
       card.appendChild(buttons);
@@ -244,6 +251,7 @@
     }
 
     newRound();
+    if (levelInfo.demo) levelInfo.demo.peek = function () { return { current: current, answer: FM.answerText(current) }; };
   }
 
   PuzzleLab.registerGame({

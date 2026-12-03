@@ -246,6 +246,10 @@
     side.appendChild(el("div", { class: "button-row" }, [
       el("button", { type: "button", class: "btn", text: "Check", onclick: check }),
       el("button", { type: "button", class: "btn", text: "Clear", onclick: function () { entries = puzzle.givens.slice(); solvedFlag = false; setMessage("", ""); draw(); } }),
+      // Present mode (teacher at the board): a button to show the answer.
+      PuzzleLab.presenting() ? el("button", { type: "button", class: "btn", text: "Show answer", onclick: function () {
+        entries = puzzle.solution.slice(); solvedFlag = true; setMessage("Here is the answer.", ""); draw();
+      } }) : null,
       el("button", { type: "button", class: "btn btn-primary", text: "New puzzle", onclick: function () {
         // Giving up on a started puzzle counts as a miss for mastery.
         var started = entries.some(function (x, i) { return x && !puzzle.givens[i]; });
@@ -382,6 +386,7 @@
     document.addEventListener("keydown", onKey);
 
     newGame();
+    if (levelInfo.demo) levelInfo.demo.peek = function () { return { solution: puzzle.solution, givens: puzzle.givens, n: puzzle.n }; };
     return function () { document.removeEventListener("keydown", onKey); };
   }
 
