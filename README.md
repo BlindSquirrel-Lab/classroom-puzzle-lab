@@ -41,6 +41,8 @@ cd ~/Classroom-Puzzle-Lab && python3 -m http.server 8000
 
 ## Add your classwork words
 
+For a step-by-step guide written for teachers (build a pack, save it, send games to students), open **teacher-guide.html** (linked from the top of the Teacher page).
+
 There are two ways. Use **Way 1** for words every student should get. Use **Way 2** to quickly try a list on one computer.
 
 ### Way 1: Edit the content pack file (all students)

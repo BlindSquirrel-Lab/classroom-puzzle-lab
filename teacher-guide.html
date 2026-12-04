@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Teacher Guide · Classroom Puzzle Lab</title>
+  <link rel="stylesheet" href="css/style.css?v=2026-12-04">
+  <script src="js/theme.js?v=2026-12-04"></script>
+  <style>
+    .guide { max-width: 760px; margin: 0 auto; }
+    .guide ol, .guide ul { padding-left: 1.4em; }
+    .guide li { margin: 6px 0; }
+    .guide .note { border-left: 4px solid var(--primary); padding: 6px 12px; margin: 12px 0; }
+    .guide .toc a { display: inline-block; margin: 2px 10px 2px 0; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html">Classroom Puzzle Lab</a>
+    <nav class="topbar-actions">
+      <button type="button" class="btn btn-quiet" id="theme-toggle" aria-label="Switch light or dark mode">Dark mode</button>
+      <a class="btn btn-quiet" href="teacher.html">Teacher page</a>
+      <a class="btn btn-quiet" href="index.html">Puzzles</a>
+    </nav>
+  </header>
+
+  <main class="guide">
+    <h1 class="page-title">Teacher guide: packs, settings and links</h1>
+
+    <section class="panel toc">
+      <a href="#what">What a pack is</a>
+      <a href="#build">Build a pack</a>
+      <a href="#save">Save it for later</a>
+      <a href="#settings">Class settings</a>
+      <a href="#students">Get games to students</a>
+      <a href="#faq">Questions</a>
+    </section>
+
+    <section class="panel" id="what">
+      <h2>What a pack is</h2>
+      <p>A <strong>pack</strong> is your classwork for the games: the Word Guess words and clues, the Category Match groups,
+        the Crossword and Word Search lists, the fraction problems, and your class settings (levels, locks, sounds).</p>
+      <p>One pack covers <strong>all ten games</strong>. A game you leave alone keeps the starter words.</p>
+      <p class="note">There are no student accounts, logins or class codes. Nothing is sent anywhere. Stars and the last level used are saved on each Chromebook, not for each student.
+        <strong>Never put student names or other private details in a pack.</strong></p>
+    </section>
+
+    <section class="panel" id="build">
+      <h2>Build a pack</h2>
+      <ol>
+        <li>Open the <a href="teacher.html">Teacher page</a> (the <strong>Teacher</strong> button at the top right of the puzzles).</li>
+        <li>Scroll to <strong>Try a new pack on this computer</strong>.</li>
+        <li>Click <strong>Copy the current pack into the box</strong>. The box fills with the words in use now.</li>
+        <li>Change the words in the box. Keep the quote marks, commas and brackets as they are. For example, change
+          <code>{ "word": "moon", "hint": "It shines in the night sky." }</code> to
+          <code>{ "word": "river", "hint": "Water that flows to the sea." }</code></li>
+        <li>Click <strong>Check pack</strong>. It lists any mistakes in plain words, such as a Word Guess word that is too long.</li>
+        <li>When the check is clear, click <strong>Use this pack</strong>. The games on <em>this computer</em> now use your words.</li>
+        <li>Open the puzzles and play a round to see your words.</li>
+      </ol>
+      <p><strong>Word rules:</strong> Word Guess words are 4, 5 or 6 letters. Each Category Match puzzle needs 4 groups of 4.
+        Crossword and Word Search words are 3 to 12 letters, letters only. Add <code>"level": "easy"</code> (or <code>"medium"</code>, <code>"challenge"</code>) to show a word at one level only.</p>
+      <p>To undo, click <strong>Go back to the built-in pack</strong> at the top of the Teacher page.</p>
+    </section>
+
+    <section class="panel" id="save">
+      <h2>Save it for later</h2>
+      <ol>
+        <li>On the Teacher page, at the top, click <strong>Download this pack</strong>. A file ending in <code>.json</code> goes to your Downloads folder.</li>
+        <li>Rename it so you can find it again, for example <code>unit-3-plants.json</code>, and keep it in Google Drive or a folder.</li>
+        <li>Next time, open the Teacher page, go to <strong>Try a new pack on this computer</strong>, click <strong>Open a file</strong>, choose your <code>.json</code> file, then <strong>Use this pack</strong>.</li>
+      </ol>
+      <p>You can keep one file per unit and switch between them.</p>
+    </section>
+
+    <section class="panel" id="settings">
+      <h2>Class settings</h2>
+      <p>On the Teacher page, <strong>Class settings</strong> lets you choose, for each game:</p>
+      <ul>
+        <li><strong>Starting level</strong> (Easy, Medium, Challenge, or Students choose), and <strong>Lock</strong> so students cannot change it.</li>
+        <li><strong>Mastery</strong>: offer the next level after 3 wins in a row.</li>
+        <li><strong>Sounds</strong>: on, off, or always off with no switch for students.</li>
+        <li>Which fraction pieces Fraction Mobiles uses, and which operations Number Logic Medium uses.</li>
+      </ul>
+      <p><strong>Use on this computer only</strong> saves the settings in this browser. <strong>Download teacher-pack.js</strong> makes the file the website needs (see the next section).</p>
+    </section>
+
+    <section class="panel" id="students">
+      <h2>Get games to students</h2>
+      <h3>Send one game, or all of them</h3>
+      <p>You share <strong>links</strong>. Students click a link and play. There is nothing to sign in to and no code to type.</p>
+      <ul>
+        <li><strong>All the games:</strong> share the main puzzles link. Students pick a game from the home screen.</li>
+        <li><strong>One game at a time:</strong> on the Teacher page, under <strong>Level links</strong>, click <strong>Copy</strong> next to the game and level you want,
+          then paste the link into Google Classroom (or email, or a slide). That link opens straight into that game at that level.
+          You can post a different link for each group.</li>
+      </ul>
+      <h3>Getting your words onto students' Chromebooks</h3>
+      <p>Links open the games, but your <em>words</em> come from the pack on the website. Two ways:</p>
+      <ol>
+        <li><strong>For every student (the website's pack):</strong> click <strong>Download teacher-pack.js</strong> on the Teacher page.
+          The person who runs the website replaces the file <code>content/teacher-pack.js</code> on the website with yours.
+          After that, every student who opens any link gets your words and settings. One website has one pack at a time.</li>
+        <li><strong>On one Chromebook:</strong> open the Teacher page on that Chromebook and load your <code>.json</code> file with <strong>Use this pack</strong>.
+          This works for a classroom set or a center, but it has to be done on each device.</li>
+      </ol>
+      <p class="note">Coming later, if wanted: a "pack link" that carries your words inside the link itself, so students' Chromebooks load your pack when they click it, with no file swap.</p>
+    </section>
+
+    <section class="panel" id="faq">
+      <h2>Questions</h2>
+      <p><strong>Do students need an account or a code?</strong> No. They click a link and play. Nothing about them is saved anywhere except the stars on their own Chromebook.</p>
+      <p><strong>Can I see students' scores?</strong> No. The app keeps no records. Ask students to show you their screen, or use Present mode on the projector to play together.</p>
+      <p><strong>My words did not show up.</strong> Check that you clicked <strong>Use this pack</strong> on the same Chromebook, or that the website's <code>teacher-pack.js</code> was replaced. A school filter can also block the site.</p>
+      <p><strong>Can two teachers use different packs?</strong> Yes, on different devices (load each pack on its own Chromebooks), or on two copies of the website.</p>
+    </section>
+  </main>
+</body>
+</html>
