@@ -275,7 +275,7 @@
     var hang = async function (list) { for (var j = 0; j < list.length; j++) await d.click(tray(list[j]), 450); };
     await d.say("One side holds a shaded shape. The shaded part is its weight: " + (p.target.d === 1 ? "1 whole" : p.target.n + "/" + p.target.d) + ".", d.$(".mb-stage"));
     await d.say("The dotted line shows the part that is not shaded.", d.$(".mb-stage"));
-    await d.say("Tap fraction pieces to hang them on the empty side.", d.$(".mb-tray"));
+    await d.say("Tap or drag fraction pieces to hang them on the empty side.", d.$(".mb-tray"));
     var sol = M.fewest(need, p.tray, true) || [];
     await hang(sol.slice(0, 1));
     await d.say("Not sure how much is on so far? Press Add it up.", d.button("Add it up"));

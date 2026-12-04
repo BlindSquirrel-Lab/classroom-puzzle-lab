@@ -277,6 +277,27 @@
   // A small spirit level set into the middle of each bar, in front of it. It tilts with the bar, and the bubble floats
   // toward the higher (lighter) side. It turns green when both sides weigh exactly the same.
   var LEVEL = {};
+
+  // A soft "ding" when a bar comes level. Off switch saved on this device.
+  var SOUND_KEY = "puzzleLab.mobilesSound", audioCtx = null;
+  function soundOn() { return PackLoader.safeGet(SOUND_KEY) !== "off"; }
+  function ding() {
+    if (!soundOn()) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      audioCtx = audioCtx || new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      var t = audioCtx.currentTime;
+      [880, 1320].forEach(function (hz, i) {
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = "sine"; o.frequency.value = hz;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(i ? 0.03 : 0.07, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+        o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t + 1);
+      });
+    } catch (e) { /* no sound on this device */ }
+  }
   function drawLevel(x, py, deg, state) {
     var w = 30, h = 6, y = py - h / 2, room = w / 2 - h / 2; // as thick as the bar (6)
     var push = Math.max(-1, Math.min(1, deg / (MAX_TILT * 0.6)));
@@ -357,7 +378,12 @@
       var hintBtn = el("button", { type: "button", class: "btn", onclick: hint });
       var showBtn = el("button", { type: "button", class: "btn", text: "Show answer", onclick: showAnswer });
       var newBtn = el("button", { type: "button", class: "btn", text: "New puzzle", onclick: function () { giveUpIfStarted(); newPuzzle(); } });
-      var side = el("div", { class: "mb-side" }, [prompt, answers, el("div", { class: "button-row mb-buttons" }, [checkBtn, hintBtn, showBtn, newBtn]), message]);
+      var soundBtn = el("button", { type: "button", class: "btn btn-small mb-sound", onclick: function () {
+        PackLoader.safeSet(SOUND_KEY, soundOn() ? "off" : "on"); showSound(); if (soundOn()) ding();
+      } });
+      function showSound() { var on = soundOn(); soundBtn.textContent = on ? "Balance ding: on" : "Balance ding: off"; soundBtn.setAttribute("aria-pressed", on ? "true" : "false"); }
+      showSound();
+      var side = el("div", { class: "mb-side" }, [prompt, answers, el("div", { class: "button-row mb-buttons" }, [checkBtn, hintBtn, showBtn, newBtn]), message, el("div", { class: "mb-sound-row" }, [soundBtn])]);
       root.appendChild(el("div", { class: "mb-layout" }, [el("div", { class: "mb-stage-wrap" }, [stage, desc]), side]));
 
       var puzzle, inputs, started, solved, wonOnce, revealsLeft, angles, raf = 0;
@@ -437,9 +463,10 @@
       // ----- tilt -----
       function retarget(jump) {
         var m = current(), valueOf = function (it) { return m.valueOf(it, puzzle, inputs); };
-        var targets = {};
+        var targets = {}, newlyLevel = false;
         forEachBar(puzzle.tree, function (b) {
           var wl = weightOf(b.left, valueOf), wr = weightOf(b.right, valueOf), t = 0;
+          var was = LEVEL[b.id];
           LEVEL[b.id] = "";
           if (wl !== null && wr !== null) {
             var diff = wr - wl, big = Math.max(Math.abs(wl), Math.abs(wr), 1e-9);
@@ -447,8 +474,10 @@
             if (Math.abs(diff) > 1e-9) t = (diff > 0 ? 1 : -1) * Math.min(MAX_TILT, 12 + 18 * Math.abs(diff) / big);
             else LEVEL[b.id] = "level";
           }
+          if (LEVEL[b.id] === "level" && was !== "level") newlyLevel = true;
           targets[b.id] = t;
         });
+        if (newlyLevel && !jump) ding();
         if (jump) { angles = targets; render(); return; }
         cancelAnimationFrame(raf);
         (function step() {
@@ -622,8 +651,8 @@
 
   function syncSide(side, si) {
     if (side.merged) side.items = [{ piece: sumF(side.pieces), segs: side.pieces, merged: true }];
-    else if (!side.pieces.length) side.items = [{ slot: true, label: side.label }];
-    else side.items = side.pieces.map(function (f, i) { return { piece: f, side: si, index: i }; });
+    else if (!side.pieces.length) side.items = [{ slot: true, label: side.label, drop: si }];
+    else side.items = side.pieces.map(function (f, i) { return { piece: f, side: si, index: i, drop: si }; });
   }
 
   // ----- drawing pieces -----
@@ -683,6 +712,7 @@
     var shapeH = look === "bars" ? 26 : look === "squares" ? 46 : 48, cy = top + shapeH / 2;
     var g = svg("g", { class: it.merged ? "mb-pc mb-pc-merged" : "mb-pc" });
     if (it.side !== undefined) { g.setAttribute("data-side", it.side); g.setAttribute("data-i", it.index); g.setAttribute("class", "mb-pc mb-pc-hung"); }
+    if (it.drop !== undefined) g.setAttribute("data-drop", it.drop);
     if (it.slot) {
       var sw = look === "bars" ? 72 : s.w;
       g.appendChild(svg("rect", { class: "mb-pc-slot", x: cx - sw / 2, y: top, width: sw, height: shapeH, rx: 8 }));
@@ -747,9 +777,14 @@
         var f = { n: 1, d: d };
         var kids = [pieceIcon(f, look)];
         if (p.labels) kids.push(fracHtml(f));
-        ui.tray.appendChild(el("button", { type: "button", class: "btn mb-tray-btn", "aria-label": "Hang a " + fText(f) + " piece", onclick: function () { addPiece(api, p, f); } }, kids));
+        var tb = el("button", { type: "button", class: "btn mb-tray-btn", "aria-label": "Hang a " + fText(f) + " piece", onclick: function () {
+          if (Date.now() - (tb.dragEnd || 0) < 400) return; // it was just dragged
+          addPiece(api, p, f);
+        } }, kids);
+        dragPiece(tb, f, api, p);
+        ui.tray.appendChild(tb);
       });
-      box.appendChild(el("p", { class: "mb-pc-tray-note", text: "Tap a piece to hang it:" }));
+      box.appendChild(el("p", { class: "mb-pc-tray-note", text: "Tap or drag a piece to hang it:" }));
       box.appendChild(ui.tray);
       ui.eq = el("div", { class: "mb-pc-eq", "aria-live": "polite" });
       box.appendChild(ui.eq);
@@ -773,14 +808,72 @@
     }
   };
 
+  // Drag a piece from the tray onto the mobile. A press without moving is still a tap.
+  // With two empty sides (A and B), it hangs on the side it is dropped nearest.
+  function dragPiece(btn, f, api, p) {
+    btn.addEventListener("pointerdown", function (e) {
+      if (e.button > 0 || api.solved()) return;
+      var sx = e.clientX, sy = e.clientY, id = e.pointerId, ghost = null;
+      var stage = btn.closest(".mb-layout") && btn.closest(".mb-layout").querySelector(".mb-stage");
+      function target(x, y) {
+        if (!stage) return null;
+        var r = stage.getBoundingClientRect(), pad = 24;
+        if (x < r.left - pad || x > r.right + pad || y < r.top - pad || y > r.bottom + pad) return null;
+        var best = null, bestD = Infinity;
+        Array.prototype.forEach.call(stage.querySelectorAll("[data-drop]"), function (n) {
+          var b = n.getBoundingClientRect(), dx = x - (b.left + b.right) / 2, dy = y - (b.top + b.bottom) / 2, d = dx * dx + dy * dy;
+          if (d < bestD) { bestD = d; best = Number(n.getAttribute("data-drop")); }
+        });
+        return best;
+      }
+      function move(ev) {
+        if (ev.pointerId !== id) return;
+        if (!ghost) {
+          if (Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) < 8) return;
+          ghost = el("div", { class: "mb-drag-ghost", "aria-hidden": "true" }, [pieceIcon(f, p.look || "circles")]);
+          document.body.appendChild(ghost);
+        }
+        ev.preventDefault();
+        ghost.style.left = ev.clientX + "px"; ghost.style.top = ev.clientY + "px";
+        if (stage) stage.classList.toggle("mb-drop-hot", target(ev.clientX, ev.clientY) !== null);
+      }
+      function up(ev) {
+        if (ev.pointerId !== id) return;
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", up);
+        window.removeEventListener("pointercancel", up);
+        if (!ghost) return; // a tap: the click hangs it
+        ghost.remove();
+        if (stage) stage.classList.remove("mb-drop-hot");
+        btn.dragEnd = Date.now();
+        var si = ev.type === "pointerup" ? target(ev.clientX, ev.clientY) : null;
+        if (si === null || api.solved()) return;
+        p.active = si;
+        if (p.ui && p.ui.sideBtns) p.ui.sideBtns.forEach(function (b, j) { b.setAttribute("aria-pressed", j === si ? "true" : "false"); });
+        addPiece(api, p, f);
+      }
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", up);
+      window.addEventListener("pointercancel", up);
+    });
+  }
+
   function updateEq(p) {
     var ui = p.ui; if (!ui) return;
     ui.eq.innerHTML = "";
     var hideLabels = !p.labels && !p.sides.some(function (s) { return s.merged; });
     p.sides.forEach(function (side, si) {
       var line = el("div", { class: "mb-pc-eq-line" });
-      line.appendChild(side.label ? el("span", { class: "mb-letter", text: side.label }) : fracHtml(p.target));
-      line.appendChild(el("span", { class: "mb-eq", text: "=" }));
+      // Goal, then = when the pieces add up to it, or the not-equal sign when they don't.
+      // With two sides the letter names the side (A = its pieces), so it stays "=".
+      if (side.label) {
+        line.appendChild(el("span", { class: "mb-letter", text: side.label }));
+        line.appendChild(el("span", { class: "mb-eq", text: "=" }));
+      } else {
+        var same = side.pieces.length && sameF(sumF(side.pieces), side.need);
+        line.appendChild(fracHtml(p.target));
+        line.appendChild(el("span", { class: "mb-eq" + (same ? "" : " mb-neq"), text: same ? "=" : "\u2260", "aria-label": same ? "equals" : "does not equal" }));
+      }
       if (!side.pieces.length) line.appendChild(el("span", { class: "mb-pc-empty-note", text: "(empty)" }));
       side.pieces.forEach(function (f, i) {
         if (i) line.appendChild(el("span", { class: "mb-eq", text: "+" }));
@@ -816,7 +909,18 @@
         if (!side.pieces.length) line.appendChild(el("span", { class: "mb-pc-empty-note", text: "nothing yet" }));
         else {
           side.pieces.forEach(function (f, i) { if (i) line.appendChild(el("span", { class: "mb-eq", text: "+" })); line.appendChild(fracHtml(f)); });
-          if (side.pieces.length > 1) { line.appendChild(el("span", { class: "mb-eq", text: "=" })); line.appendChild(fracHtml(total)); }
+          if (side.pieces.length > 1) {
+            // Show the common denominator: 1/2 + 1/4 = 2/4 + 1/4 = 3/4.
+            var L = side.pieces.reduce(function (m, f) { return lcm(m, f.d); }, 1);
+            var eqSign = function () { line.appendChild(el("span", { class: "mb-eq", text: "=" })); };
+            if (side.pieces.some(function (f) { return f.d !== L; })) {
+              eqSign();
+              side.pieces.forEach(function (f, i) { if (i) line.appendChild(el("span", { class: "mb-eq", text: "+" })); line.appendChild(fracHtml({ n: f.n * L / f.d, d: L })); });
+            }
+            var raw = { n: total.n * L / total.d, d: L };
+            eqSign(); line.appendChild(fracHtml(raw));
+            if (raw.d !== total.d) { eqSign(); line.appendChild(fracHtml(total)); }
+          }
         }
         words.appendChild(line);
         var goalLine = el("div", { class: "mb-pc-eq-line mb-pc-goal-line" });

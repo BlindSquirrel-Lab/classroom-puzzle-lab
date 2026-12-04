@@ -585,6 +585,12 @@ rect.mb-pc-grid { fill: none; }
 .is-right .mb-pc-sum-status { color: var(--good); }
 .is-heavy .mb-pc-sum-status { color: var(--bad); }
 .mb-pc-sum-note { margin: 0; color: var(--text-soft); font-weight: 700; }
+.mb-tray-btn { touch-action: none; }
+.mb-drag-ghost { position: fixed; z-index: 1000; pointer-events: none; transform: translate(-50%, -50%) scale(1.5); opacity: 0.9; }
+.mb-drag-ghost .mb-pc-icon { width: 36px; height: 36px; }
+.mb-drag-ghost .mb-pc-icon.bars { width: 60px; height: 20px; }
+.mb-stage.mb-drop-hot { outline: 3px dashed var(--focus); outline-offset: -3px; }
+.mb-sound-row { display: flex; justify-content: flex-end; margin-top: 8px; }
 @keyframes mb-sum-pop { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .mb-pc-sum-row { animation: none; } }
 .mb-pc-label { font: 800 22px var(--font); fill: var(--text); }
