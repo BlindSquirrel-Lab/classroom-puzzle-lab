@@ -569,9 +569,9 @@ rect.mb-pc-grid { fill: none; }
 .mb-pc-over { fill: var(--bad); stroke: var(--text); stroke-width: 2.5; stroke-linejoin: round; }
 .mb-pc-goal { stroke: var(--text); stroke-width: 2.5; stroke-dasharray: 4 3; stroke-linecap: round; }
 /* Spirit level under each bar's pivot */
-.mb-level-vial { fill: var(--surface); stroke: var(--text); stroke-width: 1; }
-.mb-level-mark { stroke: var(--text-soft); stroke-width: 1; }
-.mb-level-bubble { fill: var(--present); stroke: var(--text); stroke-width: 0.8; transition: fill 0.2s; }
+.mb-level-vial { fill: #1f2733; stroke: var(--text); stroke-width: 1; } /* dark inside in both modes, so the yellow bubble stands out */
+.mb-level-mark { stroke: #9aa3b2; stroke-width: 1; }
+.mb-level-bubble { fill: #ffea00; stroke: #111418; stroke-width: 0.8; transition: fill 0.2s; }
 .mb-level.is-level .mb-level-vial { fill: var(--good); }
 .mb-level.is-level .mb-level-bubble { fill: #ffffff; }
 /* Add it up */
