@@ -48,6 +48,14 @@
         <span id="fm-pieces"></span>
       </fieldset>
       <p class="settings-row"><label class="lock-label" for="mastery-on"><input type="checkbox" id="mastery-on"> Mastery: after 3 wins in a row, offer the next level up. After 2 misses in a row, offer to step down.</label></p>
+      <div class="settings-row">
+        <label class="label settings-name" for="sound-setting">Sounds (the balance ding)</label>
+        <select id="sound-setting">
+          <option value="on">On; students can turn it off</option>
+          <option value="off">Off; students can turn it on</option>
+          <option value="never">Always off; no switch for students</option>
+        </select>
+      </div>
       <p class="how-to" style="text-align:left;margin:0">Mastery is off for any game whose level is locked. Stars are saved on each Chromebook, not for each student.</p>
       <div class="button-row" style="justify-content:flex-start">
         <button type="button" class="btn btn-primary" id="download-js">Download teacher-pack.js</button>

@@ -279,8 +279,16 @@
   var LEVEL = {};
 
   // A soft "ding" when a bar comes level. Off switch saved on this device.
-  var SOUND_KEY = "puzzleLab.mobilesSound", audioCtx = null;
-  function soundOn() { return PackLoader.safeGet(SOUND_KEY) !== "off"; }
+  // Teacher setting (pack.settings.sound): "on" = on by default, "off" = off by
+  // default, "never" = always off and the switch is hidden. A student's own
+  // choice on this Chromebook wins unless the teacher chose "never".
+  var SOUND_KEY = "puzzleLab.mobilesSound", audioCtx = null, SOUND_SETTING = "on";
+  function soundOn() {
+    if (SOUND_SETTING === "never") return false;
+    var mine = PackLoader.safeGet(SOUND_KEY);
+    if (mine === "on" || mine === "off") return mine === "on";
+    return SOUND_SETTING !== "off";
+  }
   function ding() {
     if (!soundOn()) return;
     try {
@@ -343,6 +351,7 @@
   // ---------- The game screen ----------
   function makeMount(gameId, modes) {
     return function mount(root, pack, levelInfo) {
+      SOUND_SETTING = (pack && pack.settings && pack.settings.sound) || "on";
       var level = levelInfo.level;
       var modeKey = "puzzleLab.mode." + gameId;
       var mode = modes.length > 1 ? (PackLoader.safeGet(modeKey) || modes[0].id) : modes[0].id;
@@ -383,7 +392,7 @@
       } });
       function showSound() { var on = soundOn(); soundBtn.textContent = on ? "Balance ding: on" : "Balance ding: off"; soundBtn.setAttribute("aria-pressed", on ? "true" : "false"); }
       showSound();
-      var side = el("div", { class: "mb-side" }, [prompt, answers, el("div", { class: "button-row mb-buttons" }, [checkBtn, hintBtn, showBtn, newBtn]), message, el("div", { class: "mb-sound-row" }, [soundBtn])]);
+      var side = el("div", { class: "mb-side" }, [prompt, answers, el("div", { class: "button-row mb-buttons" }, [checkBtn, hintBtn, showBtn, newBtn]), message, el("div", { class: "mb-sound-row", hidden: SOUND_SETTING === "never" }, [soundBtn])]);
       root.appendChild(el("div", { class: "mb-layout" }, [el("div", { class: "mb-stage-wrap" }, [stage, desc]), side]));
 
       var puzzle, inputs, started, solved, wonOnce, revealsLeft, angles, raf = 0;

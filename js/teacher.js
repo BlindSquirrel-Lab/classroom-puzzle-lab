@@ -196,6 +196,7 @@
       pw.appendChild(lab);
     });
     $("mastery-on").checked = settings.mastery !== false;
+    $("sound-setting").value = settings.sound || "on";
     var mediumOps = PackLoader.load().pack.numberLogic.mediumOperations.join(",");
     var opsSel = $("nl-medium-ops");
     if (![].some.call(opsSel.options, function (o) { return o.value === mediumOps; })) {
@@ -228,7 +229,7 @@
 
   function packWithSettings() {
     var raw = JSON.parse(JSON.stringify(currentRaw()));
-    raw.settings = { mastery: $("mastery-on").checked };
+    raw.settings = { mastery: $("mastery-on").checked, sound: $("sound-setting").value };
     raw.numberLogic = raw.numberLogic || {};
     raw.numberLogic.mediumOperations = $("nl-medium-ops").value.split(",");
     var picked = Object.keys(PIECE_NAMES).filter(function (d) { return $("fm-piece-" + d).checked; }).map(Number);

@@ -42,7 +42,7 @@
       crossNumber: { easyOperations: ["+", "-"], mediumOperations: ["+", "x"], challengeOperations: ["+", "-", "x", "/"] },
       fractions: { skills: ["lcd", "equivalent", "simplify", "compare", "add", "subtract"], maxDenominator: 20, useOnlyMyProblems: false, problems: [] },
       fractionMobiles: { pieces: [2, 3, 4, 6, 8, 12] },
-      settings: { mastery: true, wordGuess: { level: "", lockLevel: false }, categoryMatch: { level: "", lockLevel: false }, numberLogic: { level: "", lockLevel: false }, fractions: { level: "", lockLevel: false }, crossword: { level: "", lockLevel: false }, wordSearch: { level: "", lockLevel: false }, crossNumber: { level: "", lockLevel: false }, factorDrop: { level: "", lockLevel: false }, balanceMobiles: { level: "", lockLevel: false }, fractionMobiles: { level: "", lockLevel: false } }
+      settings: { mastery: true, sound: "on", wordGuess: { level: "", lockLevel: false }, categoryMatch: { level: "", lockLevel: false }, numberLogic: { level: "", lockLevel: false }, fractions: { level: "", lockLevel: false }, crossword: { level: "", lockLevel: false }, wordSearch: { level: "", lockLevel: false }, crossNumber: { level: "", lockLevel: false }, factorDrop: { level: "", lockLevel: false }, balanceMobiles: { level: "", lockLevel: false }, fractionMobiles: { level: "", lockLevel: false } }
     };
 
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
@@ -231,6 +231,8 @@
       else {
         if (raw.settings.mastery === false) pack.settings.mastery = false;
         else if (raw.settings.mastery !== undefined && raw.settings.mastery !== true) warnings.push("Settings: \"mastery\" should be true or false (no quotes). Mastery stays on.");
+        if (raw.settings.sound === "on" || raw.settings.sound === "off" || raw.settings.sound === "never") pack.settings.sound = raw.settings.sound;
+        else if (raw.settings.sound !== undefined) warnings.push("Settings: \"sound\" should be \"on\", \"off\", or \"never\". Sound stays on.");
       }
       if (raw.settings && typeof raw.settings === "object") GAME_KEYS.forEach(function (key) {
         var s = raw.settings[key];

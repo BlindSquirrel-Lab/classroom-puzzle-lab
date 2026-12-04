@@ -24,6 +24,8 @@
 //   - "settings" at the bottom sets each game's starting level and lock.
 //     "level": "" means students choose. The Teacher page can fill this in.
 //     "mastery": true offers a level up after 3 wins in a row (false = off).
+//     "sound": "on" (students can turn it off), "off" (students can turn it
+//     on), or "never" (always off, no switch for students).
 //  The Teacher page (teacher.html) will check your pack for mistakes.
 // =====================================================================
 
@@ -148,6 +150,7 @@ window.TEACHER_PACK = {
 
   "settings": {
     "mastery": true,
+    "sound": "on",
     "wordGuess":     { "level": "", "lockLevel": false },
     "categoryMatch": { "level": "", "lockLevel": false },
     "numberLogic":   { "level": "", "lockLevel": false },
