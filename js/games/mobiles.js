@@ -271,7 +271,6 @@
     drawNode(g, node.left, x - dx, py - dy, angles, entered);
     drawNode(g, node.right, x + dx, py + dy, angles, entered);
     g.appendChild(svg("line", { class: "mb-bar", x1: x - dx, y1: py - dy, x2: x + dx, y2: py + dy }));
-    g.appendChild(svg("circle", { class: "mb-pivot", cx: x, cy: py, r: 4 }));
     g.appendChild(drawLevel(x, py, angles[node.id] || 0, LEVEL[node.id]));
   }
 
@@ -279,13 +278,13 @@
   // toward the higher (lighter) side. It turns green when both sides weigh exactly the same.
   var LEVEL = {};
   function drawLevel(x, py, deg, state) {
-    var w = 30, h = 10, y = py - h / 2, room = w / 2 - h / 2; // the bar is 6 thick
+    var w = 30, h = 6, y = py - h / 2, room = w / 2 - h / 2; // as thick as the bar (6)
     var push = Math.max(-1, Math.min(1, deg / (MAX_TILT * 0.6)));
     var g = svg("g", { class: "mb-level" + (state === "level" ? " is-level" : ""), transform: "rotate(" + deg.toFixed(2) + " " + x + " " + py + ")", "aria-hidden": "true" });
     g.appendChild(svg("rect", { class: "mb-level-vial", x: x - w / 2, y: y, width: w, height: h, rx: h / 2 }));
-    g.appendChild(svg("line", { class: "mb-level-mark", x1: x - 4.5, y1: y + 2, x2: x - 4.5, y2: y + h - 2 }));
-    g.appendChild(svg("line", { class: "mb-level-mark", x1: x + 4.5, y1: y + 2, x2: x + 4.5, y2: y + h - 2 }));
-    g.appendChild(svg("circle", { class: "mb-level-bubble", cx: x - push * room, cy: y + h / 2, r: 3 }));
+    g.appendChild(svg("line", { class: "mb-level-mark", x1: x - 4, y1: y + 0.5, x2: x - 4, y2: y + h - 0.5 }));
+    g.appendChild(svg("line", { class: "mb-level-mark", x1: x + 4, y1: y + 0.5, x2: x + 4, y2: y + h - 0.5 }));
+    g.appendChild(svg("circle", { class: "mb-level-bubble", cx: x - push * room, cy: y + h / 2, r: 2.6 }));
     return g;
   }
 
