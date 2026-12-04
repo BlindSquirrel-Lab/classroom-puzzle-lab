@@ -275,10 +275,14 @@
     var hang = async function (list) { for (var j = 0; j < list.length; j++) await d.click(tray(list[j]), 450); };
     await d.say("One side holds a shaded shape. The shaded part is its weight: " + (p.target.d === 1 ? "1 whole" : p.target.n + "/" + p.target.d) + ".", d.$(".mb-stage"));
     await d.say("The dotted line shows the part that is not shaded.", d.$(".mb-stage"));
-    await d.say("Tap fraction pieces to hang them on the empty side.", d.$(".mb-tray"));
+    await d.say("Tap or drag fraction pieces to hang them on the empty side.", d.$(".mb-tray"));
     var sol = M.fewest(need, p.tray, true) || [];
-    await hang(sol);
-    await d.say("Now the bar is level. Press Check.", d.$(".mb-stage"));
+    await hang(sol.slice(0, 1));
+    await d.say("Not sure how much is on so far? Press Add it up.", d.button("Add it up"));
+    await d.click(d.button("Add it up"));
+    await d.say("All the pieces gather into one shape. Blue is the total so far. The dotted line marks the goal. Past the goal turns red.", d.$(".mb-pc-sum"));
+    await hang(sol.slice(1));
+    await d.say("Watch the level in the middle of the bar. The bubble floats to the lighter side. Green means it balances. Press Check.", d.$(".mb-stage"));
     await d.click(d.button("Check"));
     await d.say("The pieces join together. They make the same amount!", d.$(".mb-stage"));
     // Another way: split one piece into two smaller pieces, if the tray has them.
