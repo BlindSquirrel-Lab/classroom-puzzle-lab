@@ -342,3 +342,5 @@ Chrome won't let a page read a separate `.json` file when you double-click `inde
 ## Putting it online later (optional)
 
 The folder is a plain static website. It can go on GitHub Pages or any simple web host as is. Nothing needs to be installed or built.
+
+**After an update on a website with a cache (like Cloudflare on Bluehost):** the code and style addresses in `index.html` and `teacher.html` end in `?v=` and a date, for example `js/app.js?v=2026-12-04`. Change that date in both files (find and replace) each time you upload a new version, so browsers fetch the new code instead of an old saved copy.
