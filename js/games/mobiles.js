@@ -20,7 +20,7 @@
   var FM = window.FractionMath;
   var SVGNS = "http://www.w3.org/2000/svg";
   var SHAPE_NAMES = ["circle", "triangle", "square", "diamond"];
-  var MAX_TILT = 14; // degrees
+  var MAX_TILT = 30; // degrees
 
   function randInt(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
   function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
@@ -190,28 +190,37 @@
   var ITEM = { shape: { w: 40, h: 40 }, tile: { w: 58, h: 56 } };
   var GAP = 6, HOOK = 16, PIVOT_DROP = 20, SPACE = 18;
 
-  // How fraction pieces look: "circles" or "bars", and whether labels show.
+  // How fraction pieces look: "circles", "bars" or "squares", and whether labels show.
   var DRAW = { look: "circles", labels: true };
+  var SIDE_LABEL = 30; // room beside each piece for its label, on the outside of the mobile
   function pieceSize() {
-    var lab = 30; // room for a label under each piece
-    return DRAW.look === "bars" ? { w: 76, h: 24 + lab } : { w: 52, h: 48 + lab };
+    if (DRAW.look === "bars") return { w: 76, h: 30 };
+    if (DRAW.look === "squares") return { w: 52, h: 46 };
+    return { w: 52, h: 48 };
   }
   function itemSize(it) {
     if (it.piece || it.slot) return pieceSize();
     return it.shape !== undefined ? ITEM.shape : ITEM.tile;
   }
 
-  function measure(node) {
+  // dir: which way is "outside" for this string (-1 = hangs on a bar's left end, 1 = right end).
+  function measure(node, dir) {
     if (!node.bar) {
-      var w = 0, h = HOOK;
-      node.items.forEach(function (it, i) { var s = itemSize(it); w = Math.max(w, s.w); h += s.h + (i ? GAP : 0); });
-      node.lx = node.rx = w / 2; node.h = h;
+      var w = 0, h = HOOK, beside = 0;
+      node.items.forEach(function (it, i) {
+        var s = itemSize(it); w = Math.max(w, s.w); h += s.h + (i ? GAP : 0);
+        if (it.piece || it.slot) beside = SIDE_LABEL;
+      });
+      node.dir = dir < 0 ? -1 : 1;
+      node.lx = w / 2 + (node.dir < 0 ? beside : 0); node.rx = w / 2 + (node.dir > 0 ? beside : 0); node.h = h;
       return node;
     }
-    var l = measure(node.left), r = measure(node.right);
-    node.arm = Math.max(34, (l.rx + r.lx + SPACE) / 2);
+    var l = measure(node.left, -1), r = measure(node.right, 1);
+    node.arm = Math.max(38, (l.rx + r.lx + SPACE) / 2);
     node.lx = node.arm + l.lx; node.rx = node.arm + r.rx;
-    node.h = PIVOT_DROP + Math.max(l.h, r.h) + node.arm * Math.sin(MAX_TILT * Math.PI / 180);
+    // A bar hanging from another bar needs a longer string, so it can tip without hitting the bar above.
+    node.drop = dir ? Math.max(PIVOT_DROP, Math.round(node.arm + 16)) : PIVOT_DROP;
+    node.h = node.drop + Math.max(l.h, r.h) + node.arm * Math.sin(MAX_TILT * Math.PI / 180);
     return node;
   }
 
@@ -225,8 +234,8 @@
 
   function textNode(str, x, y, cls) { var t = svg("text", { x: x, y: y, class: cls, "text-anchor": "middle", "dominant-baseline": "central" }); t.textContent = str; return t; }
 
-  function drawItem(g, it, cx, top, entered) {
-    if (it.piece || it.slot) { drawPieceItem(g, it, cx, top); return; }
+  function drawItem(g, it, cx, top, entered, dir) {
+    if (it.piece || it.slot) { drawPieceItem(g, it, cx, top, dir); return; }
     var s = itemSize(it);
     if (it.shape !== undefined) { g.appendChild(shapeIcon(it.shape, cx, top + s.h / 2, 17)); return; }
     var x = cx - s.w / 2, isBlank = it.blank !== undefined;
@@ -251,18 +260,33 @@
       node.items.forEach(function (it, i) {
         var s = itemSize(it);
         if (i) { g.appendChild(svg("line", { class: "mb-string", x1: x, y1: top - GAP, x2: x, y2: top })); }
-        drawItem(g, it, x, top, it.blank ? entered[it.blank] : null);
+        drawItem(g, it, x, top, it.blank ? entered[it.blank] : null, node.dir);
         top += s.h + GAP;
       });
       return;
     }
-    var py = y + PIVOT_DROP, t = (angles[node.id] || 0) * Math.PI / 180;
+    var py = y + (node.drop || PIVOT_DROP), t = (angles[node.id] || 0) * Math.PI / 180;
     var dx = node.arm * Math.cos(t), dy = node.arm * Math.sin(t);
     g.appendChild(svg("line", { class: "mb-string", x1: x, y1: y, x2: x, y2: py }));
     drawNode(g, node.left, x - dx, py - dy, angles, entered);
     drawNode(g, node.right, x + dx, py + dy, angles, entered);
     g.appendChild(svg("line", { class: "mb-bar", x1: x - dx, y1: py - dy, x2: x + dx, y2: py + dy }));
     g.appendChild(svg("circle", { class: "mb-pivot", cx: x, cy: py, r: 4 }));
+    g.appendChild(drawLevel(x, py, angles[node.id] || 0, LEVEL[node.id]));
+  }
+
+  // A small spirit level set into the middle of each bar, in front of it. It tilts with the bar, and the bubble floats
+  // toward the higher (lighter) side. It turns green when both sides weigh exactly the same.
+  var LEVEL = {};
+  function drawLevel(x, py, deg, state) {
+    var w = 30, h = 10, y = py - h / 2, room = w / 2 - h / 2; // the bar is 6 thick
+    var push = Math.max(-1, Math.min(1, deg / (MAX_TILT * 0.6)));
+    var g = svg("g", { class: "mb-level" + (state === "level" ? " is-level" : ""), transform: "rotate(" + deg.toFixed(2) + " " + x + " " + py + ")", "aria-hidden": "true" });
+    g.appendChild(svg("rect", { class: "mb-level-vial", x: x - w / 2, y: y, width: w, height: h, rx: h / 2 }));
+    g.appendChild(svg("line", { class: "mb-level-mark", x1: x - 4.5, y1: y + 2, x2: x - 4.5, y2: y + h - 2 }));
+    g.appendChild(svg("line", { class: "mb-level-mark", x1: x + 4.5, y1: y + 2, x2: x + 4.5, y2: y + h - 2 }));
+    g.appendChild(svg("circle", { class: "mb-level-bubble", cx: x - push * room, cy: y + h / 2, r: 3 }));
+    return g;
   }
 
   function forEachBar(node, fn) { if (node.bar) { fn(node); forEachBar(node.left, fn); forEachBar(node.right, fn); } }
@@ -417,9 +441,12 @@
         var targets = {};
         forEachBar(puzzle.tree, function (b) {
           var wl = weightOf(b.left, valueOf), wr = weightOf(b.right, valueOf), t = 0;
+          LEVEL[b.id] = "";
           if (wl !== null && wr !== null) {
             var diff = wr - wl, big = Math.max(Math.abs(wl), Math.abs(wr), 1e-9);
-            if (Math.abs(diff) > 1e-9) t = (diff > 0 ? 1 : -1) * Math.min(MAX_TILT, 4 + 10 * Math.abs(diff) / big);
+            // Even a tiny difference tips at least 12 degrees, so it is easy to see.
+            if (Math.abs(diff) > 1e-9) t = (diff > 0 ? 1 : -1) * Math.min(MAX_TILT, 12 + 18 * Math.abs(diff) / big);
+            else LEVEL[b.id] = "level";
           }
           targets[b.id] = t;
         });
@@ -611,6 +638,21 @@
   // segs: the shaded parts in order (fractions). grid: show the empty part split into 1/grid parts.
   function drawShape(g, look, cx, cy, size, segs, grid) {
     var total = sumF(segs), done = total.n / total.d, t = 0;
+    if (look === "squares") {
+      // A square split into a grid of equal cells (fourths 2x2, sixths 2x3, twelfths 3x4),
+      // filled one column at a time.
+      var S = size.s, sx = cx - S / 2, sy = cy - S / 2;
+      var D = segs.reduce(function (m, sg) { return lcm(m, sg.d); }, grid || 1);
+      var dim = gridDims(D), rows = dim[0], cw = S / dim[1], ch = S / rows;
+      var cell = function (k, cls) { return svg("rect", { class: cls, x: sx + Math.floor(k / rows) * cw, y: sy + (k % rows) * ch, width: cw, height: ch }); };
+      var k = 0;
+      if (done < 1 - 1e-9) {
+        g.appendChild(svg("rect", { class: "mb-pc-empty", x: sx, y: sy, width: S, height: S }));
+        if (grid) for (var e = Math.round(done * D); e < D; e++) g.appendChild(cell(e, "mb-pc-grid"));
+      }
+      segs.forEach(function (sg) { var cnt = Math.round(sg.n / sg.d * D); for (var c = 0; c < cnt && k < D; c++) g.appendChild(cell(k++, "mb-pc-fill")); });
+      return;
+    }
     if (look === "bars") {
       var w = size.w, h = size.h, x0 = cx - w / 2, y0 = cy - h / 2;
       if (done < 1 - 1e-9) {
@@ -627,6 +669,8 @@
     }
     segs.forEach(function (s) { var v = s.n / s.d; g.appendChild(wedge(cx, cy, r, t, t + v, "mb-pc-fill")); t += v; });
   }
+  // Rows and columns for a square cut into n equal cells: as close to square as it can be.
+  function gridDims(n) { var r = 1; for (var i = 1; i * i <= n; i++) if (n % i === 0) r = i; return [r, n / r]; }
   // A fraction as its parts: 3/4 -> three 1/4 parts; 1 -> one whole.
   function partsOf(f) { if (f.n >= f.d) return [f]; var out = []; for (var i = 0; i < f.n; i++) out.push({ n: 1, d: f.d }); return out; }
   function drawLabel(g, f, cx, top) {
@@ -635,28 +679,33 @@
     g.appendChild(svg("line", { class: "mb-pc-line", x1: cx - 9, y1: top + 15, x2: cx + 9, y2: top + 15 }));
     g.appendChild(textNode(String(f.d), cx, top + 24, "mb-pc-label small"));
   }
-  function drawPieceItem(g0, it, cx, top) {
+  function drawPieceItem(g0, it, cx, top, dir) {
     var s = pieceSize(), look = DRAW.look;
-    var shapeH = look === "bars" ? 24 : 48, cy = top + shapeH / 2;
+    var shapeH = look === "bars" ? 26 : look === "squares" ? 46 : 48, cy = top + shapeH / 2;
     var g = svg("g", { class: it.merged ? "mb-pc mb-pc-merged" : "mb-pc" });
     if (it.side !== undefined) { g.setAttribute("data-side", it.side); g.setAttribute("data-i", it.index); g.setAttribute("class", "mb-pc mb-pc-hung"); }
     if (it.slot) {
-      g.appendChild(svg("rect", { class: "mb-pc-slot", x: cx - s.w / 2, y: top, width: s.w, height: shapeH, rx: 8 }));
+      var sw = look === "bars" ? 72 : s.w;
+      g.appendChild(svg("rect", { class: "mb-pc-slot", x: cx - sw / 2, y: top, width: sw, height: shapeH, rx: 8 }));
       g.appendChild(textNode(it.label || "?", cx, cy, "mb-pc-slot-text"));
       g0.appendChild(g); return;
     }
-    var size = look === "bars" ? { w: 72, h: 22 } : { r: 22 };
+    var size = look === "bars" ? { w: 72, h: 24 } : look === "squares" ? { s: 42 } : { r: 22 };
     var segs = it.merged ? it.segs : partsOf(it.piece);
     var grid = it.merged ? 0 : (it.piece.n < it.piece.d ? it.piece.d : 0);
     drawShape(g, look, cx, cy, size, segs, grid);
-    if (DRAW.labels || it.fixed || it.merged) drawLabel(g, it.piece, cx, top + shapeH + 4);
+    if (DRAW.labels || it.fixed || it.merged) {
+      // The label sits beside the piece, on the outside of the mobile (away from the bar's middle).
+      var half = look === "bars" ? 36 : 24;
+      drawLabel(g, it.piece, cx + (dir || 1) * (half + SIDE_LABEL / 2), cy - (it.piece.d === 1 ? 14 : 15));
+    }
     g0.appendChild(g);
   }
   // A small picture of a piece for buttons (HTML).
   function pieceIcon(f, look) {
     var w = look === "bars" ? 60 : 36, h = look === "bars" ? 20 : 36;
     var g = svg("g");
-    drawShape(g, look, w / 2, h / 2, look === "bars" ? { w: w - 4, h: h - 4 } : { r: h / 2 - 2 }, partsOf(f), f.n < f.d ? f.d : 0);
+    drawShape(g, look, w / 2, h / 2, look === "bars" ? { w: w - 4, h: h - 4 } : look === "squares" ? { s: h - 5 } : { r: h / 2 - 2 }, partsOf(f), f.n < f.d ? f.d : 0);
     return svg("svg", { viewBox: "0 0 " + w + " " + h, class: "mb-pc-icon " + look, "aria-hidden": "true" }, [g]);
   }
   function fracHtml(f) {
@@ -707,12 +756,15 @@
       box.appendChild(ui.eq);
       ui.undo = el("button", { type: "button", class: "btn", text: "Take off last", onclick: function () { undoPiece(api, p); } });
       ui.clear = el("button", { type: "button", class: "btn", text: "Take all off", onclick: function () { clearPieces(api, p); } });
-      box.appendChild(el("div", { class: "button-row mb-pc-edit" }, [ui.undo, ui.clear]));
+      ui.addUp = el("button", { type: "button", class: "btn", text: "Add it up", onclick: function () { addItUp(p); } });
+      box.appendChild(el("div", { class: "button-row mb-pc-edit" }, [ui.addUp, ui.undo, ui.clear]));
+      ui.sum = el("div", { class: "mb-pc-sum", "aria-live": "polite" });
+      box.appendChild(ui.sum);
       ui.again = el("button", { type: "button", class: "btn btn-primary", text: "Find another way", hidden: true, onclick: function () { anotherWay(api, p); } });
       ui.ways = el("p", { class: "mb-pc-ways" });
       box.appendChild(el("div", { class: "mb-pc-again" }, [ui.again, ui.ways]));
-      var lookBtns = ["circles", "bars"].map(function (lk) {
-        return el("button", { type: "button", class: "btn btn-small", "aria-pressed": lk === look ? "true" : "false", text: lk === "circles" ? "Circles" : "Bars", onclick: function () { if (lk !== p.look) api.setLook(lk); } });
+      var lookBtns = ["circles", "bars", "squares"].map(function (lk) {
+        return el("button", { type: "button", class: "btn btn-small", "aria-pressed": lk === look ? "true" : "false", text: { circles: "Circles", bars: "Bars", squares: "Squares" }[lk], onclick: function () { if (lk !== p.look) api.setLook(lk); } });
       });
       box.appendChild(el("div", { class: "mb-pc-look", role: "group", "aria-label": "Pieces look like" }, [el("span", { class: "mb-pc-look-label", text: "Pieces look like:" })].concat(lookBtns)));
       if (p.history === undefined) p.history = [];
@@ -745,11 +797,87 @@
     p.ui.ways.textContent = p.found.length ? "Ways found: " + p.found.length : "";
   }
 
+  // ----- Add it up: gather a side's pieces into one shape filled to their total -----
+  // Blue up to the goal, red past it, dotted line at the goal. Press it as often as you like.
+  function addItUp(p) {
+    var ui = p.ui; if (!ui) return;
+    ui.sum.innerHTML = "";
+    ui.sumShown = true;
+    var look = p.look || "circles";
+    p.sides.forEach(function (side) {
+      var total = sumF(side.pieces), goal = side.need;
+      var t = total.n / total.d, gv = goal.n / goal.d;
+      var status = Math.abs(t - gv) < 1e-9 ? "right" : t < gv ? "light" : "heavy";
+      var row = el("div", { class: "mb-pc-sum-row is-" + status });
+      row.appendChild(sumPicture(look, t, gv));
+      var words = el("div", { class: "mb-pc-sum-words" });
+      if (p.labels) {
+        var line = el("div", { class: "mb-pc-eq-line" });
+        line.appendChild(el("span", { text: (side.label ? side.label + " so far:" : "So far:") }));
+        if (!side.pieces.length) line.appendChild(el("span", { class: "mb-pc-empty-note", text: "nothing yet" }));
+        else {
+          side.pieces.forEach(function (f, i) { if (i) line.appendChild(el("span", { class: "mb-eq", text: "+" })); line.appendChild(fracHtml(f)); });
+          if (side.pieces.length > 1) { line.appendChild(el("span", { class: "mb-eq", text: "=" })); line.appendChild(fracHtml(total)); }
+        }
+        words.appendChild(line);
+        var goalLine = el("div", { class: "mb-pc-eq-line mb-pc-goal-line" });
+        goalLine.appendChild(el("span", { text: "Goal:" }));
+        goalLine.appendChild(fracHtml(goal));
+        words.appendChild(goalLine);
+      } else if (side.label) words.appendChild(el("span", { class: "mb-letter", text: side.label }));
+      words.appendChild(el("p", { class: "mb-pc-sum-status", text: status === "right" ? "Just right!" : status === "light" ? "Too light: add more." : "Too heavy: take some off." }));
+      row.appendChild(words);
+      ui.sum.appendChild(row);
+    });
+  }
+  // The picture for Add it up. Circles: a whole circle, then an outer ring for each extra whole.
+  // Bars and squares: one shape per whole, side by side.
+  function ringPath(cx, cy, r0, r1, t0, t1, cls) {
+    if (t1 - t0 >= 1 - 1e-9) {
+      return svg("path", { class: cls, "fill-rule": "evenodd", d: "M" + (cx - r1) + " " + cy + " A" + r1 + " " + r1 + " 0 1 0 " + (cx + r1) + " " + cy + " A" + r1 + " " + r1 + " 0 1 0 " + (cx - r1) + " " + cy + " Z M" + (cx - r0) + " " + cy + " A" + r0 + " " + r0 + " 0 1 0 " + (cx + r0) + " " + cy + " A" + r0 + " " + r0 + " 0 1 0 " + (cx - r0) + " " + cy + " Z" });
+    }
+    var a = arcPt(cx, cy, r1, t0), b = arcPt(cx, cy, r1, t1), c = arcPt(cx, cy, r0, t1), d = arcPt(cx, cy, r0, t0), big = t1 - t0 > 0.5 ? 1 : 0;
+    return svg("path", { class: cls, d: "M" + a.join(" ") + " A" + r1 + " " + r1 + " 0 " + big + " 1 " + b.join(" ") + " L" + c.join(" ") + " A" + r0 + " " + r0 + " 0 " + big + " 0 " + d.join(" ") + " Z" });
+  }
+  function sumPicture(look, t, gv) {
+    var units = Math.max(1, Math.ceil(t - 1e-9)), g = svg("g"), w, h;
+    // Parts of [0, t] in each whole: blue below the goal, red above it.
+    var spans = [{ a: 0, b: Math.min(t, gv), cls: "mb-pc-fill" }];
+    if (t > gv + 1e-9) spans.push({ a: gv, b: t, cls: "mb-pc-over" });
+    function each(fn) { for (var k = 0; k < units; k++) spans.forEach(function (sp) { var a = Math.max(sp.a, k), b = Math.min(sp.b, k + 1); if (b - a > 1e-9) fn(k, a - k, b - k, sp.cls); }); }
+    if (look === "circles") {
+      var r = 30, ring = 9, R = r + (units - 1) * (ring + 2), cx = R + 4, cy = R + 4;
+      w = h = cx * 2;
+      g.appendChild(wedge(cx, cy, r, 0, 1, "mb-pc-empty"));
+      for (var k = 1; k < units; k++) { var r0 = r + 2 + (k - 1) * (ring + 2); g.appendChild(ringPath(cx, cy, r0, r0 + ring, 0, 1, "mb-pc-empty")); }
+      each(function (k, a, b, cls) {
+        if (k === 0) g.appendChild(wedge(cx, cy, r, a, b, cls));
+        else { var r0 = r + 2 + (k - 1) * (ring + 2); g.appendChild(ringPath(cx, cy, r0, r0 + ring, a, b, cls)); }
+      });
+      var gp = arcPt(cx, cy, r + 4, gv);
+      g.appendChild(svg("line", { class: "mb-pc-goal", x1: cx, y1: cy, x2: gp[0], y2: gp[1] }));
+    } else {
+      var bars = look === "bars", U = bars ? 110 : 56, H = bars ? 28 : 56, gap = bars ? 0 : 8, x0 = 4, y0 = 8;
+      var X = function (k, v) { return x0 + k * (U + gap) + v * U; };
+      w = X(units - 1, 1) + 4; h = H + 16;
+      for (var u = 0; u < units; u++) g.appendChild(svg("rect", { class: "mb-pc-empty", x: X(u, 0), y: y0, width: U, height: H }));
+      each(function (k, a, b, cls) { g.appendChild(svg("rect", { class: cls, x: X(k, a), y: y0, width: (b - a) * U, height: H })); });
+      var gx = X(0, Math.min(gv, 1)); // goals are never more than 1 whole
+      g.appendChild(svg("line", { class: "mb-pc-goal", x1: gx, y1: 2, x2: gx, y2: y0 + H + 6 }));
+    }
+    return svg("svg", { viewBox: "0 0 " + w + " " + h, class: "mb-pc-sum-pic", width: Math.round(w * 1.4), height: Math.round(h * 1.4), role: "img", "aria-label": "All the pieces added up" }, [g]);
+  }
+
   var lastApi = null;
   function changed(api, p) {
     if (api) lastApi = api;
     p.sides.forEach(syncSide);
     updateEq(p);
+    if (p.ui && p.ui.sumShown) {
+      p.ui.sumShown = false;
+      p.ui.sum.innerHTML = "";
+      p.ui.sum.appendChild(el("p", { class: "mb-pc-sum-note", text: "The pieces changed. Press Add it up again to see the new total." }));
+    }
     if (lastApi) lastApi.changed();
   }
   function addPiece(api, p, f) {

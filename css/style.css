@@ -565,6 +565,28 @@ textarea { width: 100%; min-height: 260px; font-family: ui-monospace, Menlo, Con
 .mb-pc-fill { fill: var(--accent-4); stroke: var(--text); stroke-width: 2.5; stroke-linejoin: round; }
 .mb-pc-empty { fill: transparent; stroke: var(--text); stroke-width: 2; stroke-dasharray: 3 4; stroke-linecap: round; }
 .mb-pc-grid { stroke: var(--text-soft); stroke-width: 1.5; stroke-dasharray: 3 4; stroke-linecap: round; }
+rect.mb-pc-grid { fill: none; }
+.mb-pc-over { fill: var(--bad); stroke: var(--text); stroke-width: 2.5; stroke-linejoin: round; }
+.mb-pc-goal { stroke: var(--text); stroke-width: 2.5; stroke-dasharray: 4 3; stroke-linecap: round; }
+/* Spirit level under each bar's pivot */
+.mb-level-vial { fill: var(--surface); stroke: var(--text); stroke-width: 1.5; }
+.mb-level-mark { stroke: var(--text-soft); stroke-width: 1; }
+.mb-level-bubble { fill: var(--present); stroke: var(--text); stroke-width: 1; transition: fill 0.2s; }
+.mb-level.is-level .mb-level-vial { fill: var(--good); }
+.mb-level.is-level .mb-level-bubble { fill: #ffffff; }
+/* Add it up */
+.mb-pc-sum { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 8px; }
+.mb-pc-sum-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px; border: 2px solid var(--border); border-radius: var(--radius); background: var(--surface); animation: mb-sum-pop 0.35s ease-out; }
+.mb-pc-sum-row.is-right { border-color: var(--good); }
+.mb-pc-sum-row.is-heavy { border-color: var(--bad); }
+.mb-pc-sum-pic { display: block; max-width: 100%; height: auto; }
+.mb-pc-sum-words { display: flex; flex-direction: column; gap: 4px; }
+.mb-pc-sum-status { margin: 0; font-weight: 800; }
+.is-right .mb-pc-sum-status { color: var(--good); }
+.is-heavy .mb-pc-sum-status { color: var(--bad); }
+.mb-pc-sum-note { margin: 0; color: var(--text-soft); font-weight: 700; }
+@keyframes mb-sum-pop { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .mb-pc-sum-row { animation: none; } }
 .mb-pc-label { font: 800 22px var(--font); fill: var(--text); }
 .mb-pc-label.small { font-size: 15px; }
 .mb-pc-line { stroke: var(--text); stroke-width: 2; }
