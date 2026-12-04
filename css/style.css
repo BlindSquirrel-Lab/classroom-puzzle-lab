@@ -431,6 +431,9 @@ textarea { width: 100%; min-height: 260px; font-family: ui-monospace, Menlo, Con
 .settings-name { min-width: 160px; }
 .lock-label { font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
 .lock-label input { width: 22px; height: 22px; }
+.pieces-row { border: 0; margin: 0; padding: 6px 0; }
+.pieces-row legend { float: left; padding: 0; margin-right: 12px; }
+#fm-pieces { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .links-game { font-size: 1rem; margin: 14px 0 6px; }
 .link-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 .link-level { min-width: 92px; font-weight: 700; }
@@ -555,6 +558,50 @@ textarea { width: 100%; min-height: 260px; font-family: ui-monospace, Menlo, Con
   .mb-prompt { text-align: center; }
   .mb-answers { flex-direction: row; flex-wrap: wrap; justify-content: center; }
   .mb-buttons { justify-content: center; }
+}
+
+/* ---------- Fraction pieces (Fraction Mobiles) ---------- */
+/* Shaded parts: solid outline. The part that is not shaded: dotted outline. */
+.mb-pc-fill { fill: var(--accent-4); stroke: var(--text); stroke-width: 2.5; stroke-linejoin: round; }
+.mb-pc-empty { fill: transparent; stroke: var(--text); stroke-width: 2; stroke-dasharray: 3 4; stroke-linecap: round; }
+.mb-pc-grid { stroke: var(--text-soft); stroke-width: 1.5; stroke-dasharray: 3 4; stroke-linecap: round; }
+.mb-pc-label { font: 800 22px var(--font); fill: var(--text); }
+.mb-pc-label.small { font-size: 15px; }
+.mb-pc-line { stroke: var(--text); stroke-width: 2; }
+.mb-pc-slot { fill: transparent; stroke: var(--text-soft); stroke-width: 2.5; stroke-dasharray: 6 5; }
+.mb-pc-slot-text { font: 800 20px var(--font); fill: var(--text-soft); }
+.mb-pc-hung { cursor: pointer; }
+.mb-pc-hung:hover .mb-pc-fill { filter: brightness(1.15); }
+.mb-pc-merged { transform-box: fill-box; transform-origin: center; animation: mb-merge 0.6s ease-out; }
+@keyframes mb-merge { 0% { transform: scale(0.55); opacity: 0.3; } 70% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .mb-pc-merged { animation: none; } }
+.mb-pc-tray-note { margin: 0 0 6px; font-weight: 700; }
+.mb-tray { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.mb-tray-btn { flex-direction: column; gap: 4px; min-width: 64px; padding: 8px 10px; }
+.mb-pc-icon { display: block; width: 36px; height: 36px; }
+.mb-pc-icon.bars { width: 60px; height: 20px; }
+.mb-pc-fr { font-size: 0.95rem; }
+.mb-pc-fr .fr-top { border-bottom-width: 2px; }
+.mb-pc-num { font-size: 1.1rem; font-weight: 800; }
+.mb-pc-eq { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 4px; min-height: 2.4em; }
+.mb-pc-eq-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: 800; }
+.mb-pc-chip { font: inherit; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 2px 6px; border: 2px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); cursor: pointer; }
+.mb-pc-chip:hover { background: var(--surface-2); }
+.mb-pc-chip:disabled { cursor: default; opacity: 1; }
+.mb-pc-chip .mb-pc-icon { width: 28px; height: 28px; }
+.mb-pc-chip .mb-pc-icon.bars { width: 48px; height: 16px; }
+.mb-pc-empty-note { color: var(--text-soft); font-weight: 600; }
+.mb-pc-edit { justify-content: flex-start; margin: 6px 0; }
+.mb-pc-sides { justify-content: flex-start; margin: 0 0 8px; }
+.mb-pc-again { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.mb-pc-again .btn[hidden] { display: none; }
+.mb-pc-ways { margin: 0; font-weight: 700; color: var(--text-soft); }
+.mb-pc-look { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 10px; font-size: 0.9rem; }
+.mb-pc-look-label { color: var(--text-soft); font-weight: 700; }
+.btn-small { min-height: 40px; padding: 6px 12px; font-size: 0.85rem; }
+@media (max-width: 759px) {
+  .mb-tray, .mb-pc-edit, .mb-pc-sides, .mb-pc-look, .mb-pc-again { justify-content: center; }
+  .mb-pc-eq-line { justify-content: center; }
 }
 
 /* ---------- Demo mode ---------- */

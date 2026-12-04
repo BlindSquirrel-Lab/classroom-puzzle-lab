@@ -12,7 +12,7 @@ Simple puzzle games for the classroom. They run in one Chrome tab, with no login
 7. **Cross-Number**: a crossword with numbers. Every clue is a math problem, and answers cross and share digits.
 8. **Factor Drop**: number blocks fall. Change each block's shape to a factor pair (12 = 3 × 4 = 2 × 6) and fill whole rows.
 9. **Balance Mobiles**: every bar on a hanging mobile balances. Find the weight of each shape.
-10. **Fraction Mobiles**: balance a mobile with fractions. Two kinds of puzzle: *Missing fraction* (3/4 = ?/8) and *Fraction shapes* (the mobile weighs 1; what fraction is each shape?).
+10. **Fraction Mobiles**: balance a mobile with fractions. Three kinds of puzzle: *Missing fraction* (3/4 = ?/8), *Fraction shapes* (the mobile weighs 1; what fraction is each shape?), and *Fraction pieces* (hang 1/2, 1/4 ... pieces until they balance a shaded fraction).
 
 All words and categories come from a **Teacher Content Pack** you can edit.
 
@@ -140,7 +140,17 @@ Crossword and Word Search lists can have a `"level"` too, just like Category Mat
 
 **Factor Drop** makes its own blocks, so there is nothing to type in the pack. You can still set a starting level for it on the Teacher page. Controls: ← → move, ↑ change shape, ↓ down one row, Space drops, P pauses. On a touch screen, use the big buttons, or tap the board to change the shape. A block can be changed any time until it lands and locks.
 
-**Balance Mobiles** and **Fraction Mobiles** make a new puzzle every time and check that it has exactly one answer. The mobile tips toward the heavier side as students type, so they can see why a guess is off. In Fraction shapes, any equal fraction counts (2/8 is right when the answer is 1/4).
+**Balance Mobiles** and **Fraction Mobiles** make a new puzzle every time and check that it has exactly one answer (except Fraction pieces, which has many right answers on purpose). The mobile tips toward the heavier side as students type, so they can see why a guess is off. In Fraction shapes, any equal fraction counts (2/8 is right when the answer is 1/4).
+
+**Fraction pieces** works differently: one side holds a shaded circle (or bar), like a whole circle marked 1 or three-fourths of a circle marked 3/4. The shaded part has a solid outline; the part that is not shaded has a dotted outline. Students tap pieces (1/2, 1/4, 1/3 ...) to hang them on the empty side, and tap a piece on the mobile to take it off. Any set of 2 or more pieces that balances is right. When it balances, the pieces join into one shape. Then students can press **Find another way** to find a different set, and the game says when they used the fewest pieces possible. **Pieces look like: Circles / Bars** switches the drawings.
+
+To choose which pieces it uses, check the boxes under **Fraction Mobiles pieces** on the Teacher page, or set this in your pack (2 = halves, 3 = thirds, 4 = fourths, 5 = fifths, 6 = sixths, 8 = eighths, 10 = tenths, 12 = twelfths):
+
+```
+"fractionMobiles": {
+  "pieces": [2, 4, 8]
+}
+```
 
 **Typing rules that matter:**
 - Every word goes inside `"double quotes"`.
@@ -210,6 +220,7 @@ Every game has **Easy**, **Medium**, and **Challenge**.
 | **Cross-Number** | 2-digit answers, + and − | 2 and 3-digit answers, + and × | 3 and 4-digit answers, + − × ÷, no reveals |
 | **Balance Mobiles** | 1 bar, 2 shapes, total shown, 1 hint | 2 bars, 3 shapes, total shown, 1 hint | 3 bars, 4 shapes, one weight given instead of the total, no hints |
 | **Fraction Mobiles** | Missing fraction: 3/4 = ?/8. Fraction shapes: 2 shapes | Missing top or bottom number, or a sum like 3/4 = 1/4 + ?/8. Fraction shapes: 3 shapes | Two missing fractions on a hanging bar. Fraction shapes: 4 shapes, no hints |
+| **Fraction pieces** | Make 1, 1/2, or 3/4 with halves and fourths, labels on | Any fraction up to 1, with thirds, sixths, eighths and one extra piece that may not help | Two bars (A and B) must both balance; piece labels hidden so students read the shading; no hints |
 | **Factor Drop** | 8 wide, numbers up to 20, slow, 6 rows to win | 10 wide, up to 30, 8 rows | 12 wide, up to 40, speeds up, no landing shadow, 10 rows |
 
 ### Give a word or puzzle a level (optional)
