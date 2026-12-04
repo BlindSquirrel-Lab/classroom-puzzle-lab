@@ -7,6 +7,9 @@
 //       missing a number (3/4 = ?/8). Fill them in so the mobile balances.
 //     - Fraction shapes:  like Balance Mobiles, but the whole mobile weighs 1,
 //       so each shape weighs a fraction. Any equal fraction counts (2/8 = 1/4).
+//     - Fraction pieces: one side holds a shaded fraction (like 3/4). Students
+//       hang fraction pieces (1/2, 1/4 ...) on the other side until it
+//       balances. Any set of pieces that balances is right.
 //
 // The mobile tilts as students type: the heavier side drops. When every bar
 // is level, the weights balance.
@@ -187,7 +190,16 @@
   var ITEM = { shape: { w: 40, h: 40 }, tile: { w: 58, h: 56 } };
   var GAP = 6, HOOK = 16, PIVOT_DROP = 20, SPACE = 18;
 
-  function itemSize(it) { return it.shape !== undefined ? ITEM.shape : ITEM.tile; }
+  // How fraction pieces look: "circles" or "bars", and whether labels show.
+  var DRAW = { look: "circles", labels: true };
+  function pieceSize() {
+    var lab = 30; // room for a label under each piece
+    return DRAW.look === "bars" ? { w: 76, h: 24 + lab } : { w: 52, h: 48 + lab };
+  }
+  function itemSize(it) {
+    if (it.piece || it.slot) return pieceSize();
+    return it.shape !== undefined ? ITEM.shape : ITEM.tile;
+  }
 
   function measure(node) {
     if (!node.bar) {
@@ -214,6 +226,7 @@
   function textNode(str, x, y, cls) { var t = svg("text", { x: x, y: y, class: cls, "text-anchor": "middle", "dominant-baseline": "central" }); t.textContent = str; return t; }
 
   function drawItem(g, it, cx, top, entered) {
+    if (it.piece || it.slot) { drawPieceItem(g, it, cx, top); return; }
     var s = itemSize(it);
     if (it.shape !== undefined) { g.appendChild(shapeIcon(it.shape, cx, top + s.h / 2, 17)); return; }
     var x = cx - s.w / 2, isBlank = it.blank !== undefined;
@@ -324,17 +337,53 @@
       var side = el("div", { class: "mb-side" }, [prompt, answers, el("div", { class: "button-row mb-buttons" }, [checkBtn, hintBtn, showBtn, newBtn]), message]);
       root.appendChild(el("div", { class: "mb-layout" }, [el("div", { class: "mb-stage-wrap" }, [stage, desc]), side]));
 
-      var puzzle, inputs, started, solved, revealsLeft, angles, raf = 0;
+      var puzzle, inputs, started, solved, wonOnce, revealsLeft, angles, raf = 0;
+
+      function layout() {
+        DRAW = { look: puzzle.look || "circles", labels: puzzle.labels !== false };
+        measure(puzzle.tree);
+      }
+
+      // What a mode with its own controls (Fraction pieces) can do.
+      var api = {
+        changed: function () {
+          started = true;
+          if (message.className.indexOf("bad") !== -1) setMsg("", "");
+          layout(); retarget(false);
+        },
+        redraw: function () { layout(); retarget(false); },
+        setMsg: function (t, kind) { setMsg(t, kind); },
+        solved: function () { return solved; },
+        win: function (first) {
+          solved = true; wonOnce = true;
+          [checkBtn, hintBtn, showBtn].forEach(function (b) { b.disabled = true; });
+          if (first) levels.mastery.result(true);
+        },
+        reopen: function () { solved = false; checkBtn.disabled = false; },
+        setLook: function (look) {
+          if (!levelInfo.demo) PackLoader.safeSet("puzzleLab.piecesLook", look);
+          puzzle.look = look;
+          answers.innerHTML = "";
+          current().buildAnswers(puzzle, answers, inputs, onInput, api);
+          layout(); retarget(true);
+        }
+      };
+      stage.addEventListener("click", function (e) {
+        var m = current(), t = e.target && e.target.closest ? e.target.closest("[data-side]") : null;
+        if (t && m.custom && !solved) m.custom.removeAt(api, puzzle, Number(t.getAttribute("data-side")), Number(t.getAttribute("data-i")));
+      });
 
       function current() { return modes.filter(function (m) { return m.id === mode; })[0]; }
 
-      function giveUpIfStarted() { if (started && !solved) levels.mastery.result(false); }
+      function giveUpIfStarted() { if (started && !solved && !wonOnce) levels.mastery.result(false); }
 
       function newPuzzle() {
         var m = current();
         howTo.textContent = m.howTo;
-        puzzle = m.make(level);
-        measure(puzzle.tree);
+        puzzle = m.make(level, pack);
+        if (m.custom) { puzzle.look = levelInfo.demo ? "circles" : (PackLoader.safeGet("puzzleLab.piecesLook") || "circles"); }
+        wonOnce = false;
+        layout();
         inputs = [];
         started = false; solved = false;
         revealsLeft = m.reveals(level);
@@ -342,7 +391,7 @@
         message.textContent = ""; message.className = "message";
         answers.innerHTML = "";
         prompt.textContent = m.prompt(puzzle, level);
-        m.buildAnswers(puzzle, answers, inputs, onInput);
+        m.buildAnswers(puzzle, answers, inputs, onInput, api);
         desc.textContent = "The mobile: " + describe(puzzle.tree, function (it) { return m.itemWords(it, puzzle); }) + ".";
         [checkBtn, hintBtn, showBtn].forEach(function (b) { b.disabled = false; });
         updateHint();
@@ -388,6 +437,7 @@
       }
 
       function render() {
+        DRAW = { look: puzzle.look || "circles", labels: puzzle.labels !== false };
         var tree = puzzle.tree, pad = 14, top = puzzle.topLabel ? 50 : 10;
         var width = tree.lx + tree.rx + pad * 2, height = top + tree.h + pad;
         var x = pad + tree.lx;
@@ -400,7 +450,7 @@
         } else g.appendChild(svg("line", { class: "mb-string", x1: x, y1: 0, x2: x, y2: top }));
         drawNode(g, tree, x, top, angles, current().entered ? current().entered(inputs) : {});
         var s = svg("svg", { viewBox: "0 0 " + width + " " + height, class: "mb-svg", role: "img", "aria-label": "Mobile" }, [g]);
-        s.style.maxWidth = Math.round(width * 1.7) + "px";
+        s.style.maxWidth = Math.round(width * (puzzle.look ? 2.6 : 1.7)) + "px";
         stage.innerHTML = "";
         stage.appendChild(s);
       }
@@ -409,6 +459,7 @@
       function check() {
         if (solved) return;
         var m = current(), empty = 0, wrong = 0, notes = [];
+        if (m.custom) { m.custom.check(api, puzzle); return; }
         inputs.forEach(function (inp) {
           if (inp.locked) return;
           var r = m.judge(inp, puzzle);
@@ -428,6 +479,7 @@
       function hint() {
         if (solved || revealsLeft <= 0) return;
         var m = current();
+        if (m.custom) { m.custom.hint(api, puzzle); revealsLeft--; started = true; updateHint(); return; }
         var open = inputs.filter(function (inp) { if (inp.locked) return false; var r = m.judge(inp, puzzle); return r === "empty" || r === "wrong"; });
         if (!open.length) { setMsg("Everything you typed is right. Press Check!", "good"); return; }
         var inp = pick(open);
@@ -443,11 +495,12 @@
         if (solved) return;
         if (!window.confirm("Show the answer? This puzzle won't count as a win.")) return;
         var m = current();
+        if (m.custom) m.custom.show(api, puzzle);
         inputs.forEach(function (inp) { if (!inp.locked) m.fill(inp, puzzle); inp.box.classList.remove("mb-wrong"); });
         solved = true;
         finish();
-        setMsg("Here is the answer. Every bar is level now. Try a new puzzle!", "");
-        levels.mastery.result(false);
+        setMsg(m.custom ? "Here is one answer. There are other ways too! Try a new puzzle." : "Here is the answer. Every bar is level now. Try a new puzzle!", "");
+        if (!wonOnce) levels.mastery.result(false);
         retarget(false);
       }
 
@@ -466,6 +519,318 @@
       return function () { cancelAnimationFrame(raf); };
     };
   }
+
+  // ---------- Fraction pieces ----------
+  // One side of the mobile holds a shaded fraction. Students hang unit
+  // pieces (1/2, 1/3, 1/4 ...) on the other side until it balances.
+  // Any set of pieces that balances is right.
+  var PIECE_DENS = [2, 3, 4, 5, 6, 8, 10, 12];
+  var DEFAULT_PIECES = [2, 3, 4, 6, 8, 12];
+  var PIECE_NAMES = { 2: "halves", 3: "thirds", 4: "fourths", 5: "fifths", 6: "sixths", 8: "eighths", 10: "tenths", 12: "twelfths" };
+  var PIECE_FAMILIES = {
+    easy: [[2, 4]],
+    medium: [[2, 4, 8], [3, 6], [2, 3, 6], [2, 4], [3, 6, 12], [2, 6], [4, 8], [2, 5, 10], [2, 4, 12]],
+    challenge: [[2, 4, 8], [3, 6, 12], [2, 3, 6], [2, 4, 8, 12], [2, 6, 12], [4, 8, 12], [2, 3, 12]]
+  };
+  var MAX_ON_SIDE = 8;
+
+  function lcm(a, b) { return a / gcd(a, b) * b; }
+  function frac(n, d) { var g = gcd(n, d); return { n: n / g, d: d / g }; }
+  function addF(a, b) { return frac(a.n * b.d + b.n * a.d, a.d * b.d); }
+  function sumF(list) { return list.reduce(function (s, x) { return addF(s, x); }, { n: 0, d: 1 }); }
+  function sameF(a, b) { return a.n * b.d === b.n * a.d; }
+  function fText(f) { return f.d === 1 ? String(f.n) : f.n + "/" + f.d; }
+
+  // The fewest unit pieces (1/d, d in dens) that add up to t. With atLeast2,
+  // one piece that IS t doesn't count. Returns a list of fractions, or null.
+  function fewest(t, dens, atLeast2) {
+    var L = dens.reduce(lcm, t.d), k = t.n * (L / t.d);
+    if (k > 3000) return null;
+    var best = [0], from = [0];
+    for (var v = 1; v <= k; v++) {
+      best[v] = Infinity;
+      dens.forEach(function (d) { var c = L / d; if (c <= v && best[v - c] + 1 < best[v]) { best[v] = best[v - c] + 1; from[v] = d; } });
+    }
+    var first = from[k];
+    if (atLeast2 && best[k] === 1) {
+      var b2 = Infinity; first = 0;
+      dens.forEach(function (d) { var c = L / d; if (c < k && best[k - c] + 1 < b2) { b2 = best[k - c] + 1; first = d; } });
+    }
+    if (!first || !isFinite(best[k])) return null;
+    var out = [{ n: 1, d: first }], rest = k - L / first;
+    while (rest > 0) { if (!isFinite(best[rest])) return null; out.push({ n: 1, d: from[rest] }); rest -= L / from[rest]; }
+    return out;
+  }
+
+  function piecesPuzzle(level, allowed) {
+    allowed = (allowed || []).filter(function (d) { return PIECE_DENS.indexOf(d) !== -1; });
+    if (allowed.length < 1) allowed = DEFAULT_PIECES.slice();
+    var fams = PIECE_FAMILIES[level].filter(function (f) { return f.every(function (d) { return allowed.indexOf(d) !== -1; }); });
+    var sorted = allowed.slice().sort(function (a, b) { return a - b; });
+    var fam = fams.length ? pick(fams).slice() : sorted.slice(0, level === "easy" ? 2 : 3);
+    var tray = fam.slice();
+    if (level === "medium") {
+      var extra = allowed.filter(function (d) { return fam.indexOf(d) === -1; });
+      if (extra.length && Math.random() < 0.8) tray.push(pick(extra));
+    }
+    tray.sort(function (a, b) { return a - b; });
+    var L = fam.reduce(lcm, 1), cands = [];
+    for (var q = 1; q <= 12; q++) if (L % q === 0) for (var p = 1; p <= q; p++) if (gcd(p, q) === 1) cands.push({ n: p, d: q });
+    var two = level === "challenge";
+    var ok = cands.filter(function (t) {
+      if (level === "easy" && [1, 2, 4].indexOf(t.d) === -1) return false;
+      if (two) { var h = fewest(frac(t.n, t.d * 2), fam, false); return h && h.length >= 2 && h.length <= 4; }
+      var f = fewest(t, fam, true);
+      return f && f.length >= 2 && f.length <= (level === "easy" ? 4 : 5);
+    });
+    if (!ok.length) ok = [{ n: 1, d: 1 }];
+    // A whole (1) comes up often on Easy.
+    var target = level === "easy" && Math.random() < 0.4 && ok.some(function (t) { return t.d === 1; }) ? { n: 1, d: 1 } : pick(ok);
+    var need = two ? frac(target.n, target.d * 2) : target;
+    var sides = (two ? ["A", "B"] : [""]).map(function (label) { return { open: true, label: label, pieces: [], items: [], need: need }; });
+    var tgt = { items: [{ piece: target, fixed: true }] };
+    var tree = two ? bar(tgt, bar(sides[0], sides[1])) : bar(tgt, sides[0]);
+    var min = sides.reduce(function (s, side) { var f = fewest(side.need, tray, !two); return s + (f ? f.length : 0); }, 0);
+    return { tree: tree, sides: sides, target: target, tray: tray, min: min, labels: level !== "challenge", found: [], active: 0 };
+  }
+
+  function syncSide(side, si) {
+    if (side.merged) side.items = [{ piece: sumF(side.pieces), segs: side.pieces, merged: true }];
+    else if (!side.pieces.length) side.items = [{ slot: true, label: side.label }];
+    else side.items = side.pieces.map(function (f, i) { return { piece: f, side: si, index: i }; });
+  }
+
+  // ----- drawing pieces -----
+  // Shaded parts have a solid outline; the part that is not shaded has a dotted outline.
+  function arcPt(cx, cy, r, turn) { var a = (turn * 360 - 90) * Math.PI / 180; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; }
+  function wedge(cx, cy, r, t0, t1, cls) {
+    if (t1 - t0 >= 1 - 1e-9) return svg("circle", { class: cls, cx: cx, cy: cy, r: r });
+    var p0 = arcPt(cx, cy, r, t0), p1 = arcPt(cx, cy, r, t1);
+    return svg("path", { class: cls, d: "M" + cx + " " + cy + " L" + p0.join(" ") + " A" + r + " " + r + " 0 " + (t1 - t0 > 0.5 ? 1 : 0) + " 1 " + p1.join(" ") + " Z" });
+  }
+  // segs: the shaded parts in order (fractions). grid: show the empty part split into 1/grid parts.
+  function drawShape(g, look, cx, cy, size, segs, grid) {
+    var total = sumF(segs), done = total.n / total.d, t = 0;
+    if (look === "bars") {
+      var w = size.w, h = size.h, x0 = cx - w / 2, y0 = cy - h / 2;
+      if (done < 1 - 1e-9) {
+        g.appendChild(svg("rect", { class: "mb-pc-empty", x: x0 + w * done, y: y0, width: w * (1 - done), height: h }));
+        if (grid) for (var b = Math.ceil(done * grid - 1e-9) / grid; b < 1 - 1e-9; b += 1 / grid) if (b > done + 1e-9) g.appendChild(svg("line", { class: "mb-pc-grid", x1: x0 + w * b, y1: y0, x2: x0 + w * b, y2: y0 + h }));
+      }
+      segs.forEach(function (s) { var v = s.n / s.d; g.appendChild(svg("rect", { class: "mb-pc-fill", x: x0 + w * t, y: y0, width: w * v, height: h })); t += v; });
+      return;
+    }
+    var r = size.r;
+    if (done < 1 - 1e-9) {
+      g.appendChild(wedge(cx, cy, r, done, 1, "mb-pc-empty"));
+      if (grid) for (var a = Math.ceil(done * grid - 1e-9) / grid; a < 1 - 1e-9; a += 1 / grid) if (a > done + 1e-9) { var pt = arcPt(cx, cy, r, a); g.appendChild(svg("line", { class: "mb-pc-grid", x1: cx, y1: cy, x2: pt[0], y2: pt[1] })); }
+    }
+    segs.forEach(function (s) { var v = s.n / s.d; g.appendChild(wedge(cx, cy, r, t, t + v, "mb-pc-fill")); t += v; });
+  }
+  // A fraction as its parts: 3/4 -> three 1/4 parts; 1 -> one whole.
+  function partsOf(f) { if (f.n >= f.d) return [f]; var out = []; for (var i = 0; i < f.n; i++) out.push({ n: 1, d: f.d }); return out; }
+  function drawLabel(g, f, cx, top) {
+    if (f.d === 1) { g.appendChild(textNode(String(f.n), cx, top + 14, "mb-pc-label")); return; }
+    g.appendChild(textNode(String(f.n), cx, top + 7, "mb-pc-label small"));
+    g.appendChild(svg("line", { class: "mb-pc-line", x1: cx - 9, y1: top + 15, x2: cx + 9, y2: top + 15 }));
+    g.appendChild(textNode(String(f.d), cx, top + 24, "mb-pc-label small"));
+  }
+  function drawPieceItem(g0, it, cx, top) {
+    var s = pieceSize(), look = DRAW.look;
+    var shapeH = look === "bars" ? 24 : 48, cy = top + shapeH / 2;
+    var g = svg("g", { class: it.merged ? "mb-pc mb-pc-merged" : "mb-pc" });
+    if (it.side !== undefined) { g.setAttribute("data-side", it.side); g.setAttribute("data-i", it.index); g.setAttribute("class", "mb-pc mb-pc-hung"); }
+    if (it.slot) {
+      g.appendChild(svg("rect", { class: "mb-pc-slot", x: cx - s.w / 2, y: top, width: s.w, height: shapeH, rx: 8 }));
+      g.appendChild(textNode(it.label || "?", cx, cy, "mb-pc-slot-text"));
+      g0.appendChild(g); return;
+    }
+    var size = look === "bars" ? { w: 72, h: 22 } : { r: 22 };
+    var segs = it.merged ? it.segs : partsOf(it.piece);
+    var grid = it.merged ? 0 : (it.piece.n < it.piece.d ? it.piece.d : 0);
+    drawShape(g, look, cx, cy, size, segs, grid);
+    if (DRAW.labels || it.fixed || it.merged) drawLabel(g, it.piece, cx, top + shapeH + 4);
+    g0.appendChild(g);
+  }
+  // A small picture of a piece for buttons (HTML).
+  function pieceIcon(f, look) {
+    var w = look === "bars" ? 60 : 36, h = look === "bars" ? 20 : 36;
+    var g = svg("g");
+    drawShape(g, look, w / 2, h / 2, look === "bars" ? { w: w - 4, h: h - 4 } : { r: h / 2 - 2 }, partsOf(f), f.n < f.d ? f.d : 0);
+    return svg("svg", { viewBox: "0 0 " + w + " " + h, class: "mb-pc-icon " + look, "aria-hidden": "true" }, [g]);
+  }
+  function fracHtml(f) {
+    if (f.d === 1) return el("span", { class: "mb-pc-num", text: String(f.n) });
+    return el("span", { class: "fr mb-pc-fr" }, [el("span", { class: "fr-top", text: String(f.n) }), el("span", { class: "fr-bot", text: String(f.d) })]);
+  }
+
+  var piecesMode = {
+    custom: null, // filled in below
+    howTo: "Each bar balances: both sides weigh the same. Tap fraction pieces to hang them on the empty side until it balances. There is more than one right answer!",
+    reveals: function (level) { return level === "challenge" ? 0 : 1; },
+    make: function (level, pack) {
+      var allowed = pack && pack.fractionMobiles && pack.fractionMobiles.pieces;
+      var p = piecesPuzzle(level, allowed);
+      p.sides.forEach(syncSide);
+      p.topLabel = "";
+      return p;
+    },
+    prompt: function (p) {
+      if (p.sides.length > 1) return "Both bars must balance. Hang pieces on A and on B. Tap a piece on the mobile to take it off.";
+      return "Make the empty side weigh " + fText(p.target) + ". Use 2 or more pieces. Tap a piece on the mobile to take it off.";
+    },
+    valueOf: function (it) { return it.piece ? it.piece.n / it.piece.d : 0; },
+    itemWords: function (it) {
+      if (it.slot) return "an empty hook" + (it.label ? " " + it.label : "");
+      return (it.fixed ? "a shaded shape weighing " : "a piece weighing ") + fText(it.piece);
+    },
+    buildAnswers: function (p, box, inputs, onInput, api) {
+      var look = p.look || "circles", ui = p.ui = {};
+      if (p.sides.length > 1) {
+        ui.sideBtns = p.sides.map(function (side, si) {
+          return el("button", { type: "button", class: "btn", "aria-pressed": si === p.active ? "true" : "false", text: "Hang on " + side.label, onclick: function () {
+            p.active = si; ui.sideBtns.forEach(function (b, j) { b.setAttribute("aria-pressed", j === si ? "true" : "false"); });
+          } });
+        });
+        box.appendChild(el("div", { class: "button-row mb-pc-sides", role: "group", "aria-label": "Which side to hang pieces on" }, ui.sideBtns));
+      }
+      ui.tray = el("div", { class: "mb-tray", role: "group", "aria-label": "Fraction pieces" });
+      p.tray.forEach(function (d) {
+        var f = { n: 1, d: d };
+        var kids = [pieceIcon(f, look)];
+        if (p.labels) kids.push(fracHtml(f));
+        ui.tray.appendChild(el("button", { type: "button", class: "btn mb-tray-btn", "aria-label": "Hang a " + fText(f) + " piece", onclick: function () { addPiece(api, p, f); } }, kids));
+      });
+      box.appendChild(el("p", { class: "mb-pc-tray-note", text: "Tap a piece to hang it:" }));
+      box.appendChild(ui.tray);
+      ui.eq = el("div", { class: "mb-pc-eq", "aria-live": "polite" });
+      box.appendChild(ui.eq);
+      ui.undo = el("button", { type: "button", class: "btn", text: "Take off last", onclick: function () { undoPiece(api, p); } });
+      ui.clear = el("button", { type: "button", class: "btn", text: "Take all off", onclick: function () { clearPieces(api, p); } });
+      box.appendChild(el("div", { class: "button-row mb-pc-edit" }, [ui.undo, ui.clear]));
+      ui.again = el("button", { type: "button", class: "btn btn-primary", text: "Find another way", hidden: true, onclick: function () { anotherWay(api, p); } });
+      ui.ways = el("p", { class: "mb-pc-ways" });
+      box.appendChild(el("div", { class: "mb-pc-again" }, [ui.again, ui.ways]));
+      var lookBtns = ["circles", "bars"].map(function (lk) {
+        return el("button", { type: "button", class: "btn btn-small", "aria-pressed": lk === look ? "true" : "false", text: lk === "circles" ? "Circles" : "Bars", onclick: function () { if (lk !== p.look) api.setLook(lk); } });
+      });
+      box.appendChild(el("div", { class: "mb-pc-look", role: "group", "aria-label": "Pieces look like" }, [el("span", { class: "mb-pc-look-label", text: "Pieces look like:" })].concat(lookBtns)));
+      if (p.history === undefined) p.history = [];
+      updateEq(p);
+      updateWays(p);
+      if (p.sides.some(function (s) { return s.merged; })) ui.again.hidden = !p.found.length;
+    }
+  };
+
+  function updateEq(p) {
+    var ui = p.ui; if (!ui) return;
+    ui.eq.innerHTML = "";
+    var hideLabels = !p.labels && !p.sides.some(function (s) { return s.merged; });
+    p.sides.forEach(function (side, si) {
+      var line = el("div", { class: "mb-pc-eq-line" });
+      line.appendChild(side.label ? el("span", { class: "mb-letter", text: side.label }) : fracHtml(p.target));
+      line.appendChild(el("span", { class: "mb-eq", text: "=" }));
+      if (!side.pieces.length) line.appendChild(el("span", { class: "mb-pc-empty-note", text: "(empty)" }));
+      side.pieces.forEach(function (f, i) {
+        if (i) line.appendChild(el("span", { class: "mb-eq", text: "+" }));
+        var chip = el("button", { type: "button", class: "mb-pc-chip", "aria-label": "Take off the " + fText(f) + " piece", onclick: function () { removePiece(null, p, si, i); } }, hideLabels ? [pieceIcon(f, p.look || "circles")] : [fracHtml(f)]);
+        chip.disabled = !!side.merged;
+        line.appendChild(chip);
+      });
+      ui.eq.appendChild(line);
+    });
+  }
+  function updateWays(p) {
+    if (!p.ui) return;
+    p.ui.ways.textContent = p.found.length ? "Ways found: " + p.found.length : "";
+  }
+
+  var lastApi = null;
+  function changed(api, p) {
+    if (api) lastApi = api;
+    p.sides.forEach(syncSide);
+    updateEq(p);
+    if (lastApi) lastApi.changed();
+  }
+  function addPiece(api, p, f) {
+    if (api.solved()) return;
+    var si = p.active, side = p.sides[si];
+    if (side.pieces.length >= MAX_ON_SIDE) { api.setMsg("That's a lot of pieces! Try bigger pieces.", "bad"); return; }
+    side.pieces.push(f); p.history.push(si);
+    changed(api, p);
+  }
+  function removePiece(api, p, si, i) {
+    var side = p.sides[si];
+    if (!side || side.merged || i < 0 || i >= side.pieces.length) return;
+    side.pieces.splice(i, 1);
+    var h = p.history.lastIndexOf(si); if (h !== -1) p.history.splice(h, 1);
+    changed(api, p);
+  }
+  function undoPiece(api, p) {
+    if (api.solved() || !p.history.length) return;
+    var si = p.history.pop(), side = p.sides[si];
+    side.pieces.pop();
+    changed(api, p);
+  }
+  function clearPieces(api, p) {
+    if (api.solved()) return;
+    p.sides.forEach(function (s) { s.pieces = []; });
+    p.history = [];
+    changed(api, p);
+  }
+  function anotherWay(api, p) {
+    p.sides.forEach(function (s) { s.pieces = []; s.merged = false; });
+    p.history = [];
+    p.ui.again.hidden = true;
+    api.reopen();
+    changed(api, p);
+    api.setMsg("Try a different set of pieces that also balances.", "");
+  }
+  function sumText(side) { return side.pieces.map(fText).join(" + "); }
+
+  piecesMode.custom = {
+    removeAt: function (api, p, si, i) { removePiece(api, p, si, i); },
+    check: function (api, p) {
+      lastApi = api;
+      var two = p.sides.length > 1;
+      if (p.sides.some(function (s) { return !s.pieces.length; })) { api.setMsg(two ? "Hang pieces on both A and B first." : "Hang some pieces on the empty side first.", "bad"); return; }
+      if (!two && p.sides[0].pieces.length < 2) { api.setMsg("Use 2 or more pieces to make " + fText(p.target) + ".", "bad"); return; }
+      var off = p.sides.filter(function (s) { return !sameF(sumF(s.pieces), s.need); });
+      if (off.length) {
+        var heavy = off.some(function (s) { var v = sumF(s.pieces); return v.n * s.need.d > s.need.n * v.d; });
+        api.setMsg("Not balanced yet. " + (heavy ? "Too heavy: the pieces side tips down." : "Too light: the pieces side goes up.") + " Add or take off pieces.", "bad");
+        return;
+      }
+      var sig = p.sides.map(function (s) { return s.pieces.map(function (f) { return f.d; }).sort(function (a, b) { return a - b; }).join(","); }).join("|");
+      if (p.found.indexOf(sig) !== -1) { api.setMsg("You already found that way! Try different pieces.", "bad"); return; }
+      p.found.push(sig);
+      var used = p.sides.reduce(function (n, s) { return n + s.pieces.length; }, 0);
+      var eq = two ? p.sides.map(function (s) { return s.label + ": " + fText(s.need) + " = " + sumText(s); }).join(".  ") : fText(p.target) + " = " + sumText(p.sides[0]);
+      p.sides.forEach(function (s) { s.merged = true; });
+      p.history = [];
+      api.win(p.found.length === 1);
+      changed(api, p);
+      var extra = used > p.min ? " Can you balance it with only " + p.min + " pieces?" : (used === p.min ? " That's the fewest pieces possible!" : "");
+      api.setMsg("Balanced! " + eq + "." + extra, "good");
+      p.ui.again.hidden = false;
+      updateWays(p);
+    },
+    hint: function (api, p) {
+      var side = p.sides[p.active] || p.sides[0];
+      var sol = fewest(side.need, p.tray, p.sides.length === 1);
+      if (!sol) return;
+      var counts = {}; sol.forEach(function (f) { counts[f.d] = (counts[f.d] || 0) + 1; });
+      var d = Number(Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; })[0]);
+      api.setMsg("Hint: try " + PIECE_NAMES[d] + " (" + fText({ n: 1, d: d }) + " pieces).", "");
+    },
+    show: function (api, p) {
+      p.sides.forEach(function (s) { s.pieces = fewest(s.need, p.tray, p.sides.length === 1) || []; s.merged = true; });
+      p.history = [];
+      if (p.ui) p.ui.again.hidden = true;
+      changed(api, p);
+    }
+  };
+
 
   // ---------- Answer boxes ----------
   function shapeLabel(i) {
@@ -609,14 +974,15 @@
     settingsKey: "fractionMobiles",
     defaultLevel: "easy",
     title: "Fraction Mobiles",
-    description: "Balance a mobile with fractions. Find missing numbers and equivalent fractions.",
+    description: "Balance a mobile with fractions. Find missing numbers, equivalent fractions, and pieces that make a whole.",
     accent: 1,
     mount: makeMount("fraction-mobiles", [
       asMode("missing", "Missing fraction", missingMode),
-      asMode("shapes", "Fraction shapes", shapeMode(true))
+      asMode("shapes", "Fraction shapes", shapeMode(true)),
+      asMode("pieces", "Fraction pieces", piecesMode)
     ])
   });
 
   // For testing in the browser console.
-  PuzzleLab._mobiles = { shapePuzzle: shapePuzzle, missingPuzzle: missingPuzzle, rank: rank, SHAPE_RULES: SHAPE_RULES, FRACTION_SHAPE_RULES: FRACTION_SHAPE_RULES, countsOf: countsOf, barRows: barRows };
+  PuzzleLab._mobiles = { shapePuzzle: shapePuzzle, missingPuzzle: missingPuzzle, rank: rank, SHAPE_RULES: SHAPE_RULES, FRACTION_SHAPE_RULES: FRACTION_SHAPE_RULES, countsOf: countsOf, barRows: barRows, piecesPuzzle: piecesPuzzle, fewest: fewest };
 })();

@@ -44,6 +44,7 @@
       "Fraction Lab: skills on: " + p.fractions.skills.map(function (s) { return FractionMath.SKILL_NAMES[s]; }).join(", ") +
         "; largest denominator " + p.fractions.maxDenominator + "; " + p.fractions.problems.length + " problem(s) of your own" +
         (p.fractions.useOnlyMyProblems ? " (only these are used when there are enough)" : ""),
+      "Fraction Mobiles pieces: " + p.fractionMobiles.pieces.map(function (d) { return PIECE_NAMES[d]; }).join(", "),
       "Starting levels: " + GAMES.map(function (g) {
         var s = p.settings[g.key];
         return g.name + " " + (s.level ? s.level + (s.lockLevel ? " (locked)" : "") : "students choose");
@@ -171,6 +172,7 @@
     { key: "fractionMobiles", id: "fraction-mobiles", name: "Fraction Mobiles" }
   ];
   var LEVEL_NAMES = { easy: "Easy", medium: "Medium", challenge: "Challenge" };
+  var PIECE_NAMES = { 2: "halves", 3: "thirds", 4: "fourths", 5: "fifths", 6: "sixths", 8: "eighths", 10: "tenths", 12: "twelfths" };
   var controls = {};
 
   function make(tag, attrs, text) {
@@ -182,6 +184,17 @@
 
   function buildSettings() {
     var settings = PackLoader.load().pack.settings;
+    var pieces = PackLoader.load().pack.fractionMobiles.pieces;
+    var pw = $("fm-pieces");
+    pw.innerHTML = "";
+    Object.keys(PIECE_NAMES).forEach(function (d) {
+      var box = make("input", { type: "checkbox", id: "fm-piece-" + d, value: d });
+      box.checked = pieces.indexOf(Number(d)) !== -1;
+      var lab = make("label", { for: "fm-piece-" + d, class: "lock-label" });
+      lab.appendChild(box);
+      lab.appendChild(document.createTextNode(" " + PIECE_NAMES[d] + " (1/" + d + ")"));
+      pw.appendChild(lab);
+    });
     $("mastery-on").checked = settings.mastery !== false;
     var mediumOps = PackLoader.load().pack.numberLogic.mediumOperations.join(",");
     var opsSel = $("nl-medium-ops");
@@ -218,6 +231,8 @@
     raw.settings = { mastery: $("mastery-on").checked };
     raw.numberLogic = raw.numberLogic || {};
     raw.numberLogic.mediumOperations = $("nl-medium-ops").value.split(",");
+    var picked = Object.keys(PIECE_NAMES).filter(function (d) { return $("fm-piece-" + d).checked; }).map(Number);
+    raw.fractionMobiles = { pieces: picked.length >= 2 ? picked : [2, 3, 4, 6, 8, 12] };
     GAMES.forEach(function (g) {
       raw.settings[g.key] = { level: controls[g.key].sel.value, lockLevel: controls[g.key].lock.checked };
     });

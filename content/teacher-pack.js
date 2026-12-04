@@ -18,6 +18,9 @@
 //   - Crossword lists: each word needs a "clue". Word Search lists are just
 //     words. Both take 3 to 12 letters, letters only.
 //   - Cross-Number operations: "+", "-", "x", "/" for each level.
+//   - Fraction Mobiles "pieces": which pieces "Fraction pieces" uses.
+//     2 = halves, 3 = thirds, 4 = fourths, 5 = fifths, 6 = sixths,
+//     8 = eighths, 10 = tenths, 12 = twelfths.
 //   - "settings" at the bottom sets each game's starting level and lock.
 //     "level": "" means students choose. The Teacher page can fill this in.
 //     "mastery": true offers a level up after 3 wins in a row (false = off).
@@ -137,6 +140,10 @@ window.TEACHER_PACK = {
       "1/3 + 1/4",
       { "problem": "1 1/2 + 2/3", "level": "challenge" }
     ]
+  },
+
+  "fractionMobiles": {
+    "pieces": [2, 3, 4, 6, 8, 12]
   },
 
   "settings": {

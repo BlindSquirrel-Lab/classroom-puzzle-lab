@@ -265,6 +265,35 @@
     }
     await d.click(d.button("Check"));
     await d.say("Any equal fraction counts. The game shows the simplest form too.", d.$(".mb-side .message"));
-    return "That's Fraction Mobiles! Pick Missing fraction or Fraction shapes at the top.";
+
+    // Fraction pieces: hang pieces until both sides balance.
+    await d.say("The third kind of puzzle is Fraction pieces.", mode("Fraction pieces"));
+    await d.click(mode("Fraction pieces"));
+    p = d.peek().puzzle;
+    var M = PuzzleLab._mobiles, need = p.sides[0].need;
+    var tray = function (f) { return d.$('.mb-tray-btn[aria-label="Hang a 1/' + f.d + ' piece"]'); };
+    var hang = async function (list) { for (var j = 0; j < list.length; j++) await d.click(tray(list[j]), 450); };
+    await d.say("One side holds a shaded shape. The shaded part is its weight: " + (p.target.d === 1 ? "1 whole" : p.target.n + "/" + p.target.d) + ".", d.$(".mb-stage"));
+    await d.say("The dotted line shows the part that is not shaded.", d.$(".mb-stage"));
+    await d.say("Tap fraction pieces to hang them on the empty side.", d.$(".mb-tray"));
+    var sol = M.fewest(need, p.tray, true) || [];
+    await hang(sol);
+    await d.say("Now the bar is level. Press Check.", d.$(".mb-stage"));
+    await d.click(d.button("Check"));
+    await d.say("The pieces join together. They make the same amount!", d.$(".mb-stage"));
+    // Another way: split one piece into two smaller pieces, if the tray has them.
+    var alt = null;
+    sol.forEach(function (f, i) {
+      if (alt) return;
+      if (p.tray.indexOf(f.d * 2) !== -1) { alt = sol.slice(0, i).concat([{ n: 1, d: f.d * 2 }, { n: 1, d: f.d * 2 }], sol.slice(i + 1)); }
+    });
+    if (alt) {
+      await d.say("There is more than one right answer. Let's find another way.", d.button("Find another way"));
+      await d.click(d.button("Find another way"));
+      await hang(alt);
+      await d.click(d.button("Check"));
+      await d.say("Balanced again! Any set of pieces that balances is right.", d.$(".mb-side .message"));
+    }
+    return "That's Fraction Mobiles! Pick Missing fraction, Fraction shapes, or Fraction pieces at the top.";
   });
 })();

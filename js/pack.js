@@ -41,6 +41,7 @@
       wordSearch: { puzzles: [] },
       crossNumber: { easyOperations: ["+", "-"], mediumOperations: ["+", "x"], challengeOperations: ["+", "-", "x", "/"] },
       fractions: { skills: ["lcd", "equivalent", "simplify", "compare", "add", "subtract"], maxDenominator: 20, useOnlyMyProblems: false, problems: [] },
+      fractionMobiles: { pieces: [2, 3, 4, 6, 8, 12] },
       settings: { mastery: true, wordGuess: { level: "", lockLevel: false }, categoryMatch: { level: "", lockLevel: false }, numberLogic: { level: "", lockLevel: false }, fractions: { level: "", lockLevel: false }, crossword: { level: "", lockLevel: false }, wordSearch: { level: "", lockLevel: false }, crossNumber: { level: "", lockLevel: false }, factorDrop: { level: "", lockLevel: false }, balanceMobiles: { level: "", lockLevel: false }, fractionMobiles: { level: "", lockLevel: false } }
     };
 
@@ -205,6 +206,23 @@
           level: item && typeof item === "object" ? readLevel(item.level, "Fraction problem \"" + str + "\"", warnings) : ""
         });
       });
+    }
+
+    // ---- Fraction Mobiles: which pieces "Fraction pieces" may use ----
+    var PIECE_OK = [2, 3, 4, 5, 6, 8, 10, 12];
+    var fmRaw = raw.fractionMobiles && raw.fractionMobiles.pieces;
+    if (fmRaw !== undefined) {
+      if (!Array.isArray(fmRaw)) warnings.push("\"fractionMobiles\" → \"pieces\" should be a list like [2, 4, 8]; the usual pieces are used.");
+      else {
+        var fmPicked = [];
+        fmRaw.forEach(function (d) {
+          var n = Number(d);
+          if (PIECE_OK.indexOf(n) === -1) warnings.push("Fraction pieces: " + JSON.stringify(d) + " is not one of 2, 3, 4, 5, 6, 8, 10, 12; skipped.");
+          else if (fmPicked.indexOf(n) === -1) fmPicked.push(n);
+        });
+        if (fmPicked.length >= 2) pack.fractionMobiles.pieces = fmPicked.sort(function (a, b) { return a - b; });
+        else warnings.push("Fraction pieces: pick at least 2 kinds of pieces; the usual pieces are used.");
+      }
     }
 
     // ---- Class settings (starting level and lock for each game) ----
