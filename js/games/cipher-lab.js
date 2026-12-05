@@ -118,6 +118,7 @@
     var view = PackLoader.safeGet(VIEW_KEY) === "strip" ? "strip" : "wheel";
     var msg, key, wheelKey, boxes, solved, attempted, hintCard, touched = false;
     var hintsUsed = 0;   // hints past hintLimit() still work, but the round no longer counts as a win
+    var checksUsed = 0;  // Challenge: checks past checkLimit() still work, but the round no longer counts as a win
     var used = {};
 
     root.appendChild(el("p", { class: "how-to", text: "Crack the secret message! Use the code key to turn each code letter back into a real letter." }));
@@ -440,14 +441,14 @@
       msg = pickMessage();
       key = code !== "caesar" ? 0 : level === "easy" ? 1 + Math.floor(Math.random() * 6) : 1 + Math.floor(Math.random() * 25);
       wheelKey = level === "easy" ? key : 0;
-      solved = false; attempted = false; touched = false; hintsUsed = 0;
+      solved = false; attempted = false; touched = false; hintsUsed = 0; checksUsed = 0;
       setMessage("", "");
       drawKeyPanel();
       drawPaper();
       drawSide();
       drawCrack();
       checkBtn.hidden = false; hintBtn.hidden = level === "challenge"; showBtn.hidden = false; newBtn.textContent = "New message";
-      labelHint();
+      labelHint(); labelCheck();
     }
 
     function drawModeRow() {
@@ -618,6 +619,8 @@
     function check() {
       if (solved || mode !== "crack") return;
       attempted = true;
+      if (level === "challenge") { checksUsed++; labelCheck(); }
+      var tooManyChecks = level === "challenge" && checksUsed > checkLimit();
       var crackByKey = code === "caesar" && level === "challenge" && touched && wheelKey === key;
       var empty = boxes.filter(function (b) { return !b.input.value; }).length;
       var wrong = boxes.filter(function (b) { return b.input.value && b.input.value !== b.plain; });
@@ -625,6 +628,11 @@
         solved = true;
         fillAnswer(true);
         checkBtn.hidden = true; hintBtn.hidden = true; showBtn.hidden = true;
+        if (tooManyChecks) {
+          setMessage("You finished the message! You used more than " + plural(checkLimit(), "check") + ", so this one doesn't count toward stars. Try a new message: use the letter counts to need fewer checks.", "");
+          levels.mastery.result(false);
+          return;
+        }
         if (hintsUsed > hintLimit()) {
           setMessage("You finished the message, but with more than " + plural(hintLimit(), "hint") + ", so it doesn't count as a win. Try a new message and use fewer hints!", "");
           levels.mastery.result(false);
@@ -639,7 +647,8 @@
       var parts = [];
       if (wrong.length) parts.push(wrong.length + (wrong.length === 1 ? " letter is" : " letters are") + " not right yet" + (level !== "challenge" ? " (marked in red)" : ""));
       if (empty) parts.push(empty + (empty === 1 ? " box is" : " boxes are") + " still empty");
-      setMessage("Not yet: " + parts.join(", and ") + ".", "bad");
+      setMessage("Not yet: " + parts.join(", and ") + "." +
+        (level === "challenge" && checksUsed === checkLimit() ? " That was your last check that counts. You can keep going, but this message won't earn a star." : ""), "bad");
     }
 
     function hint() {
@@ -666,6 +675,17 @@
     function labelHint() {
       var left = hintLimit() - hintsUsed;
       hintBtn.textContent = left > 0 ? "Hint (" + left + " left)" : "Hint (won't count)";
+    }
+    // Challenge: as many checks as the most common letter in the message appears (3 E's = 3 checks).
+    function checkLimit() {
+      var count = {}, most = 0;
+      (boxes || []).forEach(function (b) { count[b.code] = (count[b.code] || 0) + 1; most = Math.max(most, count[b.code]); });
+      return Math.max(1, most);
+    }
+    function labelCheck() {
+      if (level !== "challenge") { checkBtn.textContent = "Check"; return; }
+      var left = checkLimit() - checksUsed;
+      checkBtn.textContent = left > 0 ? "Check (" + left + " left)" : "Check (won't count)";
     }
     function plural(n, word) { return n + " " + word + (n === 1 ? "" : "s"); }
 
