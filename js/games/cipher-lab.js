@@ -159,7 +159,6 @@
 
     // ---------- Code key panel ----------
     var wheelSvg, keyInput, keyLabel, stripBox, viewBtn, outerLetters = [], innerLetters = [], pickWedge = null, pickedSpot = -1, drawnKey = 0, anim = 0;
-    var activeBox = null;   // the answer box the student clicked last
 
     function drawKeyPanel() {
       keyPanel.innerHTML = "";
@@ -339,15 +338,16 @@
       keyPanel.querySelectorAll(".picked").forEach(function (n) { n.classList.remove("picked"); });
     }
 
-    // Put a real letter into the box the student chose (or the next empty box), like typing it.
+    // Clicking a pair fills every box under that code letter with its real letter, like typing it there.
     function enterLetter(real, codeLetter) {
       if (mode !== "crack" || solved || !boxes || !boxes.length) return;
-      var b = activeBox && boxes.indexOf(activeBox) !== -1 && !activeBox.input.readOnly ? activeBox : null;
-      if (!b) b = boxes.filter(function (x) { return !x.input.value; })[0] || boxes[0];
+      var what = code === "pigpen" ? "That symbol" : "Code " + codeLetter;
+      var b = boxes.filter(function (x) { return x.code === codeLetter; })[0];
+      if (!b) { setMessage(code === "pigpen" ? "That symbol isn't in this message." : "There's no code " + codeLetter + " in this message.", ""); return; }
       if (b.input.readOnly) return;
       b.input.value = real;
-      typed(b);
-      setMessage((codeLetter === "symbol" ? "That symbol" : "Code " + codeLetter) + " = real " + real + ".", "");
+      var dup = typed(b);
+      if (!dup) setMessage(what + " = real " + real + ".", "");
     }
 
     // Two blocks (A to M, then N to Z), each a real row with its code row right under it.
@@ -382,7 +382,7 @@
         var grid = el("div", { class: "cl-pig-table" });
         for (var i = 0; i < 26; i++) (function (i) {
           var cell = el("div", { class: "cl-pig-cell" }, [el("span", { text: ABC[i] }), pigpenSvg(ABC[i], 26)]);
-          cell.addEventListener("click", function () { clearPick(); cell.classList.add("picked"); enterLetter(ABC[i], "symbol"); });
+          cell.addEventListener("click", function () { clearPick(); cell.classList.add("picked"); enterLetter(ABC[i], ABC[i]); });
           grid.appendChild(cell);
         })(i);
         keyPanel.appendChild(grid);
@@ -478,7 +478,7 @@
           boxes.push(b);
           input.addEventListener("input", function () { typed(b); });
           input.addEventListener("keydown", function (e) { keyed(b, e); });
-          input.addEventListener("focus", function () { activeBox = b; highlight(b.code); input.select(); });
+          input.addEventListener("focus", function () { highlight(b.code); input.select(); });
           w.appendChild(cell);
         });
         lines.appendChild(w);
@@ -497,13 +497,30 @@
       attempted = true;
       boxes.forEach(function (o) { if (o.code === b.code) { o.input.value = v; o.cell.classList.remove("wrong"); } });
       setMessage("", "");
+      var dup = markDuplicates(b, v);
+      if (dup) setMessage(v + " is already used for " + (code === "pigpen" ? "a different symbol" : "code " + dup) + ". Each real letter goes with only one code letter.", "bad");
       if (v) {
         var i = boxes.indexOf(b);
         for (var k = 1; k <= boxes.length; k++) {
           var n = boxes[(i + k) % boxes.length];
-          if (!n.input.value) { n.input.focus(); return; }
+          if (!n.input.value) { n.input.focus(); return dup; }
         }
       }
+      return dup;
+    }
+
+    // Easy only: mark (in orange) any real letter used for two different code letters.
+    // Medium and Challenge expect students to remember the rule themselves.
+    // Returns another code letter that already uses v, if any.
+    function markDuplicates(b, v) {
+      boxes.forEach(function (o) { o.cell.classList.remove("dup"); });
+      if (level !== "easy") return null;
+      var byReal = {};
+      boxes.forEach(function (o) { if (o.input.value) { byReal[o.input.value] = byReal[o.input.value] || {}; byReal[o.input.value][o.code] = true; } });
+      boxes.forEach(function (o) { if (o.input.value && Object.keys(byReal[o.input.value]).length > 1) o.cell.classList.add("dup"); });
+      if (!b || !v) return null;
+      var others = Object.keys(byReal[v] || {}).filter(function (c) { return c !== b.code; });
+      return others.length ? others[0] : null;
     }
 
     function keyed(b, e) {
@@ -515,7 +532,7 @@
     }
 
     function fillAnswer(mark) {
-      boxes.forEach(function (b) { b.input.value = b.plain; b.input.readOnly = true; b.cell.classList.remove("wrong"); if (mark) b.cell.classList.add("right"); });
+      boxes.forEach(function (b) { b.input.value = b.plain; b.input.readOnly = true; b.cell.classList.remove("wrong"); b.cell.classList.remove("dup"); if (mark) b.cell.classList.add("right"); });
     }
 
     // ---------- Side notes: hint card and tips ----------
@@ -624,6 +641,7 @@
       var b = PuzzleLab.pick(open);
       attempted = true;
       boxes.forEach(function (o) { if (o.code === b.code) { o.input.value = o.plain; o.cell.classList.remove("wrong"); o.cell.classList.add("hinted"); } });
+      markDuplicates(null, "");
       setMessage("Hint: every " + (code === "pigpen" ? "symbol like that" : "code " + b.code) + " is a real " + b.plain + ".", "");
     }
 

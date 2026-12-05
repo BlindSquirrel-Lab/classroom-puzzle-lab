@@ -838,3 +838,4 @@ html[data-present="on"] #present-toggle { background: var(--primary); color: var
 .cl-pig-cell { cursor: pointer; }
 .cl-pig-cell.picked { background: #2f9e5b; color: #fff; box-shadow: 0 0 0 2px #1b7a3a; }
 .cl-pig-cell.picked svg { stroke: #fff; }
+.cl-cell.dup .cl-box { color: #b45309; border-bottom-color: #d97706; background: rgba(245, 158, 11, 0.22); }
