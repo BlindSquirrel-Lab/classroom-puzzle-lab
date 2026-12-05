@@ -903,6 +903,14 @@ html[data-present="on"] #present-toggle { background: var(--primary); color: var
 .cr-mark.big { height: 12px; }
 .cr-mark small { position: absolute; top: 14px; left: -6px; font-size: 0.7rem; color: var(--text-soft); }
 .cr-bellmark { position: absolute; top: -12px; transform: translateX(-11px); }
+/* Animated side view of the machine */
+.cr-scene { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 6px; overflow-x: auto; }
+.cr-scene-svg { display: block; width: 100%; height: auto; margin: 0 auto; }
+.cr-scene-label { font-size: 11px; text-anchor: middle; fill: var(--text-soft); font-family: system-ui, sans-serif; }
+.cr-scene-stop { font-size: 14px; font-weight: 700; text-anchor: middle; fill: var(--bad); font-family: system-ui, sans-serif; }
+.cr-ding { font-size: 20px; font-weight: 800; fill: #b7791f; font-family: system-ui, sans-serif; }
+.cr-scene-empty { margin: 4px 0 2px; text-align: center; color: var(--text-soft); font-size: 0.9rem; }
+.cr-skip { margin: 6px 0 0; }
 /* Two trackers: Distance and Energy */
 .cr-trackers { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 26px 0 6px; }
 .cr-track { display: grid; gap: 3px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 8px 12px; text-align: left; }

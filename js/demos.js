@@ -365,7 +365,8 @@
     for (var i = 0; i < st.solution.length; i++) await d.click(part(st.solution[i]), 500);
     await d.say("The colored bar shows how far the machine will go, and the bell marks the goal. The two trackers add up the distance and the energy for you.", d.$(".cr-ruler"));
     await d.click(d.button("Run machine"));
-    await d.wait(5500);
+    // Wait for the animation to finish (up to 40 seconds).
+    for (var w = 0; w < 160 && d.$(".cr-skip") && !d.$(".cr-skip").hidden; w++) await d.wait(250);
     await d.say("Ding! Each part passed its energy along to the next one until the bell rang.", d.$(".cr-wrap .message"));
     await d.say("On Medium, order matters: each part needs a roll or a push, and every hand-off loses 1 energy to heat and sound.", d.button("New machine"));
     return "That's Chain Reaction Machine! Challenge adds a time goal and a sneaky sponge.";
