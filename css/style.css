@@ -767,3 +767,65 @@ html[data-present="on"] #present-toggle { background: var(--primary); color: var
   body.cl-printing .cl-print { position: absolute; left: 0; top: 0; width: 100%; font-size: 2rem; }
   body.cl-printing .cl-make-buttons { display: none; }
 }
+
+/* ---------- Energy into Motion ---------- */
+.em-acts { margin-top: 8px; }
+.em-wrap { max-width: 720px; margin: 12px auto 0; }
+.em-svg { width: 100%; height: auto; display: block; touch-action: none; }
+.em-water { fill: #cfe8f5; }
+.em-sky { fill: #e8f1f8; }
+.em-grass { fill: #8cc66d; }
+.em-carpet { fill: #c9a27a; }
+.em-floor { fill: #b9a58c; }
+.em-road { fill: #9aa3ab; }
+.em-track-line { stroke: #45525e; stroke-width: 2; }
+.em-num, .em-small, .em-lane-label { fill: #1f2933; font: 13px var(--font, sans-serif); }
+.em-lane-label { font-weight: 700; font-size: 15px; }
+.em-sub-body { fill: #f2b233; stroke: #7a5310; stroke-width: 1.5; }
+.em-sub-window { fill: #e6f4fb; stroke: #7a5310; }
+.em-prop { fill: #45525e; }
+.em-crate { fill: #8b5a2b; stroke: #4a2f12; }
+.em-crate-text { fill: #fff; font: bold 10px sans-serif; }
+.em-sub-label { fill: #4a2f12; font: bold 12px sans-serif; }
+.em-bar-back { fill: #ffffff; stroke: #7a8794; }
+.em-bar-fill { fill: #2f9e5b; }
+.em-ball circle { fill: #3b6fd8; stroke: #1d3f86; stroke-width: 1.5; }
+.em-small-ball circle { fill: #e2553f; stroke: #8f2a1b; }
+.em-soccer circle { fill: #ffffff; stroke: #333; }
+.em-shine { fill: none; stroke: rgba(255,255,255,0.7); stroke-width: 2; }
+.em-flag line { stroke: #1f2933; stroke-width: 2.5; }
+.em-flag path { fill: #c2410c; }
+.em-target { fill: #2f9e5b; opacity: 0.8; }
+.em-target-text { fill: #1b6e3c; font: bold 16px sans-serif; }
+.em-wheel { fill: none; stroke: #1f2933; stroke-width: 3; }
+.em-frame { fill: none; stroke: #b4232c; stroke-width: 3; stroke-linecap: round; }
+.em-rider { fill: #f2c29b; stroke: #7a5310; }
+.em-car { fill: #3b6fd8; stroke: #1d3f86; }
+.em-top { fill: #7a3fc4; stroke: #3f1d70; }
+.em-top-band { fill: #f2b233; }
+.em-shake { animation: em-shake 0.2s; }
+@keyframes em-shake { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+.em-q { text-align: center; font-weight: 600; margin: 12px 0 4px; }
+.em-choice.em-right { border-color: var(--good); box-shadow: inset 0 0 0 2px var(--good); }
+.em-choice.em-wrong { border-color: var(--bad); box-shadow: inset 0 0 0 2px var(--bad); }
+.em-choice.em-faded { opacity: 0.55; }
+.em-count { display: inline-block; min-width: 2em; text-align: center; font-weight: 700; font-size: 1.2rem; }
+.em-stepper { align-items: center; margin: 6px 0; }
+.em-slider { width: min(320px, 60vw); }
+.em-input { width: 4em; font-size: 1.1rem; padding: 4px 6px; text-align: center; }
+.em-pair { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.em-pair .button-row { margin: 4px 0; }
+.em-scene-title { text-align: center; font-weight: 600; margin: 4px 0 8px; }
+.em-flow { display: flex; align-items: flex-end; justify-content: center; gap: 14px; flex-wrap: wrap; margin-top: 10px; }
+.em-meter { display: flex; flex-direction: column; gap: 4px; min-width: 180px; }
+.em-meter-label, .em-bucket-name { font-size: 0.85rem; color: var(--text-soft); text-align: center; }
+.em-meter-back { display: block; height: 18px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-2); overflow: hidden; }
+.em-meter-fill { display: block; height: 100%; width: 100%; background: #2f9e5b; }
+.em-arrow { font-size: 1.6rem; color: var(--text-soft); }
+.em-buckets { display: flex; gap: 12px; }
+.em-bucket { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 92px; }
+.em-bucket-cup { position: relative; display: block; width: 56px; height: 64px; border: 2px solid var(--border); border-top: none; border-radius: 0 0 12px 12px; background: var(--surface-2); overflow: hidden; }
+.em-bucket-fill { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: #e8a33d; }
+.em-log { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; font-size: 0.9rem; }
+.em-log-item { border: 1px solid var(--border); border-radius: 6px; padding: 2px 8px; background: var(--surface-2); }
+.em-sound-row { display: flex; justify-content: flex-end; margin-top: 8px; }

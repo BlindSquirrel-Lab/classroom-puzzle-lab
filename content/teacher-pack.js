@@ -162,6 +162,12 @@ window.TEACHER_PACK = {
     ]
   },
 
+  // Energy into Motion: which activities students see.
+  // "race" = More energy, more speed; "where" = Where did the energy go?; "bump" = Bump!
+  "energyMotion": {
+    "activities": ["race", "where", "bump"]
+  },
+
   "settings": {
     "mastery": true,
     "sound": "on",
@@ -175,6 +181,7 @@ window.TEACHER_PACK = {
     "factorDrop":    { "level": "", "lockLevel": false },
     "balanceMobiles":  { "level": "", "lockLevel": false },
     "fractionMobiles": { "level": "", "lockLevel": false },
-    "cipherLab":       { "level": "", "lockLevel": false }
+    "cipherLab":       { "level": "", "lockLevel": false },
+    "energyMotion":    { "level": "", "lockLevel": false }
   }
 };

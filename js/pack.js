@@ -19,7 +19,7 @@
   // Check a raw pack object. Returns { pack, errors, warnings }.
   // Bad items are skipped with a message instead of breaking the app.
   var LEVELS = ["easy", "medium", "challenge"];
-  var GAME_KEYS = ["wordGuess", "categoryMatch", "numberLogic", "fractions", "crossword", "wordSearch", "crossNumber", "factorDrop", "balanceMobiles", "fractionMobiles", "cipherLab"];
+  var GAME_KEYS = ["wordGuess", "categoryMatch", "numberLogic", "fractions", "crossword", "wordSearch", "crossNumber", "factorDrop", "balanceMobiles", "fractionMobiles", "cipherLab", "energyMotion"];
 
   // Reads an optional "level" tag. Returns "easy", "medium", "challenge", or "" (all levels).
   function readLevel(value, label, warnings) {
@@ -43,7 +43,8 @@
       fractions: { skills: ["lcd", "equivalent", "simplify", "compare", "add", "subtract"], maxDenominator: 20, useOnlyMyProblems: false, problems: [] },
       fractionMobiles: { pieces: [2, 3, 4, 6, 8, 12] },
       cipherLab: { codes: ["caesar", "atbash", "pigpen"], messages: [], useOnlyMyMessages: false },
-      settings: { mastery: true, sound: "on", wordGuess: { level: "", lockLevel: false }, categoryMatch: { level: "", lockLevel: false }, numberLogic: { level: "", lockLevel: false }, fractions: { level: "", lockLevel: false }, crossword: { level: "", lockLevel: false }, wordSearch: { level: "", lockLevel: false }, crossNumber: { level: "", lockLevel: false }, factorDrop: { level: "", lockLevel: false }, balanceMobiles: { level: "", lockLevel: false }, fractionMobiles: { level: "", lockLevel: false }, cipherLab: { level: "", lockLevel: false } }
+      energyMotion: { activities: ["race", "where", "bump"] },
+      settings: { mastery: true, sound: "on", wordGuess: { level: "", lockLevel: false }, categoryMatch: { level: "", lockLevel: false }, numberLogic: { level: "", lockLevel: false }, fractions: { level: "", lockLevel: false }, crossword: { level: "", lockLevel: false }, wordSearch: { level: "", lockLevel: false }, crossNumber: { level: "", lockLevel: false }, factorDrop: { level: "", lockLevel: false }, balanceMobiles: { level: "", lockLevel: false }, fractionMobiles: { level: "", lockLevel: false }, cipherLab: { level: "", lockLevel: false }, energyMotion: { level: "", lockLevel: false } }
     };
 
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
@@ -261,6 +262,25 @@
             var clue = item && typeof item === "object" && typeof item.clue === "string" ? item.clue.trim() : "";
             pack.cipherLab.messages.push({ text: clean, clue: clue, level: item && typeof item === "object" ? readLevel(item.level, "Cipher Lab message \"" + text + "\"", warnings) : "" });
           });
+        }
+      }
+    }
+
+    // ---- Energy into Motion: which activities are on ----
+    var em = raw.energyMotion;
+    if (em !== undefined) {
+      if (!em || typeof em !== "object" || Array.isArray(em)) warnings.push("\"energyMotion\" should be in { curly brackets }; ignored.");
+      else if (em.activities !== undefined) {
+        if (!Array.isArray(em.activities)) warnings.push("Energy into Motion: \"activities\" should be a list like [\"race\", \"bump\"]; all activities stay on.");
+        else {
+          var emPicked = [];
+          em.activities.forEach(function (a) {
+            var k = String(a).trim().toLowerCase();
+            if (["race", "where", "bump"].indexOf(k) === -1) warnings.push("Energy into Motion: \"" + a + "\" is not an activity. Use \"race\", \"where\", or \"bump\".");
+            else if (emPicked.indexOf(k) === -1) emPicked.push(k);
+          });
+          if (emPicked.length) pack.energyMotion.activities = emPicked;
+          else warnings.push("Energy into Motion: no usable activities, so all stay on.");
         }
       }
     }

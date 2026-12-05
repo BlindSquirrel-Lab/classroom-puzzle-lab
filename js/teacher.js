@@ -47,6 +47,7 @@
       "Fraction Mobiles pieces: " + p.fractionMobiles.pieces.map(function (d) { return PIECE_NAMES[d]; }).join(", "),
       "Cipher Lab: codes on: " + p.cipherLab.codes.map(function (c) { return CODE_NAMES[c]; }).join(", ") + "; " + p.cipherLab.messages.length + " message(s) of your own" +
         (p.cipherLab.useOnlyMyMessages ? " (only these are used)" : " (plus built-in messages)"),
+      "Energy into Motion activities: " + p.energyMotion.activities.map(function (a) { return ACT_NAMES[a]; }).join(", "),
       "Starting levels: " + GAMES.map(function (g) {
         var s = p.settings[g.key];
         return g.name + " " + (s.level ? s.level + (s.lockLevel ? " (locked)" : "") : "students choose");
@@ -172,8 +173,10 @@
     { key: "factorDrop", id: "factor-drop", name: "Factor Drop" },
     { key: "balanceMobiles", id: "balance-mobiles", name: "Balance Mobiles" },
     { key: "fractionMobiles", id: "fraction-mobiles", name: "Fraction Mobiles" },
-    { key: "cipherLab", id: "cipher-lab", name: "Cipher Lab" }
+    { key: "cipherLab", id: "cipher-lab", name: "Cipher Lab" },
+    { key: "energyMotion", id: "energy-motion", name: "Energy into Motion" }
   ];
+  var ACT_NAMES = { race: "More energy, more speed", where: "Where did the energy go?", bump: "Bump!" };
   var CODE_NAMES = { caesar: "Caesar", atbash: "Atbash", pigpen: "Pigpen" };
   var LEVEL_NAMES = { easy: "Easy", medium: "Medium", challenge: "Challenge" };
   var PIECE_NAMES = { 2: "halves", 3: "thirds", 4: "fourths", 5: "fifths", 6: "sixths", 8: "eighths", 10: "tenths", 12: "twelfths" };
@@ -209,6 +212,17 @@
       lab.appendChild(box);
       lab.appendChild(document.createTextNode(" " + CODE_NAMES[c]));
       cw.appendChild(lab);
+    });
+    var emActs = PackLoader.load().pack.energyMotion.activities;
+    var ew = $("em-acts");
+    ew.innerHTML = "";
+    Object.keys(ACT_NAMES).forEach(function (a) {
+      var box = make("input", { type: "checkbox", id: "em-act-" + a, value: a });
+      box.checked = emActs.indexOf(a) !== -1;
+      var lab = make("label", { for: "em-act-" + a, class: "lock-label" });
+      lab.appendChild(box);
+      lab.appendChild(document.createTextNode(" " + ACT_NAMES[a]));
+      ew.appendChild(lab);
     });
     $("mastery-on").checked = settings.mastery !== false;
     $("sound-setting").value = settings.sound || "on";
@@ -251,6 +265,8 @@
     raw.fractionMobiles = { pieces: picked.length >= 2 ? picked : [2, 3, 4, 6, 8, 12] };
     var clPicked = Object.keys(CODE_NAMES).filter(function (c) { return $("cl-code-" + c).checked; });
     raw.cipherLab = Object.assign({}, raw.cipherLab || {}, { codes: clPicked.length ? clPicked : ["caesar", "atbash", "pigpen"] });
+    var emPicked = Object.keys(ACT_NAMES).filter(function (a) { return $("em-act-" + a).checked; });
+    raw.energyMotion = { activities: emPicked.length ? emPicked : ["race", "where", "bump"] };
     GAMES.forEach(function (g) {
       raw.settings[g.key] = { level: controls[g.key].sel.value, lockLevel: controls[g.key].lock.checked };
     });

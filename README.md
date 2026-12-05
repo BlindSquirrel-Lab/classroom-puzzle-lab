@@ -14,6 +14,7 @@ Simple puzzle games for the classroom. They run in one Chrome tab, with no login
 9. **Balance Mobiles**: every bar on a hanging mobile balances. Find the weight of each shape.
 10. **Fraction Mobiles**: balance a mobile with fractions. Three kinds of puzzle: *Missing fraction* (3/4 = ?/8), *Fraction shapes* (the mobile weighs 1; what fraction is each shape?), and *Fraction pieces* (hang 1/2, 1/4 ... pieces until they balance a shaded fraction).
 11. **Cipher Lab**: crack secret messages in Caesar, Atbash or Pigpen code with a turning code wheel, or make a code for a partner.
+12. **Energy into Motion** (4th grade energy, 4-PS3): three activities. *More energy, more speed* (wind-up subs race), *Where did the energy go?* (something coasts and slows; pick where its energy went), and *Bump!* (a rolling ball passes its energy to a small ball).
 
 All words and categories come from a **Teacher Content Pack** you can edit.
 
@@ -175,6 +176,14 @@ Add your own messages in the pack (letters, spaces and . , ! ? ' - only, up to 1
 
 Uncheck a code under **Cipher Lab codes** on the Teacher page to hide it from students.
 
+**Energy into Motion** uses built-in scenes, so there is nothing to type in the pack. Distances are whole steps on a track marked 0 to 10. A heavy sub (with a crate) needs 2 winds for each step; a light sub needs 1. In Bump!, faster and bigger rolling balls send the small ball farther. The "clunk" and win chime follow the Sounds setting. To hide an activity, uncheck it under **Energy into Motion activities** on the Teacher page, or set this in your pack:
+
+```
+"energyMotion": {
+  "activities": ["race", "where", "bump"]
+}
+```
+
 **Typing rules that matter:**
 - Every word goes inside `"double quotes"`.
 - Put a comma between items, but **not** after the last item in a list.
@@ -245,6 +254,7 @@ Every game has **Easy**, **Medium**, and **Challenge**.
 | **Fraction Mobiles** | Missing fraction: 3/4 = ?/8. Fraction shapes: 2 shapes | Missing top or bottom number, or a sum like 3/4 = 1/4 + ?/8. Fraction shapes: 3 shapes | Two missing fractions on a hanging bar. Fraction shapes: 4 shapes, no hints |
 | **Fraction pieces** | Make 1, 1/2, or 3/4 with halves and fourths, labels on | Any fraction up to 1, with thirds, sixths, eighths and one extra piece that may not help | Two bars (A and B) must both balance; piece labels hidden so students read the shading; no hints |
 | **Cipher Lab** | Short messages. Caesar key (1 to 6) given; Pigpen shows each symbol under its letter | Sentences. Caesar key hidden, with a hint card ("code X = real E"); Pigpen shows the grid only | Two sentences, no hints. Caesar crack tool: letter-count bars, "Try X as E", short-word helper and a live preview. Make a code |
+| **Energy into Motion** | Race: two light subs, predict which goes farther. Where: 3 right places + "It disappeared". Bump: compare two bumps that differ in one thing | Race: heavy subs too. Where: 3 right places mixed with 3 wrong ones. Bump: drag a flag to where the small ball will stop (within 1 step wins) | Race: how many winds does Sub B need to tie? Where: also pick where MOST of the energy went. Bump: pick speed and size to hit a target number |
 | **Factor Drop** | 8 wide, numbers up to 20, slow, 6 rows to win | 10 wide, up to 30, 8 rows | 12 wide, up to 40, speeds up, no landing shadow, 10 rows |
 
 ### Give a word or puzzle a level (optional)
@@ -351,7 +361,8 @@ Classroom-Puzzle-Lab/
         ├── cross-number.js
         ├── factor-drop.js
         ├── mobiles.js          Balance Mobiles and Fraction Mobiles
-        └── cipher-lab.js       Cipher Lab (Caesar, Atbash, Pigpen)
+        ├── cipher-lab.js       Cipher Lab (Caesar, Atbash, Pigpen)
+        └── energy-motion.js    Energy into Motion (race, where did it go, bump)
 ```
 
 **Adding a game later:** make a new file in `js/games/`, have it call `PuzzleLab.registerGame({...})` like the others, and add one `<script>` line for it in `index.html`. It shows up on the home screen automatically.
