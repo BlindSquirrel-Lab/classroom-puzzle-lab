@@ -359,11 +359,11 @@
   Demo.register("chain-reaction", async function (d) {
     var st = d.peek();
     var part = function (id) { return d.$('.cr-part[data-id="' + id + '"]'); };
-    await d.say("The goal: ring the bell a number of steps away without using more energy than the budget.", d.$(".cr-goal"));
-    await d.say("Each part shows its energy cost, how many steps it moves the marble, and how many seconds it takes.", d.$(".cr-tray"));
+    await d.say("The goal: get the marble far enough to ring the bell, without spending more energy than you have.", d.$(".cr-goal"));
+    await d.say("Each part shows what it costs in energy and how many units it moves the marble.", d.$(".cr-tray"));
     await d.say("Tap a part to put it in the next slot of your machine.", part(st.solution[0]));
     for (var i = 0; i < st.solution.length; i++) await d.click(part(st.solution[i]), 500);
-    await d.say("The colored bar shows how far the machine will go. The bell marks the goal. The green bar is the energy left.", d.$(".cr-ruler"));
+    await d.say("The colored bar shows how far the machine will go, and the bell marks the goal. The two trackers add up the distance and the energy for you.", d.$(".cr-ruler"));
     await d.click(d.button("Run machine"));
     await d.wait(5500);
     await d.say("Ding! Each part passed its energy along to the next one until the bell rang.", d.$(".cr-wrap .message"));

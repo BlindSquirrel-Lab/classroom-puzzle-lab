@@ -1,16 +1,20 @@
 // Chain Reaction Machine: build a Rube Goldberg-style machine that rings a bell.
 // Students pick parts and put them in order in a row of slots. Each part costs
-// energy, moves the marble some steps, and takes some seconds. The machine has
-// an energy budget; if it runs out, the machine stops.
+// energy, moves the marble some units (distance), and takes some seconds. The
+// machine has an energy budget; if it runs out, the machine stops. The bell rings
+// as soon as the marble has gone far enough (no exact match needed).
 //
 // Levels:
-//   Easy      - 5 parts, 4 slots, any order works, totals shown, no energy lost.
-//   Medium    - 8 parts, 5 slots. Order matters: each part needs a roll or a push
+//   Easy      - 5 parts, one of each, 4 slots, any order works, totals shown,
+//               no energy lost.
+//   Medium    - 8 parts, 5 slots. A parts box: some parts come 2 to a box (free
+//               parts are always 1). Order matters: each part needs a roll or a push
 //               from the part before it (shown between slots). Each hand-off loses
 //               1 energy to heat and sound.
-//   Challenge - all 12 parts (one is a trap), 6 slots, plus a time goal
+//   Challenge - all 12 parts (one is a trap), parts box, 6 slots, plus a time goal
 //               ("in 8 seconds or less" or "keep it running at least 12 seconds").
-//               Connection warnings and the step total are hidden.
+//               Connection warnings and the distance total are hidden.
+// After a win, the game compares the energy used with the thriftiest machine.
 // The numbers are made up for good puzzles; they are not real measurements.
 (function () {
   var el = PuzzleLab.el;
@@ -38,6 +42,7 @@
 
   function rand(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
   function plural(n, word) { return n + " " + word + (n === 1 ? "" : "s"); }
+  function countIn(list, id) { var n = 0; list.forEach(function (x) { if (x === id) n++; }); return n; }
 
   // ---------- Pictures ----------
   function S(tag, attrs) {
@@ -98,17 +103,38 @@
     return puzzle.time.kind === "under" ? secs <= puzzle.time.secs : secs >= puzzle.time.secs;
   }
 
+  // The cheapest energy that rings the bell (and meets the time goal) with these parts.
+  function thriftiest(puzzle) {
+    var best = null, chain = [];
+    (function dfs() {
+      if (chain.length) {
+        var r = simulate(chain, puzzle);
+        if (r.rang) { if (timeOk(puzzle, r.secs)) { var used = puzzle.budget - r.energy; if (best === null || used < best) best = used; } return; }
+        if (r.stop !== "short") return;
+      }
+      if (chain.length >= puzzle.slots) return;
+      puzzle.tray.forEach(function (id) {
+        if (PARTS[id].trap || countIn(chain, id) >= puzzle.counts[id]) return;
+        chain.push(id); dfs(); chain.pop();
+      });
+    })();
+    return best;
+  }
+
   // Build a puzzle that has at least one answer: make a working chain first, then set the goal from it.
   function makePuzzle(level) {
     var rules = level !== "easy";
     var n = level === "easy" ? 3 : level === "medium" ? rand(3, 4) : rand(4, 5);
     var pool = ORDER.filter(function (id) { return !PARTS[id].trap; });
+    // Parts box: on Medium and Challenge some parts come 2 to a box. Free parts are always 1.
+    var counts = {};
+    ORDER.forEach(function (id) { counts[id] = level !== "easy" && PARTS[id].cost > 0 && Math.random() < 0.5 ? 2 : 1; });
     var chain = null;
     for (var t = 0; t < 400 && !chain; t++) {
       var c = [];
       while (c.length < n) {
         var prev = c[c.length - 1];
-        var ok = PuzzleLab.shuffle(pool).filter(function (id) { return c.indexOf(id) === -1 && (!rules || connects(prev, id)); });
+        var ok = PuzzleLab.shuffle(pool).filter(function (id) { return countIn(c, id) < counts[id] && (!rules || connects(prev, id)); });
         if (!ok.length) break;
         c.push(ok[0]);
       }
@@ -123,7 +149,7 @@
     var last = PARTS[chain[chain.length - 1]];
     var goal = steps - rand(0, Math.min(1, last.steps - 1));
     var puzzle = {
-      level: level, rules: rules, loss: rules, solution: chain, goal: goal,
+      level: level, rules: rules, loss: rules, solution: chain, goal: goal, counts: counts, best: undefined,
       budget: used + (level === "easy" ? 2 : level === "medium" ? 1 : 0),
       slots: level === "easy" ? 4 : level === "medium" ? 5 : 6, time: null
     };
@@ -170,17 +196,23 @@
     var level = levelInfo.level;
     var puzzle, chain, scored, running = false, timer = 0, solvedOnce;
 
-    root.appendChild(el("p", { class: "how-to", text: "Build a chain reaction that rings the bell. Tap parts to add them to the machine in order. Don't run out of energy!" }));
+    root.appendChild(el("p", { class: "how-to", text: "Get the marble to the bell. Each part costs energy and moves the marble. Tap parts to add them in order until they move it far enough, without spending more energy than you have." }));
     var levels = PuzzleLab.levelPicker("chain-reaction", levelInfo, function (lv) { level = lv; newPuzzle(); });
     root.appendChild(levels);
 
     var goalBox = el("div", { class: "cr-goal" });
     var slotsRow = el("div", { class: "cr-slots", role: "list", "aria-label": "Your machine, in order" });
     var ruler = el("div", { class: "cr-ruler", "aria-hidden": "true" });
-    var totals = el("p", { class: "cr-totals", role: "status", "aria-live": "polite" });
-    var energyFill = el("span", { class: "cr-energy-fill" });
-    var energyText = el("span", { class: "cr-energy-text" });
-    var energyBar = el("div", { class: "cr-energy" }, [el("span", { class: "cr-energy-label", text: "Energy" }), el("span", { class: "cr-energy-back" }, [energyFill]), energyText]);
+    // Two trackers: how far the marble will go, and how much energy the machine uses.
+    function tracker(label) {
+      var num = el("span", { class: "cr-track-num" });
+      var fill = el("span", { class: "cr-track-fill" });
+      var hint = el("span", { class: "cr-track-hint" });
+      var box = el("div", { class: "cr-track" }, [el("span", { class: "cr-track-label", text: label }), num, el("span", { class: "cr-track-back" }, [fill]), hint]);
+      return { box: box, num: num, fill: fill, hint: hint };
+    }
+    var distT = tracker("Distance"), energyT = tracker("Energy");
+    var totals = el("div", { class: "cr-trackers", role: "status", "aria-live": "polite" }, [distT.box, energyT.box]);
     var trayBox = el("div", { class: "cr-tray", role: "group", "aria-label": "Parts you can use" });
     var message = el("div", { class: "message", role: "status", "aria-live": "polite" });
     var runBtn = el("button", { type: "button", class: "btn btn-primary", text: "Run machine", onclick: run });
@@ -196,7 +228,7 @@
     root.appendChild(el("div", { class: "cr-wrap" }, [
       goalBox,
       el("h2", { class: "cr-head", text: "Your machine" }),
-      slotsRow, ruler, energyBar, totals,
+      slotsRow, ruler, totals,
       el("div", { class: "button-row" }, [runBtn, clearBtn, showBtn, newBtn]),
       message,
       el("h2", { class: "cr-head", text: "Parts" }),
@@ -218,16 +250,26 @@
       goalBox.innerHTML = "";
       goalBox.appendChild(icon("bell", 34));
       var lines = el("div", {});
-      lines.appendChild(el("p", { class: "cr-goal-main", text: "Ring the bell " + plural(puzzle.goal, "step") + " away. Energy budget: " + puzzle.budget + "." }));
+      lines.appendChild(el("p", { class: "cr-goal-main", text: "Get the marble " + plural(puzzle.goal, "unit") + " to the bell. You have " + puzzle.budget + " energy to spend." }));
+      if (puzzle.level === "easy") lines.appendChild(el("p", { class: "cr-goal-note", text: "Any order works. Going past the bell is fine." }));
       if (puzzle.time) lines.appendChild(el("p", { class: "cr-goal-time", text: puzzle.time.kind === "under" ? "Time goal: ring it in " + plural(puzzle.time.secs, "second") + " or less." : "Time goal: keep it running at least " + plural(puzzle.time.secs, "second") + " before the bell rings." }));
       if (puzzle.loss) lines.appendChild(el("p", { class: "cr-goal-note", text: "Each hand-off from one part to the next loses 1 energy to heat and sound." }));
       if (puzzle.rules) lines.appendChild(el("p", { class: "cr-goal-note", text: "Each part needs a roll or a push from the part before it. Ramps and pendulums need height: put them first, or right after a part that lifts." }));
+      if (puzzle.level !== "easy") lines.appendChild(el("p", { class: "cr-goal-note", text: "Parts box: a part marked \u00d72 comes two to a box, so you can use it twice." }));
       goalBox.appendChild(lines);
     }
 
     function partFacts(id) {
       var p = PARTS[id];
-      return p.trap ? "Soaks up energy" : p.cost + " energy · " + plural(p.steps, "step") + " · " + p.secs + " sec";
+      if (p.trap) return "Soaks up energy";
+      return (p.cost ? "Costs " + p.cost + " energy" : "Free") + " → moves " + plural(p.steps, "unit") + (puzzle.time ? " · " + p.secs + " sec" : "");
+    }
+    function deal(id) {
+      var p = PARTS[id];
+      if (p.trap) return el("span", { class: "cr-deal" }, [el("span", { class: "cr-chip cost", text: "Soaks up energy" })]);
+      var kids = [el("span", { class: "cr-chip " + (p.cost ? "cost" : "free"), text: p.cost ? "Costs " + p.cost + " energy" : "Free" }), " → ", el("span", { class: "cr-chip move", text: "moves " + plural(p.steps, "unit") })];
+      if (puzzle.time) kids.push(el("span", { class: "cr-chip time", text: p.secs + " sec" }));
+      return el("span", { class: "cr-deal" }, kids);
     }
     function partTags(id) {
       var p = PARTS[id], tags = [];
@@ -253,15 +295,22 @@
       // Tray
       trayBox.innerHTML = "";
       puzzle.tray.forEach(function (id) {
-        var inUse = chain.indexOf(id) !== -1;
+        var have = puzzle.counts[id], inUse = countIn(chain, id), left = have - inUse;
         var tags = partTags(id);
         var p = PARTS[id];
-        var card = el("button", { type: "button", class: "cr-part" + (inUse ? " used" : "") + (p.trap ? " trap" : ""), "data-id": id, "aria-pressed": inUse ? "true" : "false",
-          "aria-label": p.name + ": " + partFacts(id) + (inUse ? ". In your machine; tap to take it out." : ". Tap to add it."),
-          onclick: function () { if (running) return; if (inUse) remove(chain.indexOf(id)); else add(id); } }, [
+        var label = p.name + ": " + partFacts(id) + (have > 1 ? ". " + left + " of " + have + " left in the box" : "") + (left ? ". Tap to add it." : have === 1 ? ". In your machine; tap to take it out." : ". None left in the box.");
+        var card = el("button", { type: "button", class: "cr-part" + (inUse ? " in" : "") + (!left ? " used" : "") + (p.trap ? " trap" : ""), "data-id": id, "aria-pressed": inUse ? "true" : "false",
+          "aria-label": label,
+          onclick: function () {
+            if (running) return;
+            if (left) add(id);
+            else if (have === 1) remove(chain.indexOf(id));
+            else setMessage("The box had " + have + " of the " + p.name.toLowerCase() + ", and both are in your machine.", "bad");
+          } }, [
           icon(id, 40),
           el("span", { class: "cr-part-name", text: p.name }),
-          el("span", { class: "cr-part-facts", text: partFacts(id) }),
+          have > 1 ? el("span", { class: "cr-count", text: "×" + have + " · " + left + " left" }) : null,
+          deal(id),
           puzzle.rules && !p.trap ? el("span", { class: "cr-part-io", text: "Needs " + NEED_WORD[p.needs] + " · gives a " + p.gives }) : null,
           tags.length ? el("span", { class: "cr-tags" }, tags.map(function (t) { return el("span", { class: "cr-tag " + t[0], text: t[1] }); })) : null
         ]);
@@ -276,7 +325,7 @@
       return el("div", { class: "cr-slot", role: "listitem", "data-slot": String(i) }, [
         icon(id, 36),
         el("span", { class: "cr-slot-name", text: p.name }),
-        el("span", { class: "cr-slot-facts", text: p.trap ? "?" : p.cost + " energy · " + plural(p.steps, "step") }),
+        el("span", { class: "cr-slot-facts", text: p.trap ? "?" : (p.cost ? p.cost + " energy" : "free") + " · " + plural(p.steps, "unit") }),
         el("span", { class: "cr-slot-tools" }, [
           el("button", { type: "button", class: "cr-mini", "aria-label": "Move " + p.name + " left", text: "◀", disabled: i === 0 ? "disabled" : null, onclick: function () { move(i, -1); } }),
           el("button", { type: "button", class: "cr-mini", "aria-label": "Take out " + p.name, text: "✕", onclick: function () { remove(i); } }),
@@ -296,20 +345,35 @@
         [el("small", { text: ok ? gives : "✕" }), "→"]);
     }
 
+    // The trackers show the plan before a run, and fill in live while the machine runs.
     function drawTotals() {
       var cost = 0, steps = 0, secs = 0;
       chain.forEach(function (id, i) { cost += PARTS[id].cost + (puzzle.loss && i > 0 ? 1 : 0); steps += PARTS[id].steps; secs += PARTS[id].secs; });
-      setEnergy(puzzle.budget - cost);
-      var parts = ["Energy planned: " + cost + " of " + puzzle.budget + (puzzle.loss && chain.length > 1 ? " (includes " + (chain.length - 1) + " lost in hand-offs)" : "")];
-      if (puzzle.level !== "challenge") parts.push("Steps: " + steps + " of " + puzzle.goal, "Time: " + secs + " sec");
-      totals.textContent = parts.join(" · ");
-      totals.className = "cr-totals" + (cost > puzzle.budget ? " over" : "");
+      setDistance(steps, puzzle.level === "challenge");
+      setEnergy(cost, puzzle.loss && chain.length > 1 ? chain.length - 1 : 0);
     }
-    function setEnergy(left) {
-      var f = Math.max(0, Math.min(1, left / puzzle.budget));
-      energyFill.style.width = (f * 100) + "%";
-      energyFill.className = "cr-energy-fill" + (left < 0 ? " over" : "");
-      energyText.textContent = left < 0 ? "over by " + (-left) : left + " left";
+    function setDistance(units, hidden) {
+      var t = distT;
+      if (hidden) {
+        t.num.textContent = "? of " + plural(puzzle.goal, "unit");
+        t.fill.style.width = "0%";
+        t.hint.textContent = "Hidden on Challenge. Run it to find out.";
+        t.box.className = "cr-track";
+        return;
+      }
+      t.num.textContent = units + " of " + plural(puzzle.goal, "unit");
+      t.fill.style.width = Math.min(100, units / puzzle.goal * 100) + "%";
+      var short = puzzle.goal - units;
+      t.hint.textContent = short > 0 ? plural(short, "more unit") + " to reach the bell" : "Far enough to reach the bell";
+      t.box.className = "cr-track" + (short > 0 ? "" : " good");
+    }
+    function setEnergy(used, lostInHandoffs) {
+      var t = energyT, left = puzzle.budget - used;
+      t.num.textContent = used + " of " + puzzle.budget + " used";
+      t.fill.style.width = Math.min(100, used / puzzle.budget * 100) + "%";
+      t.hint.textContent = left < 0 ? "Over by " + (-left) + ": take out a part or use cheaper ones"
+        : left + " energy left to spend" + (lostInHandoffs ? " (" + lostInHandoffs + " lost in hand-offs)" : "");
+      t.box.className = "cr-track energy" + (left < 0 ? " over" : "");
     }
     // Ruler: one colored piece per part, and the bell at the goal. upTo = steps reached so far (null = plan).
     function drawRuler(upTo) {
@@ -332,6 +396,7 @@
 
     function add(id) {
       if (chain.length >= puzzle.slots) { setMessage("All the slots are full. Take a part out first.", "bad"); return; }
+      if (countIn(chain, id) >= puzzle.counts[id]) return;
       chain.push(id); setMessage(""); draw();
     }
     function remove(i) { if (running) return; chain.splice(i, 1); setMessage(""); draw(); }
@@ -362,14 +427,14 @@
         var slot = slots[ev.i];
         if (slot) slot.classList.add("active");
         tick(ev.i);
-        setEnergy(ev.energy);
-        totals.textContent = "Running: " + PARTS[ev.id].name + " · " + ev.to + " steps · " + ev.secs + " sec";
+        setEnergy(puzzle.budget - ev.energy, 0);
         var dur = stepMs(PARTS[ev.id].secs), t0 = null;
         (function grow(t) {
           if (t0 === null) t0 = t;
           var p = Math.min(1, (t - t0) / dur);
           shownSteps = ev.from + (ev.to - ev.from) * p;
           drawRuler(shownSteps);
+          setDistance(Math.floor(shownSteps), false);
           if (p < 1) timer = requestAnimationFrame(grow); else { k++; next(); }
         })(performance.now());
       }
@@ -382,13 +447,20 @@
         var p = r.at !== undefined && chain[r.at] ? PARTS[chain[r.at]] : null;
         var badSlot = r.at !== undefined ? slots[r.at] : null;
         if (badSlot && !won) badSlot.classList.add("stopped");
-        var text;
-        if (won) text = "Ding! The bell rang after " + plural(r.steps, "step") + " in " + plural(r.secs, "second") + ", with " + r.energy + " energy left over.";
+        var text, used = puzzle.budget - r.energy;
+        if (won) {
+          text = "Ding! The marble went " + plural(r.steps, "unit") + " and rang the bell in " + plural(r.secs, "second") + ". You used " + used + " of " + puzzle.budget + " energy.";
+          if (puzzle.best === undefined) puzzle.best = thriftiest(puzzle);
+          if (puzzle.best !== null) {
+            if (used <= puzzle.best) text += " Thrifty! That matches the thriftiest machine" + (puzzle.level !== "easy" ? " ⭐" : "") + ".";
+            else text += " The thriftiest machine uses " + puzzle.best + " energy. Can you find it?";
+          }
+        }
         else if (r.rang) text = "The bell rang in " + plural(r.secs, "second") + ", but the time goal was " + (puzzle.time.kind === "under" ? plural(puzzle.time.secs, "second") + " or less. Try faster parts." : "at least " + plural(puzzle.time.secs, "second") + ". Try slower parts.");
         else if (r.stop === "link") text = "The machine stopped at the " + p.name + ". It needs " + NEED_WORD[p.needs] + (p.needs === "height" ? " (put it first, or after a part that lifts)" : "") + ", but the " + PARTS[chain[r.at - 1]].name + " part gives " + (PARTS[chain[r.at - 1]].gives === "none" ? "nothing" : "a " + PARTS[chain[r.at - 1]].gives) + ".";
         else if (r.stop === "sponge") text = "The sponge soaked up all the energy, so the machine stopped. Energy didn't vanish: it went into the sponge as a little heat and squish.";
-        else if (r.stop === "energy") text = "Out of energy at the " + p.name + ". It needed " + r.need + (puzzle.loss ? " (including 1 lost in the hand-off)" : "") + ", but only " + r.energy + " was left.";
-        else text = "The machine stopped " + plural(puzzle.goal - r.steps, "step") + " short of the bell. Add a part or use parts that go farther.";
+        else if (r.stop === "energy") text = "Out of energy: the " + p.name.toLowerCase() + " needed " + r.need + (puzzle.loss ? " (including 1 lost in the hand-off)" : "") + ", but only " + r.energy + " was left. Try a cheaper part.";
+        else text = "Not quite: the marble stopped " + plural(puzzle.goal - r.steps, "unit") + " short of the bell. Add a part or use parts that move it farther.";
         if (!won && solvedOnce) text += " (You already rang it once. Try another way!)";
         setMessage(text, won ? "good" : "bad");
         drawTotals();
@@ -421,5 +493,5 @@
     mount: mount
   });
 
-  window.ChainReaction = { PARTS: PARTS, simulate: simulate, makePuzzle: makePuzzle, connects: connects };
+  window.ChainReaction = { PARTS: PARTS, simulate: simulate, makePuzzle: makePuzzle, connects: connects, thriftiest: thriftiest };
 })();
