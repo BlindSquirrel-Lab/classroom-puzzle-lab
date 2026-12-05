@@ -717,13 +717,25 @@ html[data-present="on"] #present-toggle { background: var(--primary); color: var
     radial-gradient(circle at 70% 10%, rgba(255, 255, 255, 0.35), transparent 30%),
     repeating-linear-gradient(0deg, rgba(120, 90, 40, 0.035) 0 2px, transparent 2px 5px);
   box-shadow: inset 0 0 40px rgba(120, 80, 30, 0.35), 0 2px 6px rgba(0, 0, 0, 0.25);
-  clip-path: polygon(0% 3%, 6% 0%, 14% 2%, 23% 0%, 34% 2%, 46% 0%, 57% 2%, 68% 0%, 79% 2%, 90% 0%, 100% 2%, 99% 14%, 100% 27%, 98% 41%, 100% 55%, 99% 69%, 100% 83%, 99% 97%, 92% 100%, 81% 98%, 69% 100%, 57% 98%, 45% 100%, 33% 98%, 21% 100%, 10% 98%, 0% 100%, 1% 86%, 0% 72%, 2% 58%, 0% 44%, 1% 30%, 0% 16%);
+  border-radius: 3px;
+  margin: 22px 10px;
   font-family: Georgia, "Times New Roman", serif;
 }
 .cl-paper.long .cl-code { font-size: 1.25rem; min-width: 24px; }
 .cl-paper.long .cl-box { width: 26px; height: 30px; font-size: 1.15rem; }
 .cl-paper.long .cl-punct { height: 30px; line-height: 30px; font-size: 1.15rem; }
 .cl-paper.long .cl-words { row-gap: 10px; }
+/* A rolled scroll: wooden rods along the top and bottom of the paper. */
+.cl-paper::before, .cl-paper::after {
+  content: ""; position: absolute; left: -12px; right: -12px; height: 18px; border-radius: 9px;
+  background: linear-gradient(#e2bd84, #a8773a 55%, #7d5626);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+.cl-paper::before { top: -16px; }
+.cl-paper::after { bottom: -16px; }
+.cl-express { margin: 4px 0 10px; display: grid; gap: 6px; }
+.cl-express-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.cl-express-input { flex: 1 1 260px; min-width: 0; font: inherit; font-size: 1.05rem; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text); text-transform: uppercase; }
 .cl-paper-title { margin: 0 0 10px; font-style: italic; font-size: 1rem; color: #6b4a1e; }
 .cl-seal { position: absolute; right: 22px; top: 16px; width: 40px; height: 40px; border-radius: 50%; background: #a32d2d; color: #fcebeb; display: flex; align-items: center; justify-content: center; font-weight: 700; box-shadow: inset 0 0 0 4px #c24b4b, 0 1px 2px rgba(0,0,0,0.4); }
 .cl-words { display: flex; flex-wrap: wrap; align-items: flex-end; row-gap: 14px; padding-right: 36px; }

@@ -6,7 +6,7 @@
 //               letter's symbol. Typing a letter fills every matching box.
 //   Medium    - short sentences. Caesar key is hidden, with one letter as a hint.
 //               Pigpen shows the grid key instead of the symbol list.
-//   Challenge - two-sentence messages, no hints. Caesar: crack the key with
+//   Challenge - two-sentence messages with a short clue, no hints. Caesar: crack the key with
 //               letter counts and short words. Also "Make a code" for a partner.
 (function () {
   var el = PuzzleLab.el;
@@ -40,16 +40,16 @@
       ["THE SECRET MEETING STARTS AT NOON", "When to meet"]
     ],
     challenge: [
-      "THE SUN IS HOT AND THE SEA IS BLUE. THE BIRDS SING IN THE TREES AND THE FISH SWIM IN THE WATER.",
-      "A SUBMARINE CAN DIVE DEEP UNDER THE SEA. IT FILLS ITS TANKS WITH WATER TO SINK AND PUSHES THE WATER OUT TO RISE.",
-      "THE TREASURE IS HIDDEN NEAR THE OLD TREE. WALK TEN STEPS EAST, THEN LOOK UNDER THE FLAT GREEN STONE.",
-      "ENERGY CANNOT BE MADE OR DESTROYED. IT ONLY CHANGES FROM ONE KIND TO ANOTHER, LIKE STORED ENERGY TO MOTION.",
-      "WHEN THE BELL RINGS, MEET ME BY THE FENCE. BRING THE SECRET MAP AND DO NOT TELL ANYONE WHERE WE ARE GOING.",
-      "THE MOON HAS NO LIGHT OF ITS OWN. WE SEE IT BECAUSE THE SUN SHINES ON IT AND THE LIGHT BOUNCES BACK TO EARTH.",
-      "HONEYBEES VISIT MANY FLOWERS EVERY DAY. THEY CARRY POLLEN FROM ONE FLOWER TO THE NEXT, AND THAT HELPS NEW SEEDS GROW.",
-      "THE FASTEST LAND ANIMAL IS THE CHEETAH. IT CAN RUN AS FAST AS A CAR ON THE HIGHWAY, BUT ONLY FOR A SHORT TIME.",
-      "EVERY SECRET AGENT NEEDS A CODE NAME. CHOOSE ONE THAT NOBODY WILL GUESS, AND KEEP IT HIDDEN IN A SAFE PLACE.",
-      "THE PROPELLER SPINS AND PUSHES WATER BACK. THE WATER PUSHES THE SUBMARINE FORWARD, AND THE SUBMARINE MOVES AHEAD."
+      ["THE SUN IS HOT AND THE SEA IS BLUE. THE BIRDS SING IN THE TREES AND THE FISH SWIM IN THE WATER.", "A summer day outside"],
+      ["A SUBMARINE CAN DIVE DEEP UNDER THE SEA. IT FILLS ITS TANKS WITH WATER TO SINK AND PUSHES THE WATER OUT TO RISE.", "How something goes down and up underwater"],
+      ["THE TREASURE IS HIDDEN NEAR THE OLD TREE. WALK TEN STEPS EAST, THEN LOOK UNDER THE FLAT GREEN STONE.", "Directions to something hidden"],
+      ["ENERGY CANNOT BE MADE OR DESTROYED. IT ONLY CHANGES FROM ONE KIND TO ANOTHER, LIKE STORED ENERGY TO MOTION.", "A rule about energy"],
+      ["WHEN THE BELL RINGS, MEET ME BY THE FENCE. BRING THE SECRET MAP AND DO NOT TELL ANYONE WHERE WE ARE GOING.", "A secret plan for after class"],
+      ["THE MOON HAS NO LIGHT OF ITS OWN. WE SEE IT BECAUSE THE SUN SHINES ON IT AND THE LIGHT BOUNCES BACK TO EARTH.", "Why something in the night sky glows"],
+      ["HONEYBEES VISIT MANY FLOWERS EVERY DAY. THEY CARRY POLLEN FROM ONE FLOWER TO THE NEXT, AND THAT HELPS NEW SEEDS GROW.", "A small insect's big job"],
+      ["THE FASTEST LAND ANIMAL IS THE CHEETAH. IT CAN RUN AS FAST AS A CAR ON THE HIGHWAY, BUT ONLY FOR A SHORT TIME.", "A record-setting animal"],
+      ["EVERY SECRET AGENT NEEDS A CODE NAME. CHOOSE ONE THAT NOBODY WILL GUESS, AND KEEP IT HIDDEN IN A SAFE PLACE.", "Advice for spies"],
+      ["THE PROPELLER SPINS AND PUSHES WATER BACK. THE WATER PUSHES THE SUBMARINE FORWARD, AND THE SUBMARINE MOVES AHEAD.", "What makes a sub move forward"]
     ]
   };
 
@@ -155,8 +155,13 @@
       newMessage();
     } });
     var buttons = el("div", { class: "button-row cl-buttons" }, [checkBtn, hintBtn, showBtn, newBtn]);
+    // Express answer: a student who has guessed the message can type it all at once.
+    var expressInput = el("input", { type: "text", class: "cl-express-input", autocomplete: "off", spellcheck: "false", placeholder: "Type the whole message here", "aria-label": "Type the whole message" });
+    var expressBtn = el("button", { type: "button", class: "btn", text: "Check my answer", onclick: expressCheck });
+    expressInput.addEventListener("keydown", function (e) { if (e.key === "Enter") expressCheck(); });
+    var express = el("div", { class: "cl-express" }, [el("label", { class: "label", text: "Know the whole message? Type your answer here:" }), el("div", { class: "cl-express-row" }, [expressInput, expressBtn])]);
     var crackPanel = el("div", { class: "cl-crack", hidden: true });
-    var layout = el("div", { class: "cl-layout" }, [keyPanel, el("div", { class: "cl-main" }, [side, paper, buttons, message, crackPanel])]);
+    var layout = el("div", { class: "cl-layout" }, [keyPanel, el("div", { class: "cl-main" }, [side, paper, express, buttons, message, crackPanel])]);
     root.appendChild(layout);
 
     // ---------- Code key panel ----------
@@ -448,6 +453,7 @@
       drawSide();
       drawCrack();
       checkBtn.hidden = false; hintBtn.hidden = level === "challenge"; showBtn.hidden = false; newBtn.textContent = "New message";
+      express.hidden = false; expressInput.value = "";
       labelHint(); labelCheck();
     }
 
@@ -488,7 +494,7 @@
         if (wi < coded.split(" ").length - 1) lines.appendChild(el("div", { class: "cl-space", "aria-hidden": "true" }));
       });
       paper.appendChild(lines);
-      if (msg.clue && level !== "challenge") paper.appendChild(el("p", { class: "cl-clue", text: "Clue: " + msg.clue }));
+      if (msg.clue) paper.appendChild(el("p", { class: "cl-clue", text: "Clue: " + msg.clue }));
     }
 
     function highlight(c) { boxes.forEach(function (b) { b.cell.classList.toggle("same", b.code === c); }); }
@@ -627,7 +633,7 @@
       if (crackByKey || (!empty && !wrong.length)) {
         solved = true;
         fillAnswer(true);
-        checkBtn.hidden = true; hintBtn.hidden = true; showBtn.hidden = true;
+        checkBtn.hidden = true; hintBtn.hidden = true; showBtn.hidden = true; express.hidden = true;
         if (tooManyChecks) {
           setMessage("You finished the message! You used more than " + plural(checkLimit(), "check") + ", so this one doesn't count toward stars. Try a new message: use the letter counts to need fewer checks.", "");
           levels.mastery.result(false);
@@ -640,7 +646,7 @@
         }
         setMessage(crackByKey && (empty || wrong.length) ? "You cracked it! The key is " + key + ". Here is the message." : "You cracked the code!" + (code === "caesar" ? " The key was " + key + "." : ""), "good");
         levels.mastery.result(true);
-        checkBtn.hidden = true; hintBtn.hidden = true; showBtn.hidden = true;
+        checkBtn.hidden = true; hintBtn.hidden = true; showBtn.hidden = true; express.hidden = true;
         return;
       }
       if (level !== "challenge") wrong.forEach(function (b) { b.cell.classList.add("wrong"); });
@@ -676,6 +682,27 @@
       var left = hintLimit() - hintsUsed;
       hintBtn.textContent = left > 0 ? "Hint (" + left + " left)" : "Hint (won't count)";
     }
+    // Express answer: compare letters only (spaces, punctuation and capitals don't matter).
+    // Right: fill the paper and check it like a finished message. Wrong: say how many words are right.
+    // On Challenge each try uses a check, the same as the Check button.
+    function expressCheck() {
+      if (solved || mode !== "crack" || !boxes) return;
+      var guess = expressInput.value.toUpperCase();
+      if (!guess.replace(/[^A-Z]/g, "")) { setMessage("Type the whole message in the box first.", "bad"); expressInput.focus(); return; }
+      if (guess.replace(/[^A-Z]/g, "") === boxes.map(function (b) { return b.plain; }).join("")) {
+        boxes.forEach(function (b) { b.input.value = b.plain; b.cell.classList.remove("wrong"); });
+        check();
+        return;
+      }
+      attempted = true;
+      if (level === "challenge") { checksUsed++; labelCheck(); }
+      var words = function (t) { return t.split(/\s+/).map(function (w) { return w.replace(/[^A-Z]/g, ""); }).filter(Boolean); };
+      var real = words(msg.text.toUpperCase()), mine = words(guess);
+      var right = real.filter(function (w, i) { return mine[i] === w; }).length;
+      setMessage("Not quite: " + right + " of " + real.length + " words are right and in the right place. Keep going!" +
+        (level === "challenge" && checksUsed === checkLimit() ? " That was your last check that counts. You can keep going, but this message won't earn a star." : ""), "bad");
+    }
+
     // Challenge: as many checks as the most common letter in the message appears (3 E's = 3 checks).
     function checkLimit() {
       var count = {}, most = 0;
@@ -696,7 +723,7 @@
       if (code === "caesar") setWheelKey(key, false);
       setMessage("Here is the answer" + (code === "caesar" ? ". The key was " + key : "") + ". Try another one!", "");
       if (attempted) levels.mastery.result(false);
-      checkBtn.hidden = true; hintBtn.hidden = true; showBtn.hidden = true;
+      checkBtn.hidden = true; hintBtn.hidden = true; showBtn.hidden = true; express.hidden = true;
     }
 
     // ---------- Challenge: make a code for a partner ----------
@@ -722,7 +749,7 @@
       drawMakeOutput();
       side.innerHTML = "";
       side.appendChild(el("p", { class: "cl-tip", text: code === "caesar" ? "Pick any key from 1 to 25 in the middle of the wheel." : CODES[code].tip }));
-      checkBtn.hidden = true; hintBtn.hidden = true; showBtn.hidden = true;
+      checkBtn.hidden = true; hintBtn.hidden = true; showBtn.hidden = true; express.hidden = true;
       newBtn.textContent = "Print it";
     }
 
