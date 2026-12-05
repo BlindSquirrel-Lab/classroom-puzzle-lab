@@ -158,7 +158,8 @@
     root.appendChild(layout);
 
     // ---------- Code key panel ----------
-    var wheelSvg, keyInput, keyLabel, stripBox, viewBtn, outerLetters = [], drawnKey = 0, anim = 0;
+    var wheelSvg, keyInput, keyLabel, stripBox, viewBtn, outerLetters = [], innerLetters = [], pickWedge = null, pickedSpot = -1, drawnKey = 0, anim = 0;
+    var activeBox = null;   // the answer box the student clicked last
 
     function drawKeyPanel() {
       keyPanel.innerHTML = "";
@@ -222,10 +223,15 @@
       add("circle", { cx: 150, cy: 150, r: 108, class: "cl-ring-inner" });
       add("circle", { cx: 150, cy: 150, r: 70, class: "cl-ring-center" });
       add("path", { d: "M138 2 L162 2 L158 78 L142 78 Z", class: "cl-window" }); // highlight at the top: real A and its code letter
+      pickWedge = add("path", { d: "M138 2 L162 2 L158 78 L142 78 Z", class: "cl-pick-wedge", visibility: "hidden" }); // the pair a student clicked
+      innerLetters = [];
       for (var i = 0; i < 26; i++) {
         var a = (i * 360 / 26 - 90) * Math.PI / 180;
-        add("text", { x: 150 + 89 * Math.cos(a), y: 150 + 89 * Math.sin(a) + 6, "text-anchor": "middle", class: "cl-inner-letter" }).textContent = ABC[i];
+        var it = add("text", { x: 150 + 89 * Math.cos(a), y: 150 + 89 * Math.sin(a) + 6, "text-anchor": "middle", class: "cl-inner-letter" });
+        it.textContent = ABC[i];
+        innerLetters.push(it);
       }
+      pickedSpot = -1;
       outerLetters = [];
       for (var j = 0; j < 26; j++) {
         var t = add("text", { "text-anchor": "middle", class: "cl-outer-letter" });
@@ -252,6 +258,7 @@
     }
 
     function setWheelKey(n, fromStudent) {
+      if (n !== wheelKey) clearPick();
       wheelKey = n;
       if (keyInput && document.activeElement !== keyInput) keyInput.value = String(n);
       if (fromStudent) touched = true;
@@ -270,12 +277,13 @@
 
     // Drag the outer ring around to turn it.
     function enableDrag(svg) {
-      var dragging = false, startAngle = 0, startKey = 0;
+      var dragging = false, startAngle = 0, startKey = 0, moved = false, downAt = null;
       function angleOf(e) {
         var r = svg.getBoundingClientRect();
         return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI;
       }
       svg.addEventListener("pointerdown", function (e) {
+        downAt = { x: e.clientX, y: e.clientY }; moved = false;
         if (keyInput.readOnly) return;
         var r = svg.getBoundingClientRect();
         var dist = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)) / (r.width / 300);
@@ -285,7 +293,8 @@
         svg.setPointerCapture(e.pointerId);
       });
       svg.addEventListener("pointermove", function (e) {
-        if (!dragging) return;
+        if (downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 6) moved = true;
+        if (!dragging || !moved) return;
         var delta = angleOf(e) - startAngle;
         drawnKey = startKey - delta * 26 / 360;
         paintKey(drawnKey);
@@ -300,6 +309,45 @@
       }
       svg.addEventListener("pointerup", end);
       svg.addEventListener("pointercancel", end);
+      // A tap (not a drag) on a letter picks that pair: code letter outside, real letter inside.
+      svg.addEventListener("click", function (e) {
+        if (moved) { moved = false; return; }
+        var r = svg.getBoundingClientRect(), scale = r.width / 300;
+        var dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+        var dist = Math.hypot(dx, dy) / scale;
+        if (dist < 70 || dist > 148) return; // the middle (key box) and outside the wheel don't pick
+        var deg = Math.atan2(dy, dx) * 180 / Math.PI + 90;
+        var spot = ((Math.round(deg * 26 / 360) % 26) + 26) % 26;
+        pickSpot(spot);
+      });
+    }
+
+    // Light up one pair on the wheel and put its real letter in the answer.
+    function pickSpot(spot) {
+      clearPick();
+      pickedSpot = spot;
+      var codeLetter = ABC[(spot + wheelKey) % 26];
+      if (pickWedge) { pickWedge.setAttribute("transform", "rotate(" + (spot * 360 / 26) + " 150 150)"); pickWedge.setAttribute("visibility", "visible"); }
+      if (innerLetters[spot]) innerLetters[spot].classList.add("picked");
+      if (outerLetters[(spot + wheelKey) % 26]) outerLetters[(spot + wheelKey) % 26].classList.add("picked");
+      enterLetter(ABC[spot], codeLetter);
+    }
+    function clearPick() {
+      pickedSpot = -1;
+      if (pickWedge) pickWedge.setAttribute("visibility", "hidden");
+      innerLetters.concat(outerLetters).forEach(function (t) { t.classList.remove("picked"); });
+      keyPanel.querySelectorAll(".picked").forEach(function (n) { n.classList.remove("picked"); });
+    }
+
+    // Put a real letter into the box the student chose (or the next empty box), like typing it.
+    function enterLetter(real, codeLetter) {
+      if (mode !== "crack" || solved || !boxes || !boxes.length) return;
+      var b = activeBox && boxes.indexOf(activeBox) !== -1 && !activeBox.input.readOnly ? activeBox : null;
+      if (!b) b = boxes.filter(function (x) { return !x.input.value; })[0] || boxes[0];
+      if (b.input.readOnly) return;
+      b.input.value = real;
+      typed(b);
+      setMessage((codeLetter === "symbol" ? "That symbol" : "Code " + codeLetter) + " = real " + real + ".", "");
     }
 
     // Two blocks (A to M, then N to Z), each a real row with its code row right under it.
@@ -307,7 +355,14 @@
       box.innerHTML = "";
       [0, 13].forEach(function (startAt) {
         var top = el("div", { class: "cl-strip-row real" }), bottom = el("div", { class: "cl-strip-row code" });
-        for (var i = startAt; i < startAt + 13; i++) { top.appendChild(el("span", { text: ABC[i] })); bottom.appendChild(el("span", { text: codeFor(i) })); }
+        for (var i = startAt; i < startAt + 13; i++) {
+          (function (i) {
+            var realEl = el("span", { text: ABC[i] }), codeEl = el("span", { text: codeFor(i) });
+            var pick = function () { clearPick(); realEl.classList.add("picked"); codeEl.classList.add("picked"); enterLetter(ABC[i], codeFor(i)); };
+            realEl.addEventListener("click", pick); codeEl.addEventListener("click", pick);
+            top.appendChild(realEl); bottom.appendChild(codeEl);
+          })(i);
+        }
         box.appendChild(el("span", { class: "cl-strip-label", text: "Real" })); box.appendChild(top);
         box.appendChild(el("span", { class: "cl-strip-label", text: "Code" })); box.appendChild(bottom);
       });
@@ -325,7 +380,11 @@
       if (level === "easy" || mode === "make") {
         keyPanel.appendChild(el("p", { class: "cl-keytitle", text: "Code key: each letter and its symbol" }));
         var grid = el("div", { class: "cl-pig-table" });
-        for (var i = 0; i < 26; i++) grid.appendChild(el("div", { class: "cl-pig-cell" }, [el("span", { text: ABC[i] }), pigpenSvg(ABC[i], 26)]));
+        for (var i = 0; i < 26; i++) (function (i) {
+          var cell = el("div", { class: "cl-pig-cell" }, [el("span", { text: ABC[i] }), pigpenSvg(ABC[i], 26)]);
+          cell.addEventListener("click", function () { clearPick(); cell.classList.add("picked"); enterLetter(ABC[i], "symbol"); });
+          grid.appendChild(cell);
+        })(i);
         keyPanel.appendChild(grid);
       } else {
         keyPanel.appendChild(el("p", { class: "cl-keytitle", text: "Code key: the pigpen grids" }));
@@ -419,7 +478,7 @@
           boxes.push(b);
           input.addEventListener("input", function () { typed(b); });
           input.addEventListener("keydown", function (e) { keyed(b, e); });
-          input.addEventListener("focus", function () { highlight(b.code); input.select(); });
+          input.addEventListener("focus", function () { activeBox = b; highlight(b.code); input.select(); });
           w.appendChild(cell);
         });
         lines.appendChild(w);
