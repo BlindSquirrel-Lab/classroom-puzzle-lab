@@ -837,3 +837,13 @@ html[data-present="on"] #present-toggle { background: var(--primary); color: var
 .em-log { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; font-size: 0.9rem; }
 .em-log-item { border: 1px solid var(--border); border-radius: 6px; padding: 2px 8px; background: var(--surface-2); }
 .em-sound-row { display: flex; justify-content: flex-end; margin-top: 8px; }
+/* Cipher Lab: a letter pair the student clicked */
+.cl-wheel-svg text { cursor: pointer; }
+.cl-pick-wedge { fill: rgba(47, 158, 91, 0.28); stroke: #1b7a3a; stroke-width: 2; pointer-events: none; }
+.cl-outer-letter.picked, .cl-inner-letter.picked { fill: #1b7a3a; font-size: 22px; }
+.cl-strip-row span { cursor: pointer; }
+.cl-strip-row span.picked { background: #2f9e5b; color: #fff; box-shadow: 0 0 0 2px #1b7a3a; }
+.cl-pig-cell { cursor: pointer; }
+.cl-pig-cell.picked { background: #2f9e5b; color: #fff; box-shadow: 0 0 0 2px #1b7a3a; }
+.cl-pig-cell.picked svg { stroke: #fff; }
+.cl-cell.dup .cl-box { color: #b45309; border-bottom-color: #d97706; background: rgba(245, 158, 11, 0.22); }

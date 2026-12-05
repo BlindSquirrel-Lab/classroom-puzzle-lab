@@ -117,6 +117,8 @@
     var mode = "crack";            // Challenge only: "crack" or "make"
     var view = PackLoader.safeGet(VIEW_KEY) === "strip" ? "strip" : "wheel";
     var msg, key, wheelKey, boxes, solved, attempted, hintCard, touched = false;
+    var hintsUsed = 0;   // hints past hintLimit() still work, but the round no longer counts as a win
+    var checksUsed = 0;  // Challenge: checks past checkLimit() still work, but the round no longer counts as a win
     var used = {};
 
     root.appendChild(el("p", { class: "how-to", text: "Crack the secret message! Use the code key to turn each code letter back into a real letter." }));
@@ -158,7 +160,7 @@
     root.appendChild(layout);
 
     // ---------- Code key panel ----------
-    var wheelSvg, keyInput, keyLabel, stripBox, viewBtn, outerLetters = [], drawnKey = 0, anim = 0;
+    var wheelSvg, keyInput, keyLabel, stripBox, viewBtn, outerLetters = [], innerLetters = [], pickWedge = null, pickedSpot = -1, drawnKey = 0, anim = 0;
 
     function drawKeyPanel() {
       keyPanel.innerHTML = "";
@@ -222,10 +224,15 @@
       add("circle", { cx: 150, cy: 150, r: 108, class: "cl-ring-inner" });
       add("circle", { cx: 150, cy: 150, r: 70, class: "cl-ring-center" });
       add("path", { d: "M138 2 L162 2 L158 78 L142 78 Z", class: "cl-window" }); // highlight at the top: real A and its code letter
+      pickWedge = add("path", { d: "M138 2 L162 2 L158 78 L142 78 Z", class: "cl-pick-wedge", visibility: "hidden" }); // the pair a student clicked
+      innerLetters = [];
       for (var i = 0; i < 26; i++) {
         var a = (i * 360 / 26 - 90) * Math.PI / 180;
-        add("text", { x: 150 + 89 * Math.cos(a), y: 150 + 89 * Math.sin(a) + 6, "text-anchor": "middle", class: "cl-inner-letter" }).textContent = ABC[i];
+        var it = add("text", { x: 150 + 89 * Math.cos(a), y: 150 + 89 * Math.sin(a) + 6, "text-anchor": "middle", class: "cl-inner-letter" });
+        it.textContent = ABC[i];
+        innerLetters.push(it);
       }
+      pickedSpot = -1;
       outerLetters = [];
       for (var j = 0; j < 26; j++) {
         var t = add("text", { "text-anchor": "middle", class: "cl-outer-letter" });
@@ -252,6 +259,7 @@
     }
 
     function setWheelKey(n, fromStudent) {
+      if (n !== wheelKey) clearPick();
       wheelKey = n;
       if (keyInput && document.activeElement !== keyInput) keyInput.value = String(n);
       if (fromStudent) touched = true;
@@ -270,12 +278,13 @@
 
     // Drag the outer ring around to turn it.
     function enableDrag(svg) {
-      var dragging = false, startAngle = 0, startKey = 0;
+      var dragging = false, startAngle = 0, startKey = 0, moved = false, downAt = null;
       function angleOf(e) {
         var r = svg.getBoundingClientRect();
         return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI;
       }
       svg.addEventListener("pointerdown", function (e) {
+        downAt = { x: e.clientX, y: e.clientY }; moved = false;
         if (keyInput.readOnly) return;
         var r = svg.getBoundingClientRect();
         var dist = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)) / (r.width / 300);
@@ -285,7 +294,8 @@
         svg.setPointerCapture(e.pointerId);
       });
       svg.addEventListener("pointermove", function (e) {
-        if (!dragging) return;
+        if (downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 6) moved = true;
+        if (!dragging || !moved) return;
         var delta = angleOf(e) - startAngle;
         drawnKey = startKey - delta * 26 / 360;
         paintKey(drawnKey);
@@ -300,6 +310,46 @@
       }
       svg.addEventListener("pointerup", end);
       svg.addEventListener("pointercancel", end);
+      // A tap (not a drag) on a letter picks that pair: code letter outside, real letter inside.
+      svg.addEventListener("click", function (e) {
+        if (moved) { moved = false; return; }
+        var r = svg.getBoundingClientRect(), scale = r.width / 300;
+        var dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+        var dist = Math.hypot(dx, dy) / scale;
+        if (dist < 70 || dist > 148) return; // the middle (key box) and outside the wheel don't pick
+        var deg = Math.atan2(dy, dx) * 180 / Math.PI + 90;
+        var spot = ((Math.round(deg * 26 / 360) % 26) + 26) % 26;
+        pickSpot(spot);
+      });
+    }
+
+    // Light up one pair on the wheel and put its real letter in the answer.
+    function pickSpot(spot) {
+      clearPick();
+      pickedSpot = spot;
+      var codeLetter = ABC[(spot + wheelKey) % 26];
+      if (pickWedge) { pickWedge.setAttribute("transform", "rotate(" + (spot * 360 / 26) + " 150 150)"); pickWedge.setAttribute("visibility", "visible"); }
+      if (innerLetters[spot]) innerLetters[spot].classList.add("picked");
+      if (outerLetters[(spot + wheelKey) % 26]) outerLetters[(spot + wheelKey) % 26].classList.add("picked");
+      enterLetter(ABC[spot], codeLetter);
+    }
+    function clearPick() {
+      pickedSpot = -1;
+      if (pickWedge) pickWedge.setAttribute("visibility", "hidden");
+      innerLetters.concat(outerLetters).forEach(function (t) { t.classList.remove("picked"); });
+      keyPanel.querySelectorAll(".picked").forEach(function (n) { n.classList.remove("picked"); });
+    }
+
+    // Clicking a pair fills every box under that code letter with its real letter, like typing it there.
+    function enterLetter(real, codeLetter) {
+      if (mode !== "crack" || solved || !boxes || !boxes.length) return;
+      var what = code === "pigpen" ? "That symbol" : "Code " + codeLetter;
+      var b = boxes.filter(function (x) { return x.code === codeLetter; })[0];
+      if (!b) { setMessage(code === "pigpen" ? "That symbol isn't in this message." : "There's no code " + codeLetter + " in this message.", "bad"); return; }
+      if (b.input.readOnly) return;
+      b.input.value = real;
+      var dup = typed(b);
+      if (!dup) setMessage(what + " = real " + real + ".", "");
     }
 
     // Two blocks (A to M, then N to Z), each a real row with its code row right under it.
@@ -307,7 +357,14 @@
       box.innerHTML = "";
       [0, 13].forEach(function (startAt) {
         var top = el("div", { class: "cl-strip-row real" }), bottom = el("div", { class: "cl-strip-row code" });
-        for (var i = startAt; i < startAt + 13; i++) { top.appendChild(el("span", { text: ABC[i] })); bottom.appendChild(el("span", { text: codeFor(i) })); }
+        for (var i = startAt; i < startAt + 13; i++) {
+          (function (i) {
+            var realEl = el("span", { text: ABC[i] }), codeEl = el("span", { text: codeFor(i) });
+            var pick = function () { clearPick(); realEl.classList.add("picked"); codeEl.classList.add("picked"); enterLetter(ABC[i], codeFor(i)); };
+            realEl.addEventListener("click", pick); codeEl.addEventListener("click", pick);
+            top.appendChild(realEl); bottom.appendChild(codeEl);
+          })(i);
+        }
         box.appendChild(el("span", { class: "cl-strip-label", text: "Real" })); box.appendChild(top);
         box.appendChild(el("span", { class: "cl-strip-label", text: "Code" })); box.appendChild(bottom);
       });
@@ -325,7 +382,11 @@
       if (level === "easy" || mode === "make") {
         keyPanel.appendChild(el("p", { class: "cl-keytitle", text: "Code key: each letter and its symbol" }));
         var grid = el("div", { class: "cl-pig-table" });
-        for (var i = 0; i < 26; i++) grid.appendChild(el("div", { class: "cl-pig-cell" }, [el("span", { text: ABC[i] }), pigpenSvg(ABC[i], 26)]));
+        for (var i = 0; i < 26; i++) (function (i) {
+          var cell = el("div", { class: "cl-pig-cell" }, [el("span", { text: ABC[i] }), pigpenSvg(ABC[i], 26)]);
+          cell.addEventListener("click", function () { clearPick(); cell.classList.add("picked"); enterLetter(ABC[i], ABC[i]); });
+          grid.appendChild(cell);
+        })(i);
         keyPanel.appendChild(grid);
       } else {
         keyPanel.appendChild(el("p", { class: "cl-keytitle", text: "Code key: the pigpen grids" }));
@@ -380,13 +441,14 @@
       msg = pickMessage();
       key = code !== "caesar" ? 0 : level === "easy" ? 1 + Math.floor(Math.random() * 6) : 1 + Math.floor(Math.random() * 25);
       wheelKey = level === "easy" ? key : 0;
-      solved = false; attempted = false; touched = false;
+      solved = false; attempted = false; touched = false; hintsUsed = 0; checksUsed = 0;
       setMessage("", "");
       drawKeyPanel();
       drawPaper();
       drawSide();
       drawCrack();
       checkBtn.hidden = false; hintBtn.hidden = level === "challenge"; showBtn.hidden = false; newBtn.textContent = "New message";
+      labelHint(); labelCheck();
     }
 
     function drawModeRow() {
@@ -438,13 +500,30 @@
       attempted = true;
       boxes.forEach(function (o) { if (o.code === b.code) { o.input.value = v; o.cell.classList.remove("wrong"); } });
       setMessage("", "");
+      var dup = markDuplicates(b, v);
+      if (dup) setMessage(v + " is already used for " + (code === "pigpen" ? "a different symbol" : "code " + dup) + ". Each real letter goes with only one code letter.", "bad");
       if (v) {
         var i = boxes.indexOf(b);
         for (var k = 1; k <= boxes.length; k++) {
           var n = boxes[(i + k) % boxes.length];
-          if (!n.input.value) { n.input.focus(); return; }
+          if (!n.input.value) { n.input.focus(); return dup; }
         }
       }
+      return dup;
+    }
+
+    // Easy only: mark (in orange) any real letter used for two different code letters.
+    // Medium and Challenge expect students to remember the rule themselves.
+    // Returns another code letter that already uses v, if any.
+    function markDuplicates(b, v) {
+      boxes.forEach(function (o) { o.cell.classList.remove("dup"); });
+      if (level !== "easy") return null;
+      var byReal = {};
+      boxes.forEach(function (o) { if (o.input.value) { byReal[o.input.value] = byReal[o.input.value] || {}; byReal[o.input.value][o.code] = true; } });
+      boxes.forEach(function (o) { if (o.input.value && Object.keys(byReal[o.input.value]).length > 1) o.cell.classList.add("dup"); });
+      if (!b || !v) return null;
+      var others = Object.keys(byReal[v] || {}).filter(function (c) { return c !== b.code; });
+      return others.length ? others[0] : null;
     }
 
     function keyed(b, e) {
@@ -456,7 +535,7 @@
     }
 
     function fillAnswer(mark) {
-      boxes.forEach(function (b) { b.input.value = b.plain; b.input.readOnly = true; b.cell.classList.remove("wrong"); if (mark) b.cell.classList.add("right"); });
+      boxes.forEach(function (b) { b.input.value = b.plain; b.input.readOnly = true; b.cell.classList.remove("wrong"); b.cell.classList.remove("dup"); if (mark) b.cell.classList.add("right"); });
     }
 
     // ---------- Side notes: hint card and tips ----------
@@ -540,12 +619,25 @@
     function check() {
       if (solved || mode !== "crack") return;
       attempted = true;
+      if (level === "challenge") { checksUsed++; labelCheck(); }
+      var tooManyChecks = level === "challenge" && checksUsed > checkLimit();
       var crackByKey = code === "caesar" && level === "challenge" && touched && wheelKey === key;
       var empty = boxes.filter(function (b) { return !b.input.value; }).length;
       var wrong = boxes.filter(function (b) { return b.input.value && b.input.value !== b.plain; });
       if (crackByKey || (!empty && !wrong.length)) {
         solved = true;
         fillAnswer(true);
+        checkBtn.hidden = true; hintBtn.hidden = true; showBtn.hidden = true;
+        if (tooManyChecks) {
+          setMessage("You finished the message! You used more than " + plural(checkLimit(), "check") + ", so this one doesn't count toward stars. Try a new message: use the letter counts to need fewer checks.", "");
+          levels.mastery.result(false);
+          return;
+        }
+        if (hintsUsed > hintLimit()) {
+          setMessage("You finished the message, but with more than " + plural(hintLimit(), "hint") + ", so it doesn't count as a win. Try a new message and use fewer hints!", "");
+          levels.mastery.result(false);
+          return;
+        }
         setMessage(crackByKey && (empty || wrong.length) ? "You cracked it! The key is " + key + ". Here is the message." : "You cracked the code!" + (code === "caesar" ? " The key was " + key + "." : ""), "good");
         levels.mastery.result(true);
         checkBtn.hidden = true; hintBtn.hidden = true; showBtn.hidden = true;
@@ -555,7 +647,8 @@
       var parts = [];
       if (wrong.length) parts.push(wrong.length + (wrong.length === 1 ? " letter is" : " letters are") + " not right yet" + (level !== "challenge" ? " (marked in red)" : ""));
       if (empty) parts.push(empty + (empty === 1 ? " box is" : " boxes are") + " still empty");
-      setMessage("Not yet: " + parts.join(", and ") + ".", "bad");
+      setMessage("Not yet: " + parts.join(", and ") + "." +
+        (level === "challenge" && checksUsed === checkLimit() ? " That was your last check that counts. You can keep going, but this message won't earn a star." : ""), "bad");
     }
 
     function hint() {
@@ -565,8 +658,36 @@
       var b = PuzzleLab.pick(open);
       attempted = true;
       boxes.forEach(function (o) { if (o.code === b.code) { o.input.value = o.plain; o.cell.classList.remove("wrong"); o.cell.classList.add("hinted"); } });
-      setMessage("Hint: every " + (code === "pigpen" ? "symbol like that" : "code " + b.code) + " is a real " + b.plain + ".", "");
+      markDuplicates(null, "");
+      hintsUsed++;
+      var over = hintsUsed > hintLimit();
+      setMessage("Hint: every " + (code === "pigpen" ? "symbol like that" : "code " + b.code) + " is a real " + b.plain + "." +
+        (over ? " That's more than " + plural(hintLimit(), "hint") + ", so this message won't count as a win." : ""), over ? "bad" : "");
+      labelHint();
     }
+
+    // Up to a third of the different code letters can be hinted (at least 1) and the round still counts.
+    function hintLimit() {
+      var seen = {};
+      (boxes || []).forEach(function (b) { seen[b.code] = true; });
+      return Math.max(1, Math.floor(Object.keys(seen).length / 3));
+    }
+    function labelHint() {
+      var left = hintLimit() - hintsUsed;
+      hintBtn.textContent = left > 0 ? "Hint (" + left + " left)" : "Hint (won't count)";
+    }
+    // Challenge: as many checks as the most common letter in the message appears (3 E's = 3 checks).
+    function checkLimit() {
+      var count = {}, most = 0;
+      (boxes || []).forEach(function (b) { count[b.code] = (count[b.code] || 0) + 1; most = Math.max(most, count[b.code]); });
+      return Math.max(1, most);
+    }
+    function labelCheck() {
+      if (level !== "challenge") { checkBtn.textContent = "Check"; return; }
+      var left = checkLimit() - checksUsed;
+      checkBtn.textContent = left > 0 ? "Check (" + left + " left)" : "Check (won't count)";
+    }
+    function plural(n, word) { return n + " " + word + (n === 1 ? "" : "s"); }
 
     function showAnswer() {
       if (solved || mode !== "crack") return;
