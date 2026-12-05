@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Classroom Puzzle Lab</title>
+  <meta name="description" content="Free word, logic, and math puzzles for students and teachers. No sign-up, no ads, no tracking.">
+  <style>
+    :root {
+      --bg: #ffffff; --surface: #f2f4f7; --surface-2: #e3e7ee;
+      --text: #111418; --text-soft: #3d4450; --primary: #1d4ed8; --primary-text: #ffffff;
+      --a1: #1b7a3a; --a2: #7a3fc4; --a3: #c2410c; --a4: #0e7490;
+      color-scheme: light;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1115; --surface: #1b1f27; --surface-2: #2a303b;
+        --text: #f4f6f9; --text-soft: #c4cad4; --primary: #8ab4ff; --primary-text: #0f1115;
+        --a1: #6fd38a; --a2: #c3a0f5; --a3: #ffa36b; --a4: #5fd0e6;
+        color-scheme: dark;
+      }
+    }
+    * { box-sizing: border-box; }
+    html { font-size: 20px; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      line-height: 1.5; min-height: 100vh; display: flex; flex-direction: column;
+    }
+    main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 48px 16px 24px; text-align: center; }
+    h1 { font-size: 2.4rem; line-height: 1.15; margin: 0 0 14px; letter-spacing: -0.01em; }
+    .lead { font-size: 1.15rem; color: var(--text-soft); margin: 0 auto 28px; max-width: 620px; }
+    .play {
+      display: inline-block; background: var(--primary); color: var(--primary-text);
+      font-size: 1.25rem; font-weight: 800; text-decoration: none;
+      padding: 16px 40px; border-radius: 14px; min-height: 56px;
+    }
+    .play:hover { filter: brightness(1.1); }
+    .play:focus-visible, a:focus-visible { outline: 3px solid var(--primary); outline-offset: 4px; }
+    .games { list-style: none; padding: 0; margin: 40px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; text-align: left; }
+    .games a {
+      display: block; height: 100%; padding: 14px 16px; border-radius: 12px; text-decoration: none; color: var(--text);
+      background: var(--surface); border: 2px solid var(--surface-2); border-top: 8px solid var(--a1);
+    }
+    .games li:nth-child(4n+2) a { border-top-color: var(--a2); }
+    .games li:nth-child(4n+3) a { border-top-color: var(--a3); }
+    .games li:nth-child(4n+4) a { border-top-color: var(--a4); }
+    .games a:hover { border-color: var(--text-soft); }
+    .games strong { display: block; font-size: 1.05rem; }
+    .games span { color: var(--text-soft); font-size: 0.85rem; }
+    .about { margin: 40px auto 0; max-width: 640px; background: var(--surface); border-radius: 14px; padding: 18px 20px; text-align: left; font-size: 0.95rem; }
+    .about h2 { font-size: 1.05rem; margin: 0 0 6px; }
+    .about p { margin: 0 0 8px; color: var(--text-soft); }
+    .about p:last-child { margin-bottom: 0; }
+    .about a { color: var(--primary); }
+    footer { text-align: center; color: var(--text-soft); font-size: 0.8rem; padding: 20px 16px; }
+    @media (max-width: 520px) {
+      html { font-size: 18px; }
+      main { padding-top: 32px; }
+      h1 { font-size: 1.9rem; }
+      .play { display: block; padding: 16px 20px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Classroom Puzzle Lab</h1>
+    <p class="lead">Free word, logic, and math puzzles for students and teachers. No sign-up, no ads, no tracking.</p>
+    <a class="play" href="puzzles/">Play the puzzles</a>
+
+    <!-- The game cards are filled in from the puzzle app itself (see the script
+         at the bottom), so a new game shows up here as soon as it is uploaded. -->
+    <ul class="games" id="games" aria-label="Games"></ul>
+
+    <section class="about">
+      <h2>For teachers</h2>
+      <p>Every game has Easy, Medium, and Challenge levels. Nothing a student does leaves their browser.</p>
+      <p>Want to try your own word lists? Open the <a href="puzzles/teacher.html">Teacher page</a>.</p>
+    </section>
+  </main>
+  <footer>Classroom Puzzle Lab</footer>
+  <script>
+    // Build the game cards from the puzzle app. Read puzzles/index.html, load the
+    // same game files it loads (the app is not started), then ask the app for its
+    // list of games. If anything fails, the page still has the Play button.
+    (function () {
+      var list = document.getElementById("games");
+      function load(src) {
+        return new Promise(function (ok, fail) {
+          var s = document.createElement("script");
+          s.src = src; s.onload = ok; s.onerror = fail;
+          document.body.appendChild(s);
+        });
+      }
+      function card(game) {
+        var li = document.createElement("li");
+        var a = document.createElement("a");
+        a.href = "puzzles/#" + game.id;
+        var t = document.createElement("strong"); t.textContent = game.title;
+        var d = document.createElement("span"); d.textContent = game.tagline || game.description || "";
+        a.appendChild(t); a.appendChild(d); li.appendChild(a);
+        return li;
+      }
+      fetch("puzzles/index.html", { cache: "no-cache" })
+        .then(function (r) { return r.text(); })
+        .then(function (html) {
+          var doc = new DOMParser().parseFromString(html, "text/html");
+          var srcs = Array.prototype.map.call(doc.querySelectorAll("script[src]"), function (s) { return s.getAttribute("src"); })
+            .filter(function (src) { return !/\/(theme|demo|demos)\.js/.test(src); });
+          return srcs.reduce(function (p, src) { return p.then(function () { return load("puzzles/" + src); }); }, Promise.resolve());
+        })
+        .then(function () {
+          window.PuzzleLab.listGames().forEach(function (g) { list.appendChild(card(g)); });
+        })
+        .catch(function () { list.hidden = true; });
+    })();
+  </script>
+</body>
+</html>

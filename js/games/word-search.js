@@ -289,6 +289,7 @@
 
   PuzzleLab.registerGame({
     id: "word-search",
+    tagline: "Find the hidden words",
     settingsKey: "wordSearch",
     defaultLevel: "easy",
     title: "Word Search",
