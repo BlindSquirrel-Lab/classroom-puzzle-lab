@@ -297,7 +297,9 @@
       if (raw.settings && typeof raw.settings === "object") GAME_KEYS.forEach(function (key) {
         var s = raw.settings[key];
         if (!s) return;
-        pack.settings[key].level = readLevel(s.level, "Settings for " + key, warnings);
+        // Energy into Motion also has Intermediate (sub race only).
+        if (key === "energyMotion" && String(s.level || "").trim().toLowerCase() === "intermediate") pack.settings[key].level = "intermediate";
+        else pack.settings[key].level = readLevel(s.level, "Settings for " + key, warnings);
         pack.settings[key].lockLevel = s.lockLevel === true;
         if (pack.settings[key].lockLevel && !pack.settings[key].level) {
           warnings.push("Settings for " + key + ": \"lockLevel\" is on but no \"level\" is chosen, so students can still choose.");

@@ -1,16 +1,20 @@
 // Energy into Motion: three short science activities for 4th grade (4-PS3).
 //   race  - More energy, more speed: wind-up subs race. More winds = more stored
-//           energy = faster and farther. Heavy subs need 2 winds per step.
+//           energy = faster and farther. A sub with 2x weight needs 2 winds per
+//           step, 3x weight needs 3, and so on.
 //   where - Where did the energy go? Something coasts and slows down. Students
 //           pick every place its motion energy went (pushing, heat, sound).
 //   bump  - Bump! A moving ball hits a small ball. Faster or bigger movers pass
 //           on more energy, so the small ball rolls farther.
 // Distances are whole steps on a track marked 0 to 10.
 //
-// Levels:
+// Levels (the race has 4; Where and Bump have 3, and Intermediate plays as Medium there):
 //   race   Easy: two light subs, predict which goes farther.
-//          Medium: heavy subs too (2 winds per step).
-//          Challenge: type how many winds Sub B needs to tie Sub A.
+//          Medium: heavy subs too (2x weight: 2 winds per step).
+//          Intermediate: 3x, 4x and 5x weight against a light sub. Predict.
+//          Challenge: type how many winds Sub B needs to tie Sub A. The first
+//          3 races are a weighted sub (2x to 5x) and a light one; then mixes
+//          like 3x against 2x. Answers go up to 50 winds.
 //   where  Easy: 3 right places + "It disappeared".
 //          Medium: 3 right places mixed with 3 wrong ones.
 //          Challenge: as Medium, plus pick where MOST of the energy went.
@@ -82,7 +86,9 @@
     return g;
   }
   // A wind-up sub pointing right, nose at (0, 0).
-  function subShape(heavy, label) {
+  // weight: 1 = light, 2 to 5 = carries a crate marked 2x to 5x.
+  function subShape(weight, label) {
+    var heavy = weight > 1;
     var outer = S("g", { class: "em-sub" + (heavy ? " heavy" : "") });
     var g = S("g", { transform: "scale(1.35)" });
     outer.appendChild(g);
@@ -91,8 +97,8 @@
     g.appendChild(S("circle", { cx: -12, cy: -1, r: 3.5, class: "em-sub-window" }));
     g.appendChild(S("ellipse", { cx: -55, cy: 0, rx: 3, ry: 8, class: "em-prop" }));
     if (heavy) {
-      g.appendChild(S("rect", { x: -22, y: -22, width: 16, height: 12, rx: 1, class: "em-crate" }));
-      g.appendChild(S("text", { x: -14, y: -13, "text-anchor": "middle", class: "em-crate-text", text: "2" }));
+      g.appendChild(S("rect", { x: -24, y: -22, width: 20, height: 12, rx: 1, class: "em-crate" }));
+      g.appendChild(S("text", { x: -14, y: -13, "text-anchor": "middle", class: "em-crate-text", text: weight + "×" }));
     }
     g.appendChild(S("text", { x: -30, y: 4, "text-anchor": "middle", class: "em-sub-label", text: label }));
     return outer;
@@ -170,7 +176,7 @@
 
     var howTo = el("p", { class: "how-to" });
     root.appendChild(howTo);
-    var levels = PuzzleLab.levelPicker("energy-motion", levelInfo, function (lv) { level = lv; startRound(); });
+    var levels = PuzzleLab.levelPicker("energy-motion", levelInfo, function () { challengeRaces = 0; startRound(); });
     root.appendChild(levels);
     var actRow = el("div", { class: "button-row em-acts", role: "group", "aria-label": "Activity" });
     var actButtons = {};
@@ -213,7 +219,14 @@
       return row;
     }
 
+    var RACE_LEVELS = ["easy", "medium", "intermediate", "challenge"], OTHER_LEVELS = ["easy", "medium", "challenge"];
+    var challengeRaces = 0;   // races played at Challenge since the level was picked (mixes start after 3)
     function startRound() {
+      var before = levelInfo.level;
+      levels.setLevels(act === "race" ? RACE_LEVELS : OTHER_LEVELS);
+      if (levelInfo.level !== before) return;   // the level picker moved to Medium and started a new round
+      // A teacher can lock Intermediate; Where and Bump have no Intermediate, so they play Medium.
+      level = levelInfo.level === "intermediate" && act !== "race" ? "medium" : levelInfo.level;
       stopAnims();
       scored = false;
       peek = { activity: act };
@@ -231,37 +244,67 @@
     function race() {
       var W = 660, H = 220, X0 = 70, STEP = 56, LANES = [78, 168];
       var heavyRule = level !== "easy";
+      var big = level === "intermediate" || level === "challenge";   // weights past 2x, so up to 50 winds
+      var MAX_WINDS = big ? 50 : 10;
       howTo.textContent = level === "easy"
         ? "Each wind of the key stores energy in the sub. Predict which sub will go farther, then race!"
         : level === "medium"
-          ? "Each wind stores energy. A heavy sub (carrying a crate) needs 2 winds to go 1 step. A light sub needs 1. Predict, then race!"
-          : "A heavy sub (with a crate) needs 2 winds for each step. A light sub needs 1. How many winds does Sub B need to tie Sub A?";
+          ? "Each wind stores energy. A heavy sub (crate marked 2×) needs 2 winds to go 1 step. A light sub needs 1. Predict, then race!"
+          : level === "intermediate"
+            ? "Heavier subs need more energy to move. A crate marked 3× means 3 winds for each step, 4× means 4, and 5× means 5. A light sub needs 1. Predict, then race!"
+            : "A crate marked 2× means 2 winds for each step, 3× means 3, and so on. A light sub needs 1. How many winds does Sub B need to tie Sub A?";
       var subs = makeSubs();
       var pick = null, raced = false, freePlay = false;
 
       function makeSubs() {
-        var a, b;
+        var a, b, w, k;
         if (level === "easy") {
-          a = { heavy: false, winds: rand(1, 10) };
-          b = { heavy: false, winds: Math.random() < 0.15 ? a.winds : rand(1, 10) };
+          a = { w: 1, winds: rand(1, 10) };
+          b = { w: 1, winds: Math.random() < 0.15 ? a.winds : rand(1, 10) };
         } else if (level === "medium") {
           a = { heavy: Math.random() < 0.5 }; b = { heavy: !a.heavy || Math.random() < 0.3 };
           if (Math.random() < 0.4) { a.heavy = true; b.heavy = false; }
-          var w = function (s) { return s.heavy ? 2 * rand(1, 5) : rand(1, 10); };
-          a.winds = w(a);
+          var wind = function (s) { return s.heavy ? 2 * rand(1, 5) : rand(1, 10); };
+          a.winds = wind(a);
           // Often the same winds, so the weight decides it.
-          b.winds = Math.random() < 0.4 && (!b.heavy || a.winds % 2 === 0) ? a.winds : w(b);
-          if (Math.random() < 0.5) { var t = a; a = b; b = t; }
+          b.winds = Math.random() < 0.4 && (!b.heavy || a.winds % 2 === 0) ? a.winds : wind(b);
+          a.w = a.heavy ? 2 : 1; b.w = b.heavy ? 2 : 1;
+        } else if (level === "intermediate") {
+          // A 3x, 4x or 5x sub against a light sub.
+          w = PuzzleLab.pick([3, 4, 5]);
+          a = { w: w }; b = { w: 1 };
+          var r = Math.random();
+          if (r < 0.35) {          // same winds: the weight decides it
+            k = rand(1, Math.floor(10 / w));
+            a.winds = b.winds = w * k;
+          } else if (r < 0.55) {   // a tie: the heavy sub has exactly enough extra winds
+            k = rand(1, 10);
+            a.winds = w * k; b.winds = k;
+          } else {
+            a.winds = w * rand(1, 10); b.winds = rand(1, 10);
+          }
         } else {
-          a = { heavy: Math.random() < 0.5 }; b = { heavy: Math.random() < 0.8 ? !a.heavy : a.heavy };
-          var dist = rand(1, 5);
-          a.winds = a.heavy ? dist * 2 : dist;
+          // Challenge: Sub B's winds are the answer.
+          var mixed = challengeRaces >= 3 && Math.random() < 0.7;
+          challengeRaces++;
+          var heavyW = rand(2, 5);
+          if (mixed) {
+            var ws = PuzzleLab.shuffle([2, 3, 4, 5]);
+            a = { w: ws[0] }; b = { w: ws[1] };
+          } else if (Math.random() < 0.5) { a = { w: heavyW }; b = { w: 1 }; }
+          else { a = { w: 1 }; b = { w: heavyW }; }
+          var steps = rand(1, Math.min(10, Math.floor(50 / Math.max(a.w, b.w))));
+          a.winds = a.w * steps;
           b.winds = 0;
+          return [a, b];
         }
+        if (Math.random() < 0.5) return [b, a];
         return [a, b];
       }
-      function dist(s) { return heavyRule && s.heavy ? s.winds / 2 : s.winds; }
+      function dist(s) { return heavyRule ? s.winds / s.w : s.winds; }
       function answer() { var d = dist(subs[0]) - dist(subs[1]); return d > 0 ? "A" : d < 0 ? "B" : "Tie"; }
+      function weightWord(s) { return s.w === 1 ? "light" : level === "medium" ? "heavy" : s.w + "× weight"; }
+      function windWord(n) { return n + (n === 1 ? " wind" : " winds"); }
 
       var svg = S("svg", { viewBox: "0 0 " + W + " " + H, class: "em-svg", role: "img", "aria-label": "Race track with two subs" });
       svg.appendChild(S("rect", { x: 0, y: 0, width: W, height: H, rx: 12, class: "em-water" }));
@@ -269,28 +312,30 @@
       svg.appendChild(track(X0, STEP, LANES[1] + 22, true));
       var nodes = [], bars = [], labels = [];
       subs.forEach(function (s, i) {
-        var lab = S("text", { x: 12, y: LANES[i] - 30, class: "em-lane-label" });
+        var lab = S("text", { x: 12, y: LANES[i] - 35, class: "em-lane-label" });
         labels.push(lab); svg.appendChild(lab);
-        var barBack = S("rect", { x: 250, y: LANES[i] - 42, width: 100, height: 12, rx: 3, class: "em-bar-back" });
-        var bar = S("rect", { x: 250, y: LANES[i] - 42, width: 0, height: 12, rx: 3, class: "em-bar-fill" });
+        var barBack = S("rect", { x: 280, y: LANES[i] - 42, width: 100, height: 12, rx: 3, class: "em-bar-back" });
+        var bar = S("rect", { x: 280, y: LANES[i] - 42, width: 0, height: 12, rx: 3, class: "em-bar-fill" });
         svg.appendChild(barBack); svg.appendChild(bar);
-        svg.appendChild(S("text", { x: 356, y: LANES[i] - 32, class: "em-small", text: "stored energy" }));
+        svg.appendChild(S("text", { x: 386, y: LANES[i] - 32, class: "em-small", text: "stored energy" }));
         bars.push(bar);
-        var n = subShape(heavyRule && s.heavy, i ? "B" : "A");
+        var n = subShape(heavyRule ? s.w : 1, i ? "B" : "A");
         moveTo(n, X0, LANES[i]);
         nodes.push(n); svg.appendChild(n);
       });
       stage.appendChild(svg);
 
+      function barWidth(winds) { return 100 * winds / MAX_WINDS; }
       function paint() {
         subs.forEach(function (s, i) {
-          labels[i].textContent = "Sub " + (i ? "B" : "A") + ": " + (level === "challenge" && i === 1 && !s.winds ? "? winds" : s.winds + (s.winds === 1 ? " wind" : " winds")) + (heavyRule ? (s.heavy ? ", heavy" : ", light") : "");
-          bars[i].setAttribute("width", 10 * s.winds);
+          labels[i].textContent = "Sub " + (i ? "B" : "A") + ": " + (level === "challenge" && i === 1 && !s.winds ? "? winds" : windWord(s.winds)) + (heavyRule ? ", " + weightWord(s) : "");
+          bars[i].setAttribute("width", barWidth(s.winds));
           moveTo(nodes[i], X0, LANES[i]);
         });
       }
       paint();
-      peek.answer = level === "challenge" ? String(dist(subs[0]) * (subs[1].heavy ? 2 : 1)) : answer();
+      var need = dist(subs[0]) * subs[1].w;
+      peek.answer = level === "challenge" ? String(need) : answer();
 
       function runRace(then) {
         raced = true;
@@ -300,18 +345,27 @@
           subs.forEach(function (s, i) {
             var u = Math.min(1, p * total / dur[i]), e = easeOut(u);
             moveTo(nodes[i], X0 + d[i] * STEP * e, LANES[i]);
-            bars[i].setAttribute("width", 10 * s.winds * (1 - e));
+            bars[i].setAttribute("width", barWidth(s.winds) * (1 - e));
             nodes[i].querySelector(".em-prop").setAttribute("ry", u < 1 ? 3 + 5 * Math.abs(Math.sin(p * 40 + i)) : 8);
           });
         }, then);
       }
       function stepWord(n) { return n + (n === 1 ? " step" : " steps"); }
+      // "light, so 4 winds = 4 steps" or "3× weight, so 12 winds ÷ 3 = 4 steps"
+      function howFar(s) { return s.w === 1 ? "light, so " + windWord(s.winds) + " = " + stepWord(dist(s)) : (level === "medium" ? "heavy" : s.w + "× weight") + ", so " + windWord(s.winds) + " ÷ " + s.w + " = " + stepWord(dist(s)); }
+      function rule() {
+        var ws = [];
+        subs.forEach(function (s) { if (s.w > 1 && ws.indexOf(s.w) === -1) ws.push(s.w); });
+        ws.sort();
+        return " A sub with " + ws.map(function (w) { return w + "×"; }).join(" or ") + " weight needs " + ws.join(" or ") + " winds for each step; a light sub needs 1.";
+      }
       function explain() {
         var d = subs.map(dist), a = answer();
-        var who = subs.map(function (s, i) { return "Sub " + (i ? "B" : "A") + ": " + s.winds + (s.winds === 1 ? " wind" : " winds") + (heavyRule ? (s.heavy ? ", heavy" : ", light") : "") + " → " + stepWord(d[i]) + "."; }).join(" ");
+        var who = subs.map(function (s, i) { return "Sub " + (i ? "B" : "A") + ": " + windWord(s.winds) + (heavyRule ? ", " + weightWord(s) : "") + " → " + stepWord(d[i]) + "."; }).join(" ");
         if (!heavyRule) return who + (a === "Tie" ? " Same winds, same stored energy, so they tied." : " Sub " + a + " had more winds, so it stored more energy. More energy made it go faster and farther.");
-        if (subs[0].winds === subs[1].winds && subs[0].heavy !== subs[1].heavy) return who + " Same winds, but the heavy sub needs more energy to move, so it went slower and not as far.";
-        return who + " A heavy sub needs 2 winds for each step; a light sub needs 1.";
+        if (subs[0].winds === subs[1].winds && subs[0].w !== subs[1].w) return who + " Same winds, but the heavier sub needs more energy for each step, so it went slower and not as far.";
+        if (subs[0].w === subs[1].w) return who + (a === "Tie" ? " Same winds and same weight, so they tied." : " Same weight, so the sub with more winds went farther.");
+        return who + rule();
       }
 
       if (level !== "challenge") {
@@ -337,8 +391,9 @@
           controls.appendChild(el("p", { class: "em-q", text: "Change the winds, then race again. What happens?" }));
           subs.forEach(function (s, i) {
             var out = el("span", { class: "em-count", text: String(s.winds) });
-            var step = heavyRule && s.heavy ? 2 : 1;
-            var set = function (v) { s.winds = Math.max(step, Math.min(10, v)); out.textContent = String(s.winds); paint(); setMessage(""); };
+            var step = heavyRule ? s.w : 1;
+            var most = big ? Math.min(MAX_WINDS, 10 * step) : 10;
+            var set = function (v) { s.winds = Math.max(step, Math.min(most, v)); out.textContent = String(s.winds); paint(); setMessage(""); };
             controls.appendChild(el("div", { class: "button-row em-stepper" }, [
               el("span", { class: "label", text: "Sub " + (i ? "B" : "A") + " winds:" }),
               el("button", { type: "button", class: "btn btn-small", "aria-label": "Fewer winds for Sub " + (i ? "B" : "A"), text: "−", onclick: function () { set(s.winds - step); } }),
@@ -350,20 +405,19 @@
         tryBtn.hidden = true;
         buttons.appendChild(goBtn); buttons.appendChild(tryBtn); buttons.appendChild(btn("New race", startRound));
       } else {
-        var need = dist(subs[0]) * (subs[1].heavy ? 2 : 1);
-        var input = el("input", { type: "number", min: "1", max: "10", class: "em-input", "aria-label": "Winds for Sub B", inputmode: "numeric" });
+        var input = el("input", { type: "number", min: "1", max: String(MAX_WINDS), class: "em-input", "aria-label": "Winds for Sub B", inputmode: "numeric" });
         controls.appendChild(el("p", { class: "em-q" }, ["Sub B needs ", input, " winds to tie Sub A."]));
         var go = btn("Race!", function () {
           var v = parseInt(input.value, 10);
-          if (!(v >= 1 && v <= 10)) { setMessage("Type a number of winds from 1 to 10.", "bad"); return; }
+          if (!(v >= 1 && v <= MAX_WINDS)) { setMessage("Type a number of winds from 1 to " + MAX_WINDS + ".", "bad"); return; }
           subs[1].winds = v; paint(); input.disabled = true; go.disabled = true;
           runRace(function () {
             var won = v === need;
             score(won);
             if (won) chime();
             var d = subs.map(dist);
-            setMessage(won ? "A tie! Sub A went " + stepWord(d[0]) + ". Sub B is " + (subs[1].heavy ? "heavy, so " + v + " winds ÷ 2 = " : "light, so " + v + " winds = ") + stepWord(d[1]) + "."
-              : "Not a tie: Sub A went " + stepWord(d[0]) + ", Sub B went " + stepWord(d[1]) + ". Sub B needed " + need + " winds.", won ? "good" : "bad");
+            setMessage(won ? "A tie! Sub A is " + howFar(subs[0]) + ". Sub B is " + howFar(subs[1]) + "."
+              : "Not a tie: Sub A went " + stepWord(d[0]) + ", Sub B went " + stepWord(d[1]) + ". Sub A is " + howFar(subs[0]) + ". Sub B " + (subs[1].w === 1 ? "is light, so it needed " + windWord(need) + "." : "has " + subs[1].w + "× weight, so it needed " + d[0] + " × " + subs[1].w + " = " + windWord(need) + "."), won ? "good" : "bad");
           });
         }, true);
         input.addEventListener("keydown", function (e) { if (e.key === "Enter") go.click(); });
@@ -712,6 +766,7 @@
     id: "energy-motion",
     settingsKey: "energyMotion",
     defaultLevel: "easy",
+    levels: ["easy", "medium", "intermediate", "challenge"],   // Intermediate shows only in the sub race
     demoLevel: "easy",
     title: "Energy into Motion",
     description: "Wind-up sub races, where energy goes, and bumping balls.",
