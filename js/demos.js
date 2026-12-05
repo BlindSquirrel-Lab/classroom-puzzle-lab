@@ -320,4 +320,38 @@
     await d.say("Cracked! Medium hides the key. Challenge uses letter counts to find it.", d.$(".cl-main .message") || d.$(".cl-paper"));
     return "That's Cipher Lab! Try Atbash and Pigpen too, or Make a code for a partner.";
   });
+
+  // Energy into Motion, Easy: one round of each activity.
+  Demo.register("energy-motion", async function (d) {
+    var act = function (name) { return d.$$(".em-acts .btn").filter(function (b) { return b.textContent === name; })[0]; };
+    var choice = function (value) { return d.$$(".em-choice").filter(function (b) { return b.getAttribute("data-value") === value || b.textContent === value; })[0]; };
+    if (act("More energy, more speed")) await d.click(act("More energy, more speed"));
+    await d.say("Each wind of the key stores energy in a sub. The green bars show the stored energy.", d.$(".em-stage"));
+    await d.say("First, predict which sub will go farther.", d.$(".em-controls"));
+    await d.click(choice(d.peek().answer));
+    await d.click(d.button("Race!"));
+    await d.wait(3800);
+    await d.say("More winds, more stored energy, so that sub went faster and farther.", d.$(".em-wrap .message"));
+    if (act("Where did the energy go?")) {
+      await d.say("Next: Where did the energy go?", act("Where did the energy go?"));
+      await d.click(act("Where did the energy go?"));
+      await d.say("Something moving slows down. Watch its motion energy bar drain into three buckets.", d.$(".em-flow"));
+      await d.click(d.button("Watch again"));
+      await d.wait(3600);
+      var right = d.peek().answer;
+      for (var i = 0; i < right.length; i++) await d.click(choice(right[i]), 400);
+      await d.click(d.button("Check"));
+      await d.say("The energy didn't disappear. It moved into pushing, heat and sound.", d.$(".em-wrap .message"));
+    }
+    if (act("Bump!")) {
+      await d.say("Last: Bump! A rolling ball passes its energy to a small ball.", act("Bump!"));
+      await d.click(act("Bump!"));
+      await d.say("Predict which bump sends the small ball farther.", d.$(".em-stage"));
+      await d.click(choice(d.peek().answer));
+      await d.click(d.button("Roll it!"));
+      await d.wait(6000);
+      await d.say("Faster or bigger balls carry more motion energy, so they pass on more.", d.$(".em-wrap .message"));
+    }
+    return "That's Energy into Motion! Try Medium and Challenge for harder rounds.";
+  });
 })();
