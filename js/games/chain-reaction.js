@@ -234,9 +234,9 @@
         coil.setAttribute("points", pts.join(" ")); cap.setAttribute("y", top - 4);
       }
       setTop(G - 40);
-      return { start: [0, LOW], end: [SW, LOW], frame: function (u) {
+      return { start: [55, G - 44 - MR], end: [SW, LOW], frame: function (u) {
         var top;
-        if (u < 0.2) { setTop(G - 40); return arc(0, LOW, 55, G - 44 - MR, 20, u / 0.2); }
+        if (u < 0.2) { setTop(G - 40); return [55, G - 44 - MR]; }
         if (u < 0.45) { top = lerp(G - 40, G - 24, easeInOut(part01(u, 0.2, 0.45))); setTop(top); return [55, top - 4 - MR]; }
         top = lerp(G - 24, G - 40, part01(u, 0.45, 0.55)); setTop(top);
         return arc(55, G - 28 - MR, SW, LOW, 70, part01(u, 0.45, 1));
@@ -246,14 +246,13 @@
       g.appendChild(S("path", { d: "M60 " + G + " L60 " + (G - 30) + " L48 " + (G - 62) + " M60 " + (G - 30) + " L72 " + (G - 62), class: "cr-line wood" }));
       var band = S("path", { class: "cr-band" }); g.appendChild(band);
       function setBand(x, y) { band.setAttribute("d", "M48 " + (G - 62) + " Q" + (2 * x - 60) + " " + (2 * y - (G - 62)) + " 72 " + (G - 62)); }
-      setBand(60, G - 60);
-      return { start: [0, LOW], end: [SW, LOW], frame: function (u) {
-        var p;
-        if (u < 0.25) p = arc(0, LOW, 60, G - 58, 10, u / 0.25);
-        else if (u < 0.55) p = [lerp(60, 34, easeInOut(part01(u, 0.25, 0.55))), lerp(G - 58, G - 52, part01(u, 0.25, 0.55))];
-        else p = arc(34, G - 52, SW, LOW, 14, easeIn(part01(u, 0.55, 1)) * 0.6 + part01(u, 0.55, 1) * 0.4);
-        if (u < 0.6) setBand(p[0], p[1]); else setBand(60, G - 60);
-        return p;
+      var PX = 34, PY = G - 52; // the pouch, pulled back and ready
+      setBand(PX, PY);
+      return { start: [PX, PY], end: [SW, LOW], frame: function (u) {
+        if (u < 0.3) { setBand(PX, PY); return [PX, PY]; }
+        var bt = part01(u, 0.3, 0.38); // the band snaps straight once, then stays still
+        setBand(lerp(PX, 60, bt), lerp(PY, G - 60, bt));
+        return arc(PX, PY, SW, LOW, 34, part01(u, 0.3, 1));
       } };
     },
     car: function (g) {
@@ -263,7 +262,7 @@
       var w1 = S("circle", { cx: 17, cy: G - 7, r: 6, class: "cr-dark" }), w2 = S("circle", { cx: 39, cy: G - 7, r: 6, class: "cr-dark" });
       car.appendChild(w1); car.appendChild(w2);
       var key = S("path", { d: "M28 " + (G - 36) + " L28 " + (G - 44) + " M23 " + (G - 44) + " L33 " + (G - 44), class: "cr-line" }); car.appendChild(key);
-      return { start: [0, LOW], end: [SW, LOW], frame: function (u) {
+      return { start: [-MR, LOW], end: [SW, LOW], frame: function (u) {
         var off = 82 * easeInOut(part01(u, 0.15, 1));
         car.setAttribute("transform", "translate(" + off + " 0)");
         key.setAttribute("transform", "rotate(" + (u * 900) + " 28 " + (G - 44) + ")");
@@ -272,18 +271,17 @@
       } };
     },
     conveyor: function (g) {
-      var top = G - 30;
-      g.appendChild(S("rect", { x: 8, y: top, width: 124, height: 16, rx: 8, class: "cr-dark" }));
+      var top = G - 18;
+      g.appendChild(S("rect", { x: 8, y: top, width: 124, height: 12, rx: 6, class: "cr-dark" }));
       var belt = S("line", { x1: 16, y1: top + 1, x2: 124, y2: top + 1, class: "cr-line", "stroke-dasharray": "6 6" }); g.appendChild(belt);
       var r1 = S("g", {}), r2 = S("g", {});
-      [[r1, 17], [r2, 123]].forEach(function (q) { q[0].appendChild(S("circle", { cx: q[1], cy: top + 8, r: 6, class: "cr-gray" })); q[0].appendChild(S("line", { x1: q[1] - 5, y1: top + 8, x2: q[1] + 5, y2: top + 8, class: "cr-line" })); g.appendChild(q[0]); });
-      g.appendChild(S("line", { x1: 30, y1: top + 16, x2: 30, y2: G, class: "cr-line" })); g.appendChild(S("line", { x1: 110, y1: top + 16, x2: 110, y2: G, class: "cr-line" }));
-      return { start: [0, LOW], end: [SW, LOW], frame: function (u) {
+      [[r1, 15], [r2, 125]].forEach(function (q) { q[0].appendChild(S("circle", { cx: q[1], cy: top + 6, r: 5, class: "cr-gray" })); q[0].appendChild(S("line", { x1: q[1] - 4, y1: top + 6, x2: q[1] + 4, y2: top + 6, class: "cr-line" })); g.appendChild(q[0]); });
+      g.appendChild(S("line", { x1: 30, y1: top + 12, x2: 30, y2: G, class: "cr-line" })); g.appendChild(S("line", { x1: 110, y1: top + 12, x2: 110, y2: G, class: "cr-line" }));
+      return { start: [18, top - MR], end: [SW, top - MR + 6], frame: function (u) {
         belt.setAttribute("stroke-dashoffset", String(-u * 160));
-        [[r1, 17], [r2, 123]].forEach(function (q) { q[0].setAttribute("transform", "rotate(" + (u * 720) + " " + q[1] + " " + (top + 8) + ")"); });
-        if (u < 0.12) return arc(0, LOW, 18, top - MR, 16, u / 0.12);
-        if (u < 0.88) return [lerp(18, 126, part01(u, 0.12, 0.88)), top - MR];
-        return arc(126, top - MR, SW, LOW, 6, part01(u, 0.88, 1));
+        [[r1, 15], [r2, 125]].forEach(function (q) { q[0].setAttribute("transform", "rotate(" + (u * 720) + " " + q[1] + " " + (top + 6) + ")"); });
+        if (u < 0.9) return [lerp(18, 126, part01(u, 0, 0.9)), top - MR];
+        return arc(126, top - MR, SW, top - MR + 6, 0, part01(u, 0.9, 1));
       } };
     },
     wheel: function (g) {
@@ -294,10 +292,9 @@
       for (var k = 0; k < 4; k++) hub.appendChild(S("line", { x1: cx, y1: cy, x2: cx + rr * Math.cos(k * Math.PI / 4), y2: cy + rr * Math.sin(k * Math.PI / 4), class: "cr-line", transform: "rotate(" + (k * 45) + " " + cx + " " + cy + ")" }));
       g.appendChild(S("path", { d: "M50 " + G + " L" + cx + " " + cy + " L90 " + G, class: "cr-line" }));
       function rim(deg) { var a = deg * Math.PI / 180; return [cx + (rr + MR) * Math.cos(a), cy - (rr + MR) * Math.sin(a)]; }
-      return { start: [0, LOW], end: [SW, LOW], frame: function (u) {
-        var deg = lerp(200, -20, part01(u, 0.15, 0.85));
+      return { start: rim(200), end: [SW, LOW], frame: function (u) {
+        var deg = lerp(200, -20, part01(u, 0, 0.85));
         hub.setAttribute("transform", "rotate(" + (200 - deg) + " " + cx + " " + cy + ")");
-        if (u < 0.15) { var s = rim(200); return arc(0, LOW, s[0], s[1], 10, u / 0.15); }
         if (u < 0.85) return rim(deg);
         var e = rim(-20); return arc(e[0], e[1], SW, LOW, 4, part01(u, 0.85, 1));
       } };
@@ -315,9 +312,8 @@
         rope1.setAttribute("y2", by); var wy = 150 - (by - 76); weight.setAttribute("y", wy); rope2.setAttribute("y2", wy);
       }
       setB(G - 16);
-      return { start: [0, LOW], end: [SW, HIGH], frame: function (u) {
-        var by = lerp(G - 16, HIGH - 4, easeInOut(part01(u, 0.2, 0.75))); setB(by);
-        if (u < 0.2) return arc(0, LOW, 64, G - 16 - MR + 6, 22, u / 0.2);
+      return { start: [64, G - 16 - MR + 6], end: [SW, HIGH], frame: function (u) {
+        var by = lerp(G - 16, HIGH - 4, easeInOut(part01(u, 0.05, 0.75))); setB(by);
         if (u < 0.75) return [64, by - MR + 6];
         return arc(64, HIGH - 4 - MR + 6, SW, HIGH, 10, part01(u, 0.75, 1));
       } };
@@ -334,12 +330,11 @@
       cart.appendChild(S("circle", { cx: 59, cy: G - 5, r: 5, class: "cr-dark" })); cart.appendChild(S("circle", { cx: 85, cy: G - 5, r: 5, class: "cr-dark" }));
       cart.appendChild(S("line", { x1: 58, y1: G - 16, x2: 58, y2: G - 70, class: "cr-line" }));
       cart.appendChild(S("path", { d: "M58 " + (G - 68) + " Q78 " + (G - 44) + " 58 " + (G - 20) + " Z", fill: "#f1f3f5", stroke: "#45525e" }));
-      return { start: [0, LOW], end: [SW, LOW], frame: function (u) {
+      return { start: [76, G - 16 - MR], end: [SW, LOW], frame: function (u) {
         blades.setAttribute("transform", "rotate(" + (u * 1440) + " 16 " + hy + ")");
-        wind.setAttribute("opacity", u > 0.12 && u < 0.9 ? 1 : 0);
-        var off = 36 * easeIn(part01(u, 0.15, 0.85));
+        wind.setAttribute("opacity", u > 0.04 && u < 0.9 ? 1 : 0);
+        var off = 36 * easeIn(part01(u, 0.08, 0.85));
         cart.setAttribute("transform", "translate(" + off + " 0)");
-        if (u < 0.15) return arc(0, LOW, 76, G - 16 - MR, 16, u / 0.15);
         if (u < 0.85) return [76 + off, G - 16 - MR];
         return arc(112, G - 16 - MR, SW, LOW, 4, part01(u, 0.85, 1));
       } };
@@ -348,17 +343,21 @@
       shelf(g);
       g.appendChild(S("path", { d: "M70 " + (G - 18) + " L60 " + G + " L80 " + G + " Z", class: "cr-dark" }));
       var plank = S("line", { class: "cr-plank" }); g.appendChild(plank);
+      // The block hangs on a string above the high end until the marble lands.
+      g.appendChild(S("path", { d: "M132 " + (HIGH + MR) + " L132 10 L122 10", class: "cr-line" }));
+      var string = S("line", { x1: 122, y1: 10, x2: 122, y2: 20, class: "cr-line" }); g.appendChild(string);
       var block = S("rect", { width: 18, height: 18, rx: 2, class: "cr-dark" }); g.appendChild(block);
       function ends(deg) { var a = deg * Math.PI / 180; return [[70 - 54 * Math.cos(a), G - 18 + 54 * Math.sin(a)], [70 + 54 * Math.cos(a), G - 18 - 54 * Math.sin(a)]]; }
       function setP(deg) { var e = ends(deg); put(plank, { x1: e[0][0], y1: e[0][1], x2: e[1][0], y2: e[1][1] }); return e; }
-      return { start: [0, LOW], end: [SW, HIGH], frame: function (u) {
-        var deg = u < 0.45 ? 16 : lerp(16, -16, easeIn(part01(u, 0.45, 0.55)));
+      var low = ends(16)[0];
+      return { start: [low[0] + 4, low[1] - MR - 2], end: [SW, HIGH], frame: function (u) {
+        var deg = u < 0.22 ? 16 : lerp(16, -16, easeIn(part01(u, 0.22, 0.32)));
         var e = setP(deg);
-        var by = u < 0.25 ? -30 : lerp(-30, e[1][1] - 20, easeIn(part01(u, 0.25, 0.45)));
-        put(block, { x: e[1][0] - 9, y: u < 0.45 ? by : e[1][1] - 20 });
-        if (u < 0.2) return arc(0, LOW, 22, e[0][1] - MR - 2, 6, u / 0.2);
-        if (u < 0.5) return [22, e[0][1] - MR - 2];
-        var s = ends(-16)[0]; return arc(s[0], s[1] - MR - 2, SW, HIGH, 40, part01(u, 0.5, 1));
+        string.setAttribute("opacity", u < 0.02 ? 1 : 0);
+        var by = u < 0.22 ? lerp(20, e[1][1] - 20, easeIn(part01(u, 0.02, 0.22))) : e[1][1] - 20;
+        put(block, { x: e[1][0] - 9, y: by });
+        if (u < 0.32) return [e[0][0] + 4, e[0][1] - MR - 2];
+        var s = ends(-16)[0]; return arc(s[0] + 4, s[1] - MR - 2, SW, HIGH, 40, part01(u, 0.32, 1));
       } };
     },
     pendulum: function (g) {
@@ -381,75 +380,121 @@
       var sp = S("g", {}); g.appendChild(sp);
       sp.appendChild(S("rect", { x: 40, y: G - 28, width: 60, height: 28, rx: 7, class: "cr-sponge" }));
       [[52, G - 18], [66, G - 22], [84, G - 14], [72, G - 10], [90, G - 22]].forEach(function (p) { sp.appendChild(S("circle", { cx: p[0], cy: p[1], r: 3, class: "cr-hole" })); });
-      return { start: [0, LOW], end: null, frame: function (u) {
-        var squish = 1 - 0.25 * Math.sin(Math.PI * part01(u, 0.35, 0.8));
+      return { start: [66, G - 28 - MR], end: null, frame: function (u) {
+        var squish = 1 - 0.25 * Math.sin(Math.PI * part01(u, 0, 0.6));
         sp.setAttribute("transform", "translate(0 " + (G * (1 - squish)) + ") scale(1 " + squish + ")");
-        if (u < 0.35) return arc(0, LOW, 66, G - 28 - MR, 18, u / 0.35);
-        return [66, lerp(G - 28 - MR, G - 20 - MR, part01(u, 0.35, 0.8))];
+        return [66, lerp(G - 28 - MR, G - 20 - MR, part01(u, 0, 0.6))];
       } };
     }
   };
+  // The bell: small, hung from a hook, with a clapper inside. The marble hits its
+  // left side, the bell swings away (to the right), and the clapper, hanging
+  // still for a moment, bangs the inside wall. The chime plays at that bang.
+  var BELL_SECS = 1.3, BELL_HIT = 0.3; // seconds of swinging; part of the bell's time spent rolling in
+  function bellMotion() {
+    var N = 260, dt = BELL_SECS / N, b = [], c = [], strike = null;
+    var A = 26, w = 2 * Math.PI * 1.4, damp = 2.2, wc = 2 * Math.PI * 1.0, L = 13;
+    var cA = 0, cV = 0;
+    function bAt(t) { return -A * Math.sin(w * t) * Math.exp(-damp * t); }
+    for (var k = 0; k <= N; k++) {
+      var t = k * dt, ba = bAt(t), bv = (bAt(t + dt) - ba) / dt;
+      cV += (-wc * wc * cA - 0.6 * cV) * dt; cA += cV * dt;
+      if (cA - ba > L) { cA = ba + L; if (cV - bv > 0) { cV = bv - 0.5 * (cV - bv); if (strike === null) strike = t; } }
+      if (cA - ba < -L) { cA = ba - L; if (cV - bv < 0) { cV = bv - 0.5 * (cV - bv); if (strike === null) strike = t; } }
+      b.push(ba); c.push(cA);
+    }
+    return { b: b, c: c, strikeU: BELL_HIT + (1 - BELL_HIT) * ((strike === null ? 0 : strike) / BELL_SECS) };
+  }
+  var BELL_MOTION = null;
   function buildBell(g) {
-    g.appendChild(S("line", { x1: 112, y1: G, x2: 112, y2: 70, class: "cr-line wood" }));
-    g.appendChild(S("line", { x1: 112, y1: 72, x2: 74, y2: 72, class: "cr-line wood" }));
+    var m = BELL_MOTION || (BELL_MOTION = bellMotion());
+    var px = 62, py = G - 38; // the hook
+    g.appendChild(S("line", { x1: 86, y1: G, x2: 86, y2: py - 2, class: "cr-line wood" }));
+    g.appendChild(S("line", { x1: 87, y1: py, x2: px, y2: py, class: "cr-line wood" }));
     var b = S("g", {}); g.appendChild(b);
-    b.appendChild(S("line", { x1: 74, y1: 72, x2: 74, y2: 96, class: "cr-line" }));
-    b.appendChild(S("path", { d: "M52 " + (G - 18) + " Q52 98 74 94 Q96 98 96 " + (G - 18) + " Z", class: "cr-gold" }));
-    b.appendChild(S("rect", { x: 46, y: G - 20, width: 56, height: 6, rx: 3, class: "cr-gold" }));
-    var ding = S("text", { x: 56, y: 60, class: "cr-ding", opacity: 0 }); ding.textContent = "Ding!"; g.appendChild(ding);
-    return { start: [0, LOW], frame: function (u) {
-      var t = part01(u, 0.35, 1);
-      var sw = u < 0.35 ? 0 : Math.sin(t * 18) * 18 * Math.exp(-t * 3);
-      b.setAttribute("transform", "rotate(" + sw.toFixed(2) + " 74 72)");
-      ding.setAttribute("opacity", u < 0.35 ? 0 : (1 - t * 0.6).toFixed(2));
-      return u < 0.35 ? [lerp(0, 38, u / 0.35), LOW] : [38, LOW];
+    b.appendChild(S("line", { x1: px, y1: py, x2: px, y2: G - 30, class: "cr-line" }));
+    b.appendChild(S("path", { d: "M51 " + (G - 6) + " Q51 " + (G - 30) + " 62 " + (G - 30) + " Q73 " + (G - 30) + " 73 " + (G - 6) + " Z", class: "cr-gold" }));
+    b.appendChild(S("rect", { x: 48, y: G - 8, width: 28, height: 4, rx: 2, class: "cr-gold" }));
+    var cl = S("g", {}); g.appendChild(cl);
+    cl.appendChild(S("line", { x1: px, y1: G - 28, x2: px, y2: G - 12, class: "cr-line" }));
+    cl.appendChild(S("circle", { cx: px, cy: G - 9, r: 3.5, class: "cr-dark" }));
+    var ding = S("text", { x: 34, y: G - 48, class: "cr-ding", opacity: 0 }); ding.textContent = "Ding!"; g.appendChild(ding);
+    var hitX = 48 - MR; // where the marble touches the rim
+    return { start: [0, LOW], strikeU: m.strikeU, frame: function (u) {
+      var k = u < BELL_HIT ? 0 : Math.round(part01(u, BELL_HIT, 1) * (m.b.length - 1));
+      b.setAttribute("transform", "rotate(" + m.b[k].toFixed(2) + " " + px + " " + py + ")");
+      cl.setAttribute("transform", "rotate(" + m.c[k].toFixed(2) + " " + px + " " + py + ")");
+      ding.setAttribute("opacity", u < m.strikeU ? 0 : (1 - 0.5 * part01(u, m.strikeU, 1)).toFixed(2));
+      if (u < BELL_HIT) return [lerp(0, hitX, u / BELL_HIT), LOW];
+      return [hitX - 4 * Math.sin(Math.PI / 2 * part01(u, BELL_HIT, BELL_HIT + 0.15)), LOW]; // a small bounce back
     } };
   }
 
   // Build the scene for a machine. Returns play(i, u) for part i, bell(u), stopAt(...) and reset().
   function makeScene(chain) {
     var n = chain.length, W = (n + 1) * SW;
-    var svg = S("svg", { viewBox: "0 0 " + W + " " + SH, class: "cr-icon cr-scene-svg", role: "img", "aria-label": "Your machine, drawn from the side" });
-    svg.style.maxWidth = (W * 1.15) + "px";
-    svg.appendChild(S("rect", { x: 0, y: G, width: W, height: 5, class: "cr-gray" }));
-    var stations = chain.map(function (id, i) {
-      var g = S("g", { transform: "translate(" + (i * SW) + " 0)" }); svg.appendChild(g);
+    var groups = [], stations = chain.map(function (id, i) {
+      var g = S("g", {}); groups.push(g);
       var lbl = S("text", { x: SW / 2, y: SH - 4, class: "cr-scene-label" }); lbl.textContent = (i + 1) + ". " + PARTS[id].name; g.appendChild(lbl);
       return BUILD[id](g);
     });
-    var bg = S("g", { transform: "translate(" + (n * SW) + " 0)" }); svg.appendChild(bg);
-    var bellSt = buildBell(bg);
+    var bg = S("g", {}); groups.push(bg);
+    var bellSt = buildBell(bg), all = stations.concat([bellSt]);
+    // The marble never goes uphill unless a part lifts it: if a part's entry is
+    // higher than where the marble leaves the part before, that part and the
+    // rest of the machine sit one step lower.
+    var dy = [0];
+    for (var i = 1; i <= n; i++) {
+      var e = all[i - 1].end || [SW, LOW];
+      dy.push(dy[i - 1] + Math.max(0, e[1] - all[i].start[1]));
+    }
+    var H = SH + dy[n];
+    var svg = S("svg", { viewBox: "0 0 " + W + " " + H, class: "cr-icon cr-scene-svg", role: "img", "aria-label": "Your machine, drawn from the side" });
+    svg.style.maxWidth = (W * 1.15) + "px";
+    for (i = 0; i <= n; i++) {
+      svg.appendChild(S("rect", { x: i * SW, y: G + dy[i], width: SW, height: 5, class: "cr-gray" }));
+      if (i && dy[i] > dy[i - 1]) svg.appendChild(S("rect", { x: i * SW - 2, y: G + dy[i - 1], width: 4, height: dy[i] - dy[i - 1] + 5, class: "cr-gray" }));
+    }
+    groups.forEach(function (g, i) { g.setAttribute("transform", "translate(" + (i * SW) + " " + dy[i] + ")"); svg.appendChild(g); });
     var mark = S("g", { opacity: 0 }); svg.appendChild(mark);
     var markText = S("text", { class: "cr-scene-stop" }); mark.appendChild(markText);
     var marble = S("circle", { r: MR, class: "cr-marble" }); svg.appendChild(marble);
-    function at(i, p) { if (!p) { marble.setAttribute("opacity", 0); return; } put(marble, { cx: i * SW + p[0], cy: p[1], opacity: 1 }); }
-    function from(i) { // where the marble is as part i starts (end of the part before it)
-      if (i === 0) return null;
-      var e = stations[i - 1].end; return e ? [e[0] - SW, e[1]] : null;
+    function at(i, p) { if (!p) { marble.setAttribute("opacity", 0); return; } put(marble, { cx: i * SW + p[0], cy: dy[i] + p[1], opacity: 1 }); }
+    // Where the marble is, in station i's coordinates, as it leaves station j.
+    function leaving(j, i) {
+      var e = all[j].end; if (!e) return null;
+      return [j * SW + e[0] - i * SW, dy[j] + e[1] - dy[i]];
     }
+    // Rolling or falling from f to s: level across, and speeding up as it falls.
+    function travel(f, s, t) { return [lerp(f[0], s[0], t), lerp(f[1], s[1], f[1] < s[1] ? t * t : t)]; }
     // Part i at progress u. The first 12% carries the marble from the last part to this one.
     function play(i, u) {
-      var st = stations[i], f = from(i), s = st.start;
-      if (f && u < 0.12) { st.frame(0); var t = u / 0.12; at(i, [lerp(f[0], s[0], t), lerp(f[1], s[1], t)]); return; }
+      var st = stations[i], f = i ? leaving(i - 1, i) : null;
+      if (f && u < 0.12) { st.frame(0); at(i, travel(f, st.start, u / 0.12)); return; }
       at(i, st.frame(f ? (u - 0.12) / 0.88 : u));
     }
-    // The bell. If it rang before the last part, the marble rolls past the parts that did not run.
+    // The bell. If it rang before the last part, the marble goes on past the parts that did not run.
     function bell(u, last) {
-      var e = (stations[last] && stations[last].end) || [SW, LOW], fx = (last + 1 - n) * SW + (e[0] - SW), fy = e[1];
-      var lead = last === n - 1 ? 0.1 : 0.3;
-      if (u < lead) { bellSt.frame(0); var t = u / lead; at(n, [lerp(fx, 0, t), lerp(fy, LOW, Math.min(1, t * 3))]); return; }
+      var f = leaving(last, n) || [0, LOW], lead = bellLead(last);
+      if (u < lead) { bellSt.frame(0); at(n, travel(f, bellSt.start, u / lead)); return; }
       at(n, bellSt.frame((u - lead) / (1 - lead)));
     }
-    function rollShort(u) { var f = from(n) || [0, LOW]; at(n, [lerp(f[0], 18, Math.sin(Math.PI / 2 * u)), lerp(f[1], LOW, Math.min(1, u * 3))]); }
-    function stopMark(x, text) { markText.textContent = text; put(markText, { x: x, y: 40 }); mark.setAttribute("opacity", 1); }
+    function bellLead(last) { return last === n - 1 ? 0.1 : 0.3; }
+    // When the chime should play, as a share of bell(u, last)'s time.
+    function strikeAt(last) { var lead = bellLead(last); return lead + (1 - lead) * bellSt.strikeU; }
+    function rollShort(u) { var f = (n ? leaving(n - 1, n) : null) || [0, LOW]; at(n, travel(f, [18, LOW], Math.sin(Math.PI / 2 * u))); }
+    function stopMark(x, text) {
+      var i = Math.max(0, Math.min(n, Math.floor(x / SW)));
+      markText.textContent = text; put(markText, { x: x, y: dy[i] + 40 }); mark.setAttribute("opacity", 1);
+    }
     function reset() {
       mark.setAttribute("opacity", 0);
       stations.forEach(function (st) { st.frame(0); });
       bellSt.frame(0);
-      if (n) at(0, stations[0].start); else at(n, [MR + 2, LOW]);
+      if (n) at(0, stations[0].start); else at(0, [MR + 2, LOW]);
     }
     reset();
-    return { svg: svg, n: n, play: play, bell: bell, stopMark: stopMark, reset: reset,
+    return { svg: svg, n: n, play: play, bell: bell, strikeAt: strikeAt, stopMark: stopMark, reset: reset,
       rollShort: rollShort };
   }
 
@@ -656,7 +701,8 @@
         if (!w) return;
         var shown = upTo === null ? w : Math.max(0, Math.min(w, upTo - from));
         var seg = el("span", { class: "cr-seg c" + (i % 6) + (upTo === null ? " plan" : ""), style: "left:" + (from / span * 100) + "%;width:" + (shown / span * 100) + "%" });
-        if (shown >= 2) seg.textContent = PARTS[id].name.split(" ")[0];
+        if (shown > 0) seg.textContent = (i + 1) + (shown >= 2 ? " " + PARTS[id].name.split(" ")[0] : "");
+        seg.title = (i + 1) + ". " + PARTS[id].name;
         ruler.appendChild(seg);
         from += w;
       });
@@ -721,8 +767,11 @@
       function ending() {
         var done = function () { skipBtn.hidden = true; finish(); };
         if (r.rang) {
-          if (timeOk(puzzle, r.secs)) bell();
-          return animate(1800, function (p) { scene.bell(p, r.at); }, done);
+          var chimeAt = scene.strikeAt(r.at), chimed = false;
+          return animate(2200, function (p) {
+            scene.bell(p, r.at);
+            if (!chimed && p >= chimeAt) { chimed = true; if (timeOk(puzzle, r.secs)) bell(); }
+          }, done);
         }
         if (r.stop === "link") return animate(600, function (p) { scene.play(r.at, 0.1 * p); }, function () { scene.stopMark(r.at * SW + 20, "✕ needs " + NEED_WORD[PARTS[chain[r.at]].needs]); done(); });
         if (r.stop === "sponge") return animate(1600, function (p) { scene.play(r.at, p); }, function () { scene.stopMark(r.at * SW + SW / 2, "Soaked up!"); done(); });

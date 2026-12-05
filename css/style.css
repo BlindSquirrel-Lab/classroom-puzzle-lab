@@ -908,18 +908,18 @@ html[data-present="on"] #present-toggle { background: var(--primary); color: var
 .cr-scene-svg { display: block; width: 100%; height: auto; margin: 0 auto; }
 .cr-scene-label { font-size: 11px; text-anchor: middle; fill: var(--text-soft); font-family: system-ui, sans-serif; }
 .cr-scene-stop { font-size: 14px; font-weight: 700; text-anchor: middle; fill: var(--bad); font-family: system-ui, sans-serif; }
-.cr-ding { font-size: 20px; font-weight: 800; fill: #b7791f; font-family: system-ui, sans-serif; }
+.cr-ding { font-size: 14px; font-weight: 800; fill: #b7791f; font-family: system-ui, sans-serif; }
 .cr-scene-empty { margin: 4px 0 2px; text-align: center; color: var(--text-soft); font-size: 0.9rem; }
 .cr-skip { margin: 6px 0 0; }
 /* Two trackers: Distance and Energy */
-.cr-trackers { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 26px 0 6px; }
-.cr-track { display: grid; gap: 3px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 8px 12px; text-align: left; }
-.cr-track-label { font-size: 0.85rem; color: var(--text-soft); }
-.cr-track-num { font-size: 1.25rem; font-weight: 700; }
-.cr-track-back { height: 12px; border-radius: 6px; background: var(--surface-2); overflow: hidden; }
+.cr-trackers { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 230px)); justify-content: center; gap: 10px; margin: 22px 0 6px; }
+.cr-track { display: grid; gap: 2px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 5px 10px; text-align: left; }
+.cr-track-label { font-size: 0.7rem; color: var(--text-soft); }
+.cr-track-num { font-size: 0.9rem; font-weight: 700; }
+.cr-track-back { height: 7px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
 .cr-track-fill { display: block; height: 100%; width: 0; background: #2f7bd8; transition: width 0.3s; }
 .cr-track.energy .cr-track-fill { background: #d98a1c; }
-.cr-track-hint { font-size: 0.85rem; color: var(--text-soft); }
+.cr-track-hint { font-size: 0.7rem; color: var(--text-soft); }
 .cr-track.good { border-color: var(--good); }
 .cr-track.good .cr-track-hint { color: var(--good); font-weight: 700; }
 .cr-track.over { border-color: var(--bad); }
