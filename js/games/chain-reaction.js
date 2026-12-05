@@ -218,10 +218,11 @@
       var xs = [36, 60, 84, 108], ds = xs.map(function (x) { var r = S("rect", { x: x, y: G - 46, width: 8, height: 46, rx: 1.5, class: "cr-dark" }); g.appendChild(r); return r; });
       return { start: [0, LOW], end: [SW, LOW], frame: function (u) {
         ds.forEach(function (r, i) { var t = easeIn(part01(u, 0.12 + i * 0.16, 0.34 + i * 0.16)); r.setAttribute("transform", "rotate(" + (t * (i < 3 ? 62 : 84)) + " " + (xs[i] + 8) + " " + G + ")"); });
+        // The marble tips the first domino, then rolls along in front of the row,
+        // just behind the falling wave, and out the far end.
         if (u < 0.12) return [lerp(0, 26, u / 0.12), LOW];
-        if (u < 0.2) return [26, LOW];
-        if (u < 0.74) return null;
-        return [lerp(124, SW, part01(u, 0.74, 1)), LOW];
+        if (u < 0.8) return [lerp(26, 120, part01(u, 0.12, 0.8)), LOW];
+        return [lerp(120, SW, part01(u, 0.8, 1)), LOW];
       } };
     },
     spring: function (g) {
@@ -233,13 +234,12 @@
         for (var i = 0; i <= n; i++) pts.push((i % 2 ? 66 : 44) + "," + ((G - 6) - h * i / n));
         coil.setAttribute("points", pts.join(" ")); cap.setAttribute("y", top - 4);
       }
-      setTop(G - 40);
-      return { start: [55, G - 44 - MR], end: [SW, LOW], frame: function (u) {
-        var top;
-        if (u < 0.2) { setTop(G - 40); return [55, G - 44 - MR]; }
-        if (u < 0.45) { top = lerp(G - 40, G - 24, easeInOut(part01(u, 0.2, 0.45))); setTop(top); return [55, top - 4 - MR]; }
-        top = lerp(G - 24, G - 40, part01(u, 0.45, 0.55)); setTop(top);
-        return arc(55, G - 28 - MR, SW, LOW, 70, part01(u, 0.45, 1));
+      var LOADED = G - 20, OPEN = G - 48;
+      setTop(LOADED);
+      return { start: [55, LOADED - 4 - MR], end: [SW, LOW], frame: function (u) {
+        var top = lerp(LOADED, OPEN, 1 - Math.pow(1 - part01(u, 0.1, 0.18), 2)); setTop(top);
+        if (u < 0.18) return [55, top - 4 - MR];
+        return arc(55, OPEN - 4 - MR, SW, LOW, 46, part01(u, 0.18, 1));
       } };
     },
     slingshot: function (g) {
@@ -249,25 +249,27 @@
       var PX = 34, PY = G - 52; // the pouch, pulled back and ready
       setBand(PX, PY);
       return { start: [PX, PY], end: [SW, LOW], frame: function (u) {
-        if (u < 0.3) { setBand(PX, PY); return [PX, PY]; }
-        var bt = part01(u, 0.3, 0.38); // the band snaps straight once, then stays still
+        if (u < 0.1) { setBand(PX, PY); return [PX, PY]; }
+        var bt = part01(u, 0.1, 0.18); // the band snaps straight once, then stays still
         setBand(lerp(PX, 60, bt), lerp(PY, G - 60, bt));
-        return arc(PX, PY, SW, LOW, 34, part01(u, 0.3, 1));
+        return arc(PX, PY, SW, LOW, 34, part01(u, 0.1, 1));
       } };
     },
     car: function (g) {
+      g.appendChild(S("rect", { x: 126, y: G - 12, width: 10, height: 12, rx: 1, class: "cr-dark" })); // stop block
       var car = S("g", {}); g.appendChild(car);
-      car.appendChild(S("rect", { x: 8, y: G - 26, width: 40, height: 14, rx: 4, class: "cr-blue" }));
-      car.appendChild(S("path", { d: "M16 " + (G - 26) + " L21 " + (G - 36) + " L36 " + (G - 36) + " L41 " + (G - 26) + " Z", class: "cr-blue" }));
-      var w1 = S("circle", { cx: 17, cy: G - 7, r: 6, class: "cr-dark" }), w2 = S("circle", { cx: 39, cy: G - 7, r: 6, class: "cr-dark" });
-      car.appendChild(w1); car.appendChild(w2);
-      var key = S("path", { d: "M28 " + (G - 36) + " L28 " + (G - 44) + " M23 " + (G - 44) + " L33 " + (G - 44), class: "cr-line" }); car.appendChild(key);
-      return { start: [-MR, LOW], end: [SW, LOW], frame: function (u) {
-        var off = 82 * easeInOut(part01(u, 0.15, 1));
+      car.appendChild(S("rect", { x: 6, y: G - 16, width: 48, height: 7, rx: 2, class: "cr-blue" }));
+      car.appendChild(S("rect", { x: 49, y: G - 22, width: 5, height: 8, rx: 1, class: "cr-blue" })); // front lip
+      car.appendChild(S("circle", { cx: 16, cy: G - 6, r: 6, class: "cr-dark" })); car.appendChild(S("circle", { cx: 44, cy: G - 6, r: 6, class: "cr-dark" }));
+      var key = S("path", { d: "M30 " + (G - 12) + " m-5 0 h10 m-5 -5 v10", class: "cr-line" }); car.appendChild(key);
+      var bedY = G - 16 - MR, RUN = 72; // the car's front stops at the block
+      return { start: [12, bedY], end: [SW, LOW], frame: function (u) {
+        var c = part01(u, 0, 0.6), off = RUN * (0.35 * c + 0.65 * c * c); // starts at once, speeds up
         car.setAttribute("transform", "translate(" + off + " 0)");
-        key.setAttribute("transform", "rotate(" + (u * 900) + " 28 " + (G - 44) + ")");
-        if (u < 0.15) return [lerp(0, 2, u / 0.15) - MR, LOW];
-        return [48 + MR + off, LOW];
+        key.setAttribute("transform", "rotate(" + (part01(u, 0, 0.6) * 1080) + " 30 " + (G - 12) + ")");
+        if (u < 0.6) return [12 + off, bedY];
+        if (u < 0.7) return [lerp(12 + RUN, 44 + RUN, part01(u, 0.6, 0.7)), bedY];
+        return arc(44 + RUN, bedY, SW, LOW, 8, part01(u, 0.7, 1));
       } };
     },
     conveyor: function (g) {
@@ -292,9 +294,9 @@
       for (var k = 0; k < 4; k++) hub.appendChild(S("line", { x1: cx, y1: cy, x2: cx + rr * Math.cos(k * Math.PI / 4), y2: cy + rr * Math.sin(k * Math.PI / 4), class: "cr-line", transform: "rotate(" + (k * 45) + " " + cx + " " + cy + ")" }));
       g.appendChild(S("path", { d: "M50 " + G + " L" + cx + " " + cy + " L90 " + G, class: "cr-line" }));
       function rim(deg) { var a = deg * Math.PI / 180; return [cx + (rr + MR) * Math.cos(a), cy - (rr + MR) * Math.sin(a)]; }
-      return { start: rim(200), end: [SW, LOW], frame: function (u) {
-        var deg = lerp(200, -20, part01(u, 0, 0.85));
-        hub.setAttribute("transform", "rotate(" + (200 - deg) + " " + cx + " " + cy + ")");
+      return { start: rim(172), end: [SW, LOW], frame: function (u) {
+        var deg = lerp(172, -20, part01(u, 0, 0.85));
+        hub.setAttribute("transform", "rotate(" + (172 - deg) + " " + cx + " " + cy + ")");
         if (u < 0.85) return rim(deg);
         var e = rim(-20); return arc(e[0], e[1], SW, LOW, 4, part01(u, 0.85, 1));
       } };
@@ -351,29 +353,32 @@
       function setP(deg) { var e = ends(deg); put(plank, { x1: e[0][0], y1: e[0][1], x2: e[1][0], y2: e[1][1] }); return e; }
       var low = ends(16)[0];
       return { start: [low[0] + 4, low[1] - MR - 2], end: [SW, HIGH], frame: function (u) {
-        var deg = u < 0.22 ? 16 : lerp(16, -16, easeIn(part01(u, 0.22, 0.32)));
+        var deg = u < 0.14 ? 16 : lerp(16, -16, easeIn(part01(u, 0.14, 0.22)));
         var e = setP(deg);
         string.setAttribute("opacity", u < 0.02 ? 1 : 0);
-        var by = u < 0.22 ? lerp(20, e[1][1] - 20, easeIn(part01(u, 0.02, 0.22))) : e[1][1] - 20;
+        var by = u < 0.14 ? lerp(20, e[1][1] - 20, easeIn(part01(u, 0.02, 0.14))) : e[1][1] - 20;
         put(block, { x: e[1][0] - 9, y: by });
-        if (u < 0.32) return [e[0][0] + 4, e[0][1] - MR - 2];
-        var s = ends(-16)[0]; return arc(s[0] + 4, s[1] - MR - 2, SW, HIGH, 40, part01(u, 0.32, 1));
+        if (u < 0.22) return [e[0][0] + 4, e[0][1] - MR - 2];
+        var s = ends(-16)[0]; return arc(s[0] + 4, s[1] - MR - 2, SW, HIGH, 40, part01(u, 0.22, 1));
       } };
     },
     pendulum: function (g) {
-      g.appendChild(S("line", { x1: 40, y1: 24, x2: 120, y2: 24, class: "cr-line wood" }));
-      var rope = S("line", { x1: 80, y1: 24, class: "cr-line" }), bob = S("circle", { r: 11, class: "cr-dark" });
+      var PX = 60, PY = 24, LEN = 100, R = 11, A = 35;
+      g.appendChild(S("line", { x1: 26, y1: PY, x2: 94, y2: PY, class: "cr-line wood" }));
+      var rope = S("line", { x1: PX, y1: PY, class: "cr-line" }), bob = S("circle", { r: R, class: "cr-dark" });
       g.appendChild(rope); g.appendChild(bob);
-      function setB(deg) { var a = deg * Math.PI / 180, x = 80 + 112 * Math.sin(a), y = 24 + 112 * Math.cos(a); put(rope, { x2: x, y2: y }); put(bob, { cx: x, cy: y }); return [x, y]; }
-      var start = setB(-46);
-      return { start: [start[0], start[1] - 11 - MR], end: [SW, LOW], frame: function (u) {
-        var deg = lerp(-46, 0, Math.sin(Math.PI / 2 * part01(u, 0.05, 0.6)));
-        if (u > 0.6) deg = lerp(0, 14, Math.sin(Math.PI * part01(u, 0.6, 1)));
-        var b = setB(deg);
-        if (u < 0.6) return [b[0], b[1] - 11 - MR];
-        var s = [80, 24 + 112 - 11 - MR];
-        if (u < 0.7) return arc(s[0], s[1], 96, LOW, 0, part01(u, 0.6, 0.7));
-        return [lerp(96, SW, part01(u, 0.7, 1)), LOW];
+      function setB(deg) { var a = deg * Math.PI / 180, x = PX + LEN * Math.sin(a), y = PY + LEN * Math.cos(a); put(rope, { x2: x, y2: y }); put(bob, { cx: x, cy: y }); return [x, y]; }
+      function angle(t) { return -A * Math.cos(Math.PI * t); } // t: 0 = held back on the left, 1 = high on the right
+      var LET_GO = Math.acos(-25 / A) / Math.PI; // let go at 25 degrees, still rising
+      var s0 = setB(-A), r0 = setB(25);
+      return { start: [s0[0], s0[1] - R - MR], end: [SW, LOW], frame: function (u) {
+        var t;
+        if (u < 0.6) t = LET_GO * part01(u, 0, 0.6);
+        else if (u < 0.75) t = lerp(LET_GO, 1, part01(u, 0.6, 0.75));
+        else t = lerp(1, 0.82, Math.sin(Math.PI / 2 * part01(u, 0.75, 1)));
+        var b = setB(angle(t));
+        if (u < 0.6) return [b[0], b[1] - R - MR];
+        return arc(r0[0], r0[1] - R - MR, SW, LOW, 18, part01(u, 0.6, 1));
       } };
     },
     sponge: function (g) {
@@ -393,7 +398,7 @@
   var BELL_SECS = 1.3, BELL_HIT = 0.3; // seconds of swinging; part of the bell's time spent rolling in
   function bellMotion() {
     var N = 260, dt = BELL_SECS / N, b = [], c = [], strike = null;
-    var A = 26, w = 2 * Math.PI * 1.4, damp = 2.2, wc = 2 * Math.PI * 1.0, L = 13;
+    var A = 30, w = 2 * Math.PI * 1.4, damp = 2.2, wc = 2 * Math.PI * 1.0, L = 14;
     var cA = 0, cV = 0;
     function bAt(t) { return -A * Math.sin(w * t) * Math.exp(-damp * t); }
     for (var k = 0; k <= N; k++) {
@@ -408,18 +413,20 @@
   var BELL_MOTION = null;
   function buildBell(g) {
     var m = BELL_MOTION || (BELL_MOTION = bellMotion());
-    var px = 62, py = G - 38; // the hook
-    g.appendChild(S("line", { x1: 86, y1: G, x2: 86, y2: py - 2, class: "cr-line wood" }));
-    g.appendChild(S("line", { x1: 87, y1: py, x2: px, y2: py, class: "cr-line wood" }));
+    var px = 62, k = 0.6, base = G - 27; // icon point (x, y) -> (px + k*(x-20), base + k*y)
+    function P(x, y) { return (px + k * (x - 20)).toFixed(1) + " " + (base + k * y).toFixed(1); }
+    var py = base + k * 3; // the hook
+    g.appendChild(S("line", { x1: 82, y1: G, x2: 82, y2: py - 2, class: "cr-line wood" }));
+    g.appendChild(S("line", { x1: 83, y1: py, x2: px, y2: py, class: "cr-line wood" }));
     var b = S("g", {}); g.appendChild(b);
-    b.appendChild(S("line", { x1: px, y1: py, x2: px, y2: G - 30, class: "cr-line" }));
-    b.appendChild(S("path", { d: "M51 " + (G - 6) + " Q51 " + (G - 30) + " 62 " + (G - 30) + " Q73 " + (G - 30) + " 73 " + (G - 6) + " Z", class: "cr-gold" }));
-    b.appendChild(S("rect", { x: 48, y: G - 8, width: 28, height: 4, rx: 2, class: "cr-gold" }));
+    b.appendChild(S("path", { d: "M" + P(20, 3) + " L" + P(20, 8), class: "cr-line" }));
+    b.appendChild(S("path", { d: "M" + P(10, 28) + " Q" + P(10, 10) + " " + P(20, 8) + " Q" + P(30, 10) + " " + P(30, 28) + " Z", class: "cr-gold" }));
+    b.appendChild(S("rect", { x: px - k * 13, y: base + k * 28, width: k * 26, height: k * 3, rx: k * 1.5, class: "cr-gold" }));
     var cl = S("g", {}); g.appendChild(cl);
-    cl.appendChild(S("line", { x1: px, y1: G - 28, x2: px, y2: G - 12, class: "cr-line" }));
-    cl.appendChild(S("circle", { cx: px, cy: G - 9, r: 3.5, class: "cr-dark" }));
-    var ding = S("text", { x: 34, y: G - 48, class: "cr-ding", opacity: 0 }); ding.textContent = "Ding!"; g.appendChild(ding);
-    var hitX = 48 - MR; // where the marble touches the rim
+    cl.appendChild(S("line", { x1: px, y1: base + k * 12, x2: px, y2: base + k * 31, class: "cr-line" }));
+    cl.appendChild(S("circle", { cx: px, cy: base + k * 33, r: k * 3, class: "cr-gold" }));
+    var ding = S("text", { x: 40, y: G - 34, class: "cr-ding", opacity: 0 }); ding.textContent = "Ding!"; g.appendChild(ding);
+    var hitX = px - k * 13 - MR; // where the marble touches the rim
     return { start: [0, LOW], strikeU: m.strikeU, frame: function (u) {
       var k = u < BELL_HIT ? 0 : Math.round(part01(u, BELL_HIT, 1) * (m.b.length - 1));
       b.setAttribute("transform", "rotate(" + m.b[k].toFixed(2) + " " + px + " " + py + ")");
@@ -465,13 +472,16 @@
       var e = all[j].end; if (!e) return null;
       return [j * SW + e[0] - i * SW, dy[j] + e[1] - dy[i]];
     }
+    // Share of a part's time spent getting the marble to it: none if it is already there.
+    function handoff(f, s) { var d = Math.hypot(s[0] - f[0], s[1] - f[1]); return d < 1 ? 0 : Math.min(0.15, 0.03 + d / 900); }
     // Rolling or falling from f to s: level across, and speeding up as it falls.
     function travel(f, s, t) { return [lerp(f[0], s[0], t), lerp(f[1], s[1], f[1] < s[1] ? t * t : t)]; }
-    // Part i at progress u. The first 12% carries the marble from the last part to this one.
+    // Part i at progress u. The first part of the time carries the marble from the last part to this one.
     function play(i, u) {
       var st = stations[i], f = i ? leaving(i - 1, i) : null;
-      if (f && u < 0.12) { st.frame(0); at(i, travel(f, st.start, u / 0.12)); return; }
-      at(i, st.frame(f ? (u - 0.12) / 0.88 : u));
+      var h = f ? handoff(f, st.start) : 0;
+      if (h && u < h) { st.frame(0); at(i, travel(f, st.start, u / h)); return; }
+      at(i, st.frame(h ? (u - h) / (1 - h) : u));
     }
     // The bell. If it rang before the last part, the marble goes on past the parts that did not run.
     function bell(u, last) {
@@ -515,7 +525,7 @@
       var num = el("span", { class: "cr-track-num" });
       var fill = el("span", { class: "cr-track-fill" });
       var hint = el("span", { class: "cr-track-hint" });
-      var box = el("div", { class: "cr-track" }, [el("span", { class: "cr-track-label", text: label }), num, el("span", { class: "cr-track-back" }, [fill]), hint]);
+      var box = el("div", { class: "cr-track" }, [el("div", { class: "cr-track-row" }, [el("span", { class: "cr-track-label", text: label }), num]), el("span", { class: "cr-track-back" }, [fill]), hint]);
       return { box: box, num: num, fill: fill, hint: hint };
     }
     var distT = tracker("Distance"), energyT = tracker("Energy");
@@ -539,7 +549,7 @@
       el("h2", { class: "cr-head", text: "Your machine" }),
       sceneBox, skipBtn,
       slotsRow, ruler, totals,
-      el("div", { class: "button-row" }, [runBtn, clearBtn, showBtn, newBtn]),
+      el("div", { class: "button-row cr-buttons" }, [runBtn, clearBtn, showBtn, newBtn]),
       message,
       el("h2", { class: "cr-head", text: "Parts" }),
       trayBox,

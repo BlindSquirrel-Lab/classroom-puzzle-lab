@@ -913,9 +913,11 @@ html[data-present="on"] #present-toggle { background: var(--primary); color: var
 .cr-skip { margin: 6px 0 0; }
 /* Two trackers: Distance and Energy */
 .cr-trackers { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 230px)); justify-content: center; gap: 10px; margin: 22px 0 6px; }
-.cr-track { display: grid; gap: 2px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 5px 10px; text-align: left; }
+.cr-track { display: grid; gap: 1px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 3px 10px 4px; text-align: left; }
+.cr-track-row { display: flex; align-items: baseline; gap: 6px; }
 .cr-track-label { font-size: 0.7rem; color: var(--text-soft); }
-.cr-track-num { font-size: 0.9rem; font-weight: 700; }
+.cr-buttons .btn { min-height: 36px; padding: 4px 14px; font-size: 0.9rem; }
+.cr-track-num { font-size: 0.85rem; font-weight: 700; }
 .cr-track-back { height: 7px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
 .cr-track-fill { display: block; height: 100%; width: 0; background: #2f7bd8; transition: width 0.3s; }
 .cr-track.energy .cr-track-fill { background: #d98a1c; }
