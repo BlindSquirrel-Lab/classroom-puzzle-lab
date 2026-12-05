@@ -651,9 +651,9 @@
       }
       if (level !== "challenge") wrong.forEach(function (b) { b.cell.classList.add("wrong"); });
       var parts = [];
-      if (wrong.length) parts.push(wrong.length + (wrong.length === 1 ? " letter is" : " letters are") + " not right yet" + (level !== "challenge" ? " (marked in red)" : ""));
+      if (wrong.length) parts.push(wrong.length + (wrong.length === 1 ? " letter is" : " letters are") + " not right" + (level !== "challenge" ? " (marked in red)" : ""));
       if (empty) parts.push(empty + (empty === 1 ? " box is" : " boxes are") + " still empty");
-      setMessage("Not yet: " + parts.join(", and ") + "." +
+      setMessage("Not quite: " + parts.join(", and ") + "." +
         (level === "challenge" && checksUsed === checkLimit() ? " That was your last check that counts. You can keep going, but this message won't earn a star." : ""), "bad");
     }
 
