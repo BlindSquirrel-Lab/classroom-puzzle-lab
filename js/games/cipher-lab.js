@@ -117,6 +117,7 @@
     var mode = "crack";            // Challenge only: "crack" or "make"
     var view = PackLoader.safeGet(VIEW_KEY) === "strip" ? "strip" : "wheel";
     var msg, key, wheelKey, boxes, solved, attempted, hintCard, touched = false;
+    var hintsUsed = 0;   // hints past hintLimit() still work, but the round no longer counts as a win
     var used = {};
 
     root.appendChild(el("p", { class: "how-to", text: "Crack the secret message! Use the code key to turn each code letter back into a real letter." }));
@@ -343,7 +344,7 @@
       if (mode !== "crack" || solved || !boxes || !boxes.length) return;
       var what = code === "pigpen" ? "That symbol" : "Code " + codeLetter;
       var b = boxes.filter(function (x) { return x.code === codeLetter; })[0];
-      if (!b) { setMessage(code === "pigpen" ? "That symbol isn't in this message." : "There's no code " + codeLetter + " in this message.", ""); return; }
+      if (!b) { setMessage(code === "pigpen" ? "That symbol isn't in this message." : "There's no code " + codeLetter + " in this message.", "bad"); return; }
       if (b.input.readOnly) return;
       b.input.value = real;
       var dup = typed(b);
@@ -439,13 +440,14 @@
       msg = pickMessage();
       key = code !== "caesar" ? 0 : level === "easy" ? 1 + Math.floor(Math.random() * 6) : 1 + Math.floor(Math.random() * 25);
       wheelKey = level === "easy" ? key : 0;
-      solved = false; attempted = false; touched = false;
+      solved = false; attempted = false; touched = false; hintsUsed = 0;
       setMessage("", "");
       drawKeyPanel();
       drawPaper();
       drawSide();
       drawCrack();
       checkBtn.hidden = false; hintBtn.hidden = level === "challenge"; showBtn.hidden = false; newBtn.textContent = "New message";
+      labelHint();
     }
 
     function drawModeRow() {
@@ -622,6 +624,12 @@
       if (crackByKey || (!empty && !wrong.length)) {
         solved = true;
         fillAnswer(true);
+        checkBtn.hidden = true; hintBtn.hidden = true; showBtn.hidden = true;
+        if (hintsUsed > hintLimit()) {
+          setMessage("You finished the message, but with more than " + plural(hintLimit(), "hint") + ", so it doesn't count as a win. Try a new message and use fewer hints!", "");
+          levels.mastery.result(false);
+          return;
+        }
         setMessage(crackByKey && (empty || wrong.length) ? "You cracked it! The key is " + key + ". Here is the message." : "You cracked the code!" + (code === "caesar" ? " The key was " + key + "." : ""), "good");
         levels.mastery.result(true);
         checkBtn.hidden = true; hintBtn.hidden = true; showBtn.hidden = true;
@@ -642,8 +650,24 @@
       attempted = true;
       boxes.forEach(function (o) { if (o.code === b.code) { o.input.value = o.plain; o.cell.classList.remove("wrong"); o.cell.classList.add("hinted"); } });
       markDuplicates(null, "");
-      setMessage("Hint: every " + (code === "pigpen" ? "symbol like that" : "code " + b.code) + " is a real " + b.plain + ".", "");
+      hintsUsed++;
+      var over = hintsUsed > hintLimit();
+      setMessage("Hint: every " + (code === "pigpen" ? "symbol like that" : "code " + b.code) + " is a real " + b.plain + "." +
+        (over ? " That's more than " + plural(hintLimit(), "hint") + ", so this message won't count as a win." : ""), over ? "bad" : "");
+      labelHint();
     }
+
+    // Up to a third of the different code letters can be hinted (at least 1) and the round still counts.
+    function hintLimit() {
+      var seen = {};
+      (boxes || []).forEach(function (b) { seen[b.code] = true; });
+      return Math.max(1, Math.floor(Object.keys(seen).length / 3));
+    }
+    function labelHint() {
+      var left = hintLimit() - hintsUsed;
+      hintBtn.textContent = left > 0 ? "Hint (" + left + " left)" : "Hint (won't count)";
+    }
+    function plural(n, word) { return n + " " + word + (n === 1 ? "" : "s"); }
 
     function showAnswer() {
       if (solved || mode !== "crack") return;
