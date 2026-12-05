@@ -19,7 +19,7 @@
   // Check a raw pack object. Returns { pack, errors, warnings }.
   // Bad items are skipped with a message instead of breaking the app.
   var LEVELS = ["easy", "medium", "challenge"];
-  var GAME_KEYS = ["wordGuess", "categoryMatch", "numberLogic", "fractions", "crossword", "wordSearch", "crossNumber", "factorDrop", "balanceMobiles", "fractionMobiles"];
+  var GAME_KEYS = ["wordGuess", "categoryMatch", "numberLogic", "fractions", "crossword", "wordSearch", "crossNumber", "factorDrop", "balanceMobiles", "fractionMobiles", "cipherLab"];
 
   // Reads an optional "level" tag. Returns "easy", "medium", "challenge", or "" (all levels).
   function readLevel(value, label, warnings) {
@@ -42,7 +42,8 @@
       crossNumber: { easyOperations: ["+", "-"], mediumOperations: ["+", "x"], challengeOperations: ["+", "-", "x", "/"] },
       fractions: { skills: ["lcd", "equivalent", "simplify", "compare", "add", "subtract"], maxDenominator: 20, useOnlyMyProblems: false, problems: [] },
       fractionMobiles: { pieces: [2, 3, 4, 6, 8, 12] },
-      settings: { mastery: true, sound: "on", wordGuess: { level: "", lockLevel: false }, categoryMatch: { level: "", lockLevel: false }, numberLogic: { level: "", lockLevel: false }, fractions: { level: "", lockLevel: false }, crossword: { level: "", lockLevel: false }, wordSearch: { level: "", lockLevel: false }, crossNumber: { level: "", lockLevel: false }, factorDrop: { level: "", lockLevel: false }, balanceMobiles: { level: "", lockLevel: false }, fractionMobiles: { level: "", lockLevel: false } }
+      cipherLab: { codes: ["caesar", "atbash", "pigpen"], messages: [], useOnlyMyMessages: false },
+      settings: { mastery: true, sound: "on", wordGuess: { level: "", lockLevel: false }, categoryMatch: { level: "", lockLevel: false }, numberLogic: { level: "", lockLevel: false }, fractions: { level: "", lockLevel: false }, crossword: { level: "", lockLevel: false }, wordSearch: { level: "", lockLevel: false }, crossNumber: { level: "", lockLevel: false }, factorDrop: { level: "", lockLevel: false }, balanceMobiles: { level: "", lockLevel: false }, fractionMobiles: { level: "", lockLevel: false }, cipherLab: { level: "", lockLevel: false } }
     };
 
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
@@ -222,6 +223,45 @@
         });
         if (fmPicked.length >= 2) pack.fractionMobiles.pieces = fmPicked.sort(function (a, b) { return a - b; });
         else warnings.push("Fraction pieces: pick at least 2 kinds of pieces; the usual pieces are used.");
+      }
+    }
+
+    // ---- Cipher Lab: secret messages and which codes are on ----
+    var cl = raw.cipherLab;
+    if (cl !== undefined) {
+      if (!cl || typeof cl !== "object" || Array.isArray(cl)) warnings.push("\"cipherLab\" should be in { curly brackets }; ignored.");
+      else {
+        var CODE_OK = ["caesar", "atbash", "pigpen"];
+        if (cl.codes !== undefined) {
+          if (!Array.isArray(cl.codes)) warnings.push("Cipher Lab: \"codes\" should be a list like [\"caesar\", \"pigpen\"]; all codes stay on.");
+          else {
+            var clPicked = [];
+            cl.codes.forEach(function (c) {
+              var k = String(c).trim().toLowerCase();
+              if (CODE_OK.indexOf(k) === -1) warnings.push("Cipher Lab: \"" + c + "\" is not a code. Use \"caesar\", \"atbash\", or \"pigpen\".");
+              else if (clPicked.indexOf(k) === -1) clPicked.push(k);
+            });
+            if (clPicked.length) pack.cipherLab.codes = clPicked;
+            else warnings.push("Cipher Lab: no usable codes, so all codes stay on.");
+          }
+        }
+        pack.cipherLab.useOnlyMyMessages = cl.useOnlyMyMessages === true;
+        if (cl.messages !== undefined && !Array.isArray(cl.messages)) errors.push("\"cipherLab\" → \"messages\" must be a list in [ square brackets ].");
+        else {
+          var clSeen = {};
+          (cl.messages || []).forEach(function (item, i) {
+            var text = typeof item === "string" ? item : item && item.message;
+            if (typeof text !== "string") { warnings.push("Cipher Lab message " + (i + 1) + " has no \"message\"; skipped."); return; }
+            var clean = text.toUpperCase().replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim();
+            if (/[^A-Z .,!?'\-]/.test(clean)) { warnings.push("Cipher Lab message \"" + text + "\" has numbers or symbols; skipped. Use letters, spaces, and . , ! ? ' - only."); return; }
+            if (clean.replace(/[^A-Z]/g, "").length < 3) { warnings.push("Cipher Lab message \"" + text + "\" is too short; skipped. Use at least 3 letters."); return; }
+            if (clean.length > 160) { warnings.push("Cipher Lab message \"" + text.slice(0, 30) + "...\" is longer than 160 characters; skipped."); return; }
+            if (clSeen[clean]) return;
+            clSeen[clean] = true;
+            var clue = item && typeof item === "object" && typeof item.clue === "string" ? item.clue.trim() : "";
+            pack.cipherLab.messages.push({ text: clean, clue: clue, level: item && typeof item === "object" ? readLevel(item.level, "Cipher Lab message \"" + text + "\"", warnings) : "" });
+          });
+        }
       }
     }
 

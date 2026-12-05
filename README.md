@@ -13,6 +13,7 @@ Simple puzzle games for the classroom. They run in one Chrome tab, with no login
 8. **Factor Drop**: number blocks fall. Change each block's shape to a factor pair (12 = 3 × 4 = 2 × 6) and fill whole rows.
 9. **Balance Mobiles**: every bar on a hanging mobile balances. Find the weight of each shape.
 10. **Fraction Mobiles**: balance a mobile with fractions. Three kinds of puzzle: *Missing fraction* (3/4 = ?/8), *Fraction shapes* (the mobile weighs 1; what fraction is each shape?), and *Fraction pieces* (hang 1/2, 1/4 ... pieces until they balance a shaded fraction).
+11. **Cipher Lab**: crack secret messages in Caesar, Atbash or Pigpen code with a turning code wheel, or make a code for a partner.
 
 All words and categories come from a **Teacher Content Pack** you can edit.
 
@@ -158,6 +159,22 @@ To choose which pieces it uses, check the boxes under **Fraction Mobiles pieces*
 }
 ```
 
+**Cipher Lab** has built-in messages for grades 3 to 8, and you can add your own. Students crack a message by typing the real letter under each code letter; typing one letter fills every box with the same code letter. **Caesar** uses a code wheel: the middle shows the key number, and students turn the outer ring (drag it, or use the arrow buttons) so the code letters line up with the real letters inside. **Atbash** flips the alphabet (A is Z). **Pigpen** draws each letter as the lines around it in a grid. **Make a code** lets students type a message, pick a key, and copy or print the coded version for a partner.
+
+Add your own messages in the pack (letters, spaces and . , ! ? ' - only, up to 160 characters). A clue and a level are optional:
+
+```
+"cipherLab": {
+  "codes": ["caesar", "atbash", "pigpen"],
+  "messages": [
+    { "message": "SPELLING TEST ON FRIDAY", "clue": "Something coming up this week", "level": "medium" }
+  ],
+  "useOnlyMyMessages": false
+}
+```
+
+Uncheck a code under **Cipher Lab codes** on the Teacher page to hide it from students.
+
 **Typing rules that matter:**
 - Every word goes inside `"double quotes"`.
 - Put a comma between items, but **not** after the last item in a list.
@@ -227,6 +244,7 @@ Every game has **Easy**, **Medium**, and **Challenge**.
 | **Balance Mobiles** | 1 bar, 2 shapes, total shown, 1 hint | 2 bars, 3 shapes, total shown, 1 hint | 3 bars, 4 shapes, one weight given instead of the total, no hints |
 | **Fraction Mobiles** | Missing fraction: 3/4 = ?/8. Fraction shapes: 2 shapes | Missing top or bottom number, or a sum like 3/4 = 1/4 + ?/8. Fraction shapes: 3 shapes | Two missing fractions on a hanging bar. Fraction shapes: 4 shapes, no hints |
 | **Fraction pieces** | Make 1, 1/2, or 3/4 with halves and fourths, labels on | Any fraction up to 1, with thirds, sixths, eighths and one extra piece that may not help | Two bars (A and B) must both balance; piece labels hidden so students read the shading; no hints |
+| **Cipher Lab** | Short messages. Caesar key (1 to 6) given; Pigpen shows each symbol under its letter | Sentences. Caesar key hidden, with a hint card ("code X = real E"); Pigpen shows the grid only | Two sentences, no hints. Caesar crack tool: letter-count bars, "Try X as E", short-word helper and a live preview. Make a code |
 | **Factor Drop** | 8 wide, numbers up to 20, slow, 6 rows to win | 10 wide, up to 30, 8 rows | 12 wide, up to 40, speeds up, no landing shadow, 10 rows |
 
 ### Give a word or puzzle a level (optional)
@@ -332,7 +350,8 @@ Classroom-Puzzle-Lab/
         ├── word-search.js
         ├── cross-number.js
         ├── factor-drop.js
-        └── mobiles.js          Balance Mobiles and Fraction Mobiles
+        ├── mobiles.js          Balance Mobiles and Fraction Mobiles
+        └── cipher-lab.js       Cipher Lab (Caesar, Atbash, Pigpen)
 ```
 
 **Adding a game later:** make a new file in `js/games/`, have it call `PuzzleLab.registerGame({...})` like the others, and add one `<script>` line for it in `index.html`. It shows up on the home screen automatically.

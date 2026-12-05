@@ -300,4 +300,24 @@
     }
     return "That's Fraction Mobiles! Pick Missing fraction, Fraction shapes, or Fraction pieces at the top.";
   });
+
+  // Cipher Lab, Easy Caesar: read the wheel, type real letters, check.
+  Demo.register("cipher-lab", async function (d) {
+    if (d.button("Crack a message")) await d.click(d.button("Crack a message"));
+    if (d.button("Caesar")) await d.click(d.button("Caesar"));
+    var st = d.peek();
+    await d.say("This message is in secret code. Each letter was moved forward " + st.key + " places in the alphabet.", d.$(".cl-paper"));
+    await d.say("The wheel is the key. The middle shows the key number: " + st.key + ".", d.$(".cl-wheel"));
+    await d.say("Find a code letter on the outer ring. The real letter is right inside it, on the inner ring.", d.$(".cl-wheel"));
+    var letters = st.plain.toUpperCase().split("").filter(function (c) { return c >= "A" && c <= "Z"; });
+    var boxes = d.$$(".cl-box");
+    for (var i = 0; i < boxes.length && i < letters.length; i++) {
+      if (boxes[i].value) continue;
+      await d.typeInto(boxes[i], letters[i]);
+      if (i === 0) await d.say("Typing a letter fills every box with the same code letter.", d.$(".cl-paper"));
+    }
+    await d.click(d.button("Check"));
+    await d.say("Cracked! Medium hides the key. Challenge uses letter counts to find it.", d.$(".cl-main .message") || d.$(".cl-paper"));
+    return "That's Cipher Lab! Try Atbash and Pigpen too, or Make a code for a partner.";
+  });
 })();

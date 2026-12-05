@@ -45,6 +45,8 @@
         "; largest denominator " + p.fractions.maxDenominator + "; " + p.fractions.problems.length + " problem(s) of your own" +
         (p.fractions.useOnlyMyProblems ? " (only these are used when there are enough)" : ""),
       "Fraction Mobiles pieces: " + p.fractionMobiles.pieces.map(function (d) { return PIECE_NAMES[d]; }).join(", "),
+      "Cipher Lab: codes on: " + p.cipherLab.codes.map(function (c) { return CODE_NAMES[c]; }).join(", ") + "; " + p.cipherLab.messages.length + " message(s) of your own" +
+        (p.cipherLab.useOnlyMyMessages ? " (only these are used)" : " (plus built-in messages)"),
       "Starting levels: " + GAMES.map(function (g) {
         var s = p.settings[g.key];
         return g.name + " " + (s.level ? s.level + (s.lockLevel ? " (locked)" : "") : "students choose");
@@ -169,8 +171,10 @@
     { key: "crossNumber", id: "cross-number", name: "Cross-Number" },
     { key: "factorDrop", id: "factor-drop", name: "Factor Drop" },
     { key: "balanceMobiles", id: "balance-mobiles", name: "Balance Mobiles" },
-    { key: "fractionMobiles", id: "fraction-mobiles", name: "Fraction Mobiles" }
+    { key: "fractionMobiles", id: "fraction-mobiles", name: "Fraction Mobiles" },
+    { key: "cipherLab", id: "cipher-lab", name: "Cipher Lab" }
   ];
+  var CODE_NAMES = { caesar: "Caesar", atbash: "Atbash", pigpen: "Pigpen" };
   var LEVEL_NAMES = { easy: "Easy", medium: "Medium", challenge: "Challenge" };
   var PIECE_NAMES = { 2: "halves", 3: "thirds", 4: "fourths", 5: "fifths", 6: "sixths", 8: "eighths", 10: "tenths", 12: "twelfths" };
   var controls = {};
@@ -194,6 +198,17 @@
       lab.appendChild(box);
       lab.appendChild(document.createTextNode(" " + PIECE_NAMES[d] + " (1/" + d + ")"));
       pw.appendChild(lab);
+    });
+    var clCodes = PackLoader.load().pack.cipherLab.codes;
+    var cw = $("cl-codes");
+    cw.innerHTML = "";
+    Object.keys(CODE_NAMES).forEach(function (c) {
+      var box = make("input", { type: "checkbox", id: "cl-code-" + c, value: c });
+      box.checked = clCodes.indexOf(c) !== -1;
+      var lab = make("label", { for: "cl-code-" + c, class: "lock-label" });
+      lab.appendChild(box);
+      lab.appendChild(document.createTextNode(" " + CODE_NAMES[c]));
+      cw.appendChild(lab);
     });
     $("mastery-on").checked = settings.mastery !== false;
     $("sound-setting").value = settings.sound || "on";
@@ -234,6 +249,8 @@
     raw.numberLogic.mediumOperations = $("nl-medium-ops").value.split(",");
     var picked = Object.keys(PIECE_NAMES).filter(function (d) { return $("fm-piece-" + d).checked; }).map(Number);
     raw.fractionMobiles = { pieces: picked.length >= 2 ? picked : [2, 3, 4, 6, 8, 12] };
+    var clPicked = Object.keys(CODE_NAMES).filter(function (c) { return $("cl-code-" + c).checked; });
+    raw.cipherLab = Object.assign({}, raw.cipherLab || {}, { codes: clPicked.length ? clPicked : ["caesar", "atbash", "pigpen"] });
     GAMES.forEach(function (g) {
       raw.settings[g.key] = { level: controls[g.key].sel.value, lockLevel: controls[g.key].lock.checked };
     });
