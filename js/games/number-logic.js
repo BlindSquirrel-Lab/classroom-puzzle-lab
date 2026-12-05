@@ -392,6 +392,7 @@
 
   PuzzleLab.registerGame({
     id: "number-logic",
+    tagline: "Number-grid puzzles",
     settingsKey: "numberLogic",
     defaultLevel: "easy",
     title: "Number Logic",

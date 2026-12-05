@@ -490,6 +490,7 @@
 
   PuzzleLab.registerGame({
     id: "factor-drop",
+    tagline: "Falling blocks and factor pairs",
     settingsKey: "factorDrop",
     defaultLevel: "easy",
     title: "Factor Drop",

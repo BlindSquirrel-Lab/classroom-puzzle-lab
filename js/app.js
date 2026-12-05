@@ -38,7 +38,9 @@
 
   function pick(list) { return list[Math.floor(Math.random() * list.length)]; }
 
+  // A game may add tagline: a short line for its card on the site home page.
   function registerGame(game) { games.push(game); }
+  function listGames() { return games.slice(); }
 
   // ---------- Levels ----------
   // Most games have 3 levels. A game can list its own (for example
@@ -311,6 +313,7 @@
 
   window.PuzzleLab = {
     registerGame: registerGame,
+    listGames: listGames,
     start: start,
     el: el,
     shuffle: shuffle,

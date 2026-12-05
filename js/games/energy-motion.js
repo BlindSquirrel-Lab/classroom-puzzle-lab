@@ -883,6 +883,7 @@
 
   PuzzleLab.registerGame({
     id: "energy-motion",
+    tagline: "Sub races and bumping balls",
     settingsKey: "energyMotion",
     defaultLevel: "easy",
     levels: ["easy", "medium", "intermediate", "challenge"],   // Intermediate shows only in the sub race

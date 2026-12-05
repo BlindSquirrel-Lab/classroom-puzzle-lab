@@ -792,6 +792,7 @@
 
   PuzzleLab.registerGame({
     id: "cipher-lab",
+    tagline: "Crack secret codes",
     settingsKey: "cipherLab",
     defaultLevel: "easy",
     demoLevel: "easy",
