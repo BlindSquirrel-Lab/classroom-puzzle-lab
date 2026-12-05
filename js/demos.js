@@ -344,13 +344,13 @@
       await d.say("The energy didn't disappear. It moved into pushing, heat and sound.", d.$(".em-wrap .message"));
     }
     if (act("Bump!")) {
-      await d.say("Last: Bump! A rolling ball passes its energy to a small ball.", act("Bump!"));
+      await d.say("Last: Bump! The blue ball rolls down a ramp (or gets a push) and passes its energy to the red ball.", act("Bump!"));
       await d.click(act("Bump!"));
-      await d.say("Predict which bump sends the small ball farther.", d.$(".em-stage"));
+      await d.say("Predict which bump sends the red ball farther. The green bars show motion energy.", d.$(".em-stage"));
       await d.click(choice(d.peek().answer));
       await d.click(d.button("Roll it!"));
       await d.wait(6000);
-      await d.say("Faster or bigger balls carry more motion energy, so they pass on more.", d.$(".em-wrap .message"));
+      await d.say("A higher start or a heavier ball gives more energy to pass on, so the red ball rolls farther.", d.$(".em-wrap .message"));
     }
     return "That's Energy into Motion! Try Medium and Challenge for harder rounds.";
   });

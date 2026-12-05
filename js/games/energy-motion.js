@@ -15,8 +15,10 @@
 //          Medium: 3 right places mixed with 3 wrong ones.
 //          Challenge: as Medium, plus pick where MOST of the energy went.
 //   bump   Easy: compare two bumps that differ in one thing.
-//          Medium: drag the flag to where the small ball will stop (within 1 step wins).
-//          Challenge: pick speed and size to stop the ball on a target number.
+//          Medium: drag the flag to where the red ball will stop (within 1 step wins).
+//          Challenge: pick the start and the ball to stop the red ball on a target number.
+//          The blue ball starts on the flat floor (a push) or on a low, middle or high ramp,
+//          and weighs 1x, 2x or 3x. Energy bars show the energy moving at the bump.
 //
 // Teacher pack: "energyMotion": { "activities": ["race", "where", "bump"] }
 (function () {
@@ -71,11 +73,12 @@
   function chime() { tone([{ hz: 660, len: 0.5, vol: 0.06 }, { hz: 990, len: 0.6, vol: 0.04, at: 0.12 }]); }
 
   // ---------- Drawings ----------
-  // A track from x0 with 11 marks (0 to 10), "step" pixels apart.
-  function track(x0, step, y, labels) {
+  // A track from x0 with marks 0 to n (10 unless given), "step" pixels apart.
+  function track(x0, step, y, labels, n) {
+    n = n || 10;
     var g = S("g", { class: "em-track" });
-    g.appendChild(S("line", { x1: x0, y1: y, x2: x0 + step * 10, y2: y, class: "em-track-line" }));
-    for (var i = 0; i <= 10; i++) {
+    g.appendChild(S("line", { x1: x0, y1: y, x2: x0 + step * n, y2: y, class: "em-track-line" }));
+    for (var i = 0; i <= n; i++) {
       g.appendChild(S("line", { x1: x0 + i * step, y1: y - 5, x2: x0 + i * step, y2: y + 5, class: "em-track-line" }));
       if (labels) g.appendChild(S("text", { x: x0 + i * step, y: y + 20, "text-anchor": "middle", class: "em-num", text: String(i) }));
     }
@@ -97,10 +100,34 @@
     g.appendChild(S("text", { x: -30, y: 4, "text-anchor": "middle", class: "em-sub-label", text: label }));
     return outer;
   }
-  function ball(r, cls) {
+  // A ball sitting on (0, 0), with its weight written on it ("2×"). It spins around its center.
+  function bumpBall(r, cls, label) {
     var g = S("g", { class: "em-ball " + (cls || "") });
-    g.appendChild(S("circle", { cx: 0, cy: -r, r: r }));
-    g.appendChild(S("path", { d: "M " + (-r * 0.5) + " " + (-r * 1.3) + " a " + r * 0.6 + " " + r * 0.6 + " 0 0 1 " + r * 0.6 + " -" + r * 0.25, class: "em-shine" }));
+    var spin = S("g");
+    spin.appendChild(S("circle", { cx: 0, cy: -r, r: r }));
+    spin.appendChild(S("path", { d: "M " + (-r * 0.5) + " " + (-r * 1.3) + " a " + r * 0.6 + " " + r * 0.6 + " 0 0 1 " + r * 0.6 + " -" + r * 0.25, class: "em-shine" }));
+    g.appendChild(spin);
+    g.appendChild(S("text", { x: 0, y: -r + 4, "text-anchor": "middle", class: "em-ball-text" + (r < 13 ? " small" : ""), text: label }));
+    g.r = r; g.spin = spin;
+    return g;
+  }
+  // Roll a ball: its contact point goes to (x, y) and it turns around its own center.
+  function rollTo(b, x, y, deg) {
+    b.setAttribute("transform", "translate(" + x + " " + y + ")");
+    b.spin.setAttribute("transform", "rotate(" + (deg || 0) + " 0 " + (-b.r) + ")");
+  }
+  // A small green bar for motion energy; bar.set(x, topY, energy, side).
+  // side "left": the bar ends at x (sits to the left); "right": it starts at x.
+  var BAR_W = 56, BAR_MAX = 13;
+  function energyBar() {
+    var g = S("g", { class: "em-ebar" });
+    g.appendChild(S("rect", { x: 0, y: 0, width: BAR_W, height: 8, rx: 2, class: "em-bar-back" }));
+    var fill = S("rect", { x: 0, y: 0, width: 0, height: 8, rx: 2, class: "em-bar-fill" });
+    g.appendChild(fill);
+    g.set = function (x, y, e, side) {
+      g.setAttribute("transform", "translate(" + (side === "left" ? x - BAR_W : x) + " " + y + ")");
+      fill.setAttribute("width", Math.max(0, Math.min(1, e / BAR_MAX)) * BAR_W);
+    };
     return g;
   }
   function flagShape() {
@@ -132,12 +159,21 @@
       traps: ["It disappeared", "It turned into light", "It got stored in the top for later"] }
   ];
 
-  // ---------- Bump! distances (whole steps) ----------
-  // How far the small ball rolls after the bump. Faster and bigger send it farther.
-  var SPEEDS = ["slow", "medium", "fast"], SIZES = ["small", "medium", "big"];
-  var BUMP = { small: { slow: 1, medium: 2, fast: 4 }, medium: { slow: 2, medium: 4, fast: 8 }, big: { slow: 3, medium: 6, fast: 10 } };
+  // ---------- Bump! ----------
+  // The blue ball starts on the flat floor (with a push) or at the top of a low, middle or
+  // high ramp. A higher start gives more energy; a heavier ball carries more energy.
+  // Steps the red ball rolls = start energy (1 to 4) x the blue ball's weight (1x to 3x), 1 to 12.
+  var STARTS = ["flat", "low", "middle", "high"], SIZES = ["small", "medium", "big"];
+  var START_E = { flat: 1, low: 2, middle: 3, high: 4 };
+  var RAMP_H = { flat: 0, low: 30, middle: 60, high: 90 };
+  var WEIGHT = { small: 1, medium: 2, big: 3 };
+  var KEEP = { small: 0, medium: 0.5, big: 1 };   // steps the blue ball rolls on after the bump (heavier keeps some energy)
   var RADIUS = { small: 11, medium: 15, big: 20 };
-  var SPEED_WORD = { slow: "Slow", medium: "Medium", fast: "Fast" }, SIZE_WORD = { small: "Small", medium: "Medium", big: "Big" };
+  var START_WORD = { flat: "Flat floor (a push)", low: "Low ramp", middle: "Middle ramp", high: "High ramp" };
+  var START_SHORT = { flat: "flat floor", low: "low ramp", middle: "middle ramp", high: "high ramp" };
+  var SIZE_WORD = { small: "Small 1×", medium: "Medium 2×", big: "Big 3×" };
+  var BUMP_STEPS = 12;
+  function bumpDist(s) { return START_E[s.start] * WEIGHT[s.size]; }
 
   function mount(root, pack, levelInfo) {
     SOUND_SETTING = (pack && pack.settings && pack.settings.sound) || "on";
@@ -414,7 +450,7 @@
       function drawThing(kind) {
         var g = S("g", {});
         if (kind === "sub") g.appendChild(subShape(false, ""));
-        else if (kind === "ball") { g.appendChild(ball(16, "em-soccer")); }
+        else if (kind === "ball") { g.appendChild(bumpBall(16, "em-soccer", "")); }
         else if (kind === "bike") {
           g.appendChild(S("circle", { cx: -48, cy: -16, r: 16, class: "em-wheel" }));
           g.appendChild(S("circle", { cx: 0, cy: -16, r: 16, class: "em-wheel" }));
@@ -517,97 +553,203 @@
     // =====================================================================
     // Bump!
     // =====================================================================
-    function bump() {
-      var W = 660, X0 = 110, STEP = 50;
-      howTo.textContent = level === "easy"
-        ? "A rolling ball bumps a small ball. Which bump sends the small ball farther?"
-        : level === "medium"
-          ? "A rolling ball bumps a small ball. Drag the flag to where you think the small ball will stop, then press Roll it!"
-          : "Pick a speed and a size so the small ball stops right on the target number.";
+    function stepsWord(n) { return n + (n === 1 ? " step" : " steps"); }
 
+    // One lane: floor, ramp (or none), track, the blue ball, the red ball and their energy bars.
+    function bumpLane(svg, Y) {
+      var lane = { Y: Y, X0: 200, STEP: 36, RX0: 20, RX1: 150, FLAT_X: 55 };
+      var rampEl = S("path", { class: "em-ramp" });
+      var rampLabel = S("text", { class: "em-small", "text-anchor": "middle" });
+      var push = S("g", { class: "em-push" });
+      push.appendChild(S("path", { d: "M -34 -6 L -14 -6 L -14 -11 L -4 0 L -14 11 L -14 6 L -34 6 Z" }));
+      push.appendChild(S("text", { x: -40, y: 5, "text-anchor": "end", class: "em-small", text: "push" }));
+      svg.appendChild(rampEl); svg.appendChild(rampLabel);
+      svg.appendChild(track(lane.X0, lane.STEP, Y, true, BUMP_STEPS));
+      svg.appendChild(push);
+      lane.red = bumpBall(RADIUS.small, "em-small-ball", "1×");
+      svg.appendChild(lane.red);
+      lane.barM = energyBar(); lane.barR = energyBar();
+      svg.appendChild(lane.barM); svg.appendChild(lane.barR);
+      lane.mover = null;
+      // The blue ball's path from the top of the ramp to the floor, by distance rolled. Its
+      // center slides along a line just above the slope until it is one radius above the floor;
+      // from there it rolls along the floor. Returns where to draw it (x, y = the point under
+      // its center), the length of the ramp part, and where that part ends (footX).
+      lane.rampPath = function (dist) {
+        var h = RAMP_H[lane.s.start], L = lane.RX1 - lane.RX0 - 14, len = Math.sqrt(L * L + h * h), r = RADIUS[lane.s.size];
+        var sin = h / len, cos = L / len;
+        var x0 = lane.RX0 + 14 + r * sin, y0 = Y - h - r * cos;     // center at the top
+        var total = (h + r * cos - r) / sin;                         // until the center is r above the floor
+        var d = Math.min(dist, total);
+        return { x: x0 + cos * d, y: y0 + sin * d + r, total: total, footX: x0 + cos * total };
+      };
+      lane.setup = function (s) {
+        lane.s = s;
+        var h = RAMP_H[s.start];
+        rampEl.setAttribute("d", h ? "M " + lane.RX0 + " " + (Y - h) + " L " + lane.RX1 + " " + Y + " L " + lane.RX0 + " " + Y + " Z" : "");
+        rampLabel.textContent = h ? START_WORD[s.start] : "";
+        rampLabel.setAttribute("x", (lane.RX0 + lane.RX1) / 2 - 20); rampLabel.setAttribute("y", Y + 20);
+        var b = bumpBall(RADIUS[s.size], "em-mover w" + WEIGHT[s.size], WEIGHT[s.size] + "×");
+        if (lane.mover) lane.mover.parentNode.replaceChild(b, lane.mover); else svg.insertBefore(b, lane.red);
+        lane.mover = b;
+        var p = h ? lane.rampPath(0) : { x: lane.FLAT_X, y: Y };
+        lane.place(p.x, p.y, 0, lane.X0, 0, 0, 0);   // no motion energy yet: it is not moving
+        moveTo(push, lane.FLAT_X - RADIUS[s.size], Y - RADIUS[s.size]);
+        push.style.display = h ? "none" : "";
+      };
+      lane.place = function (mx, my, mdeg, rx, rdeg, eM, eR) {
+        var r = RADIUS[lane.s.size];
+        rollTo(lane.mover, mx, my, mdeg);
+        rollTo(lane.red, rx, Y, rdeg);
+        // The blue ball's bar sits to its left and the red ball's to its right, so they never overlap.
+        lane.barM.set(mx + 6, my - 2 * r - 12, eM, "left");
+        lane.barR.set(rx - 6, Y - 2 * RADIUS.small - 12, eR, "right");
+      };
+      lane.hidePush = function () { push.style.display = "none"; };
+      return lane;
+    }
+
+    // Animate one bump: the blue ball rolls down the ramp (or gets a push), rolls along the
+    // floor, hits the red ball, and passes most of its energy on. Then the red ball rolls d steps.
+    function runBump(svg, lane, then) {
+      var s = lane.s, r = RADIUS[s.size], h = RAMP_H[s.start], d = bumpDist(s);
+      var E = d + KEEP[s.size];                       // energy the blue ball carries at the bottom
+      var hitX = lane.X0 - RADIUS.small - r, Y = lane.Y;
+      // One speed (pixels per ms) for the whole trip: the ball speeds up down the ramp and
+      // leaves it at exactly the speed it keeps on the floor, so there is no pause at the foot.
+      var V = { flat: 0.14, low: 0.2, middle: 0.27, high: 0.34 }[s.start];
+      var path = h ? lane.rampPath(0).total : 0;
+      var foot = h ? { x: lane.rampPath(0).footX, y: Y, dist: path } : { x: lane.FLAT_X, y: Y, dist: 0 };
+      var down = h ? 2 * path / V : 300;              // on the ramp (u*u ends at speed V), or the push
+      var flat = (hitX - foot.x) / V;
+      var pass = 600, roll = 600 + 140 * d, keep = KEEP[s.size] * lane.STEP;
+      var total = down + flat + pass + roll, hit = false;
+      animate(total, function (p) {
+        var t = p * total;
+        if (t < down) {
+          var u = t / down;
+          if (h) {
+            var e = u * u, q = lane.rampPath(e * path);
+            // Rolling down: height turns into motion energy, so the bar grows.
+            lane.place(q.x, q.y, e * path / r * 57.3, lane.X0, 0, E * e, 0);
+          } else {
+            lane.place(lane.FLAT_X, Y, 0, lane.X0, 0, E * u, 0);   // the push gives it its energy
+          }
+        } else if (t < down + flat) {
+          lane.hidePush();
+          var u2 = (t - down) / flat, x = foot.x + (hitX - foot.x) * u2;
+          lane.place(x, Y, (foot.dist + x - foot.x) / r * 57.3, lane.X0, 0, E, 0);
+        } else if (t < down + flat + pass) {
+          if (!hit) { hit = true; clunk(); svg.classList.add("em-shake"); later(function () { svg.classList.remove("em-shake"); }, 200); }
+          var u3 = (t - down - flat) / pass;
+          // The handoff: the green moves from the blue ball's bar to the red ball's bar.
+          lane.place(hitX, Y, (foot.dist + hitX - foot.x) / r * 57.3, lane.X0, 0, E - d * u3, d * u3);
+        } else {
+          var u4 = (t - down - flat - pass) / roll, e4 = easeOut(u4), em = easeOut(Math.min(1, u4 * 2));
+          var mx = hitX + keep * em, rx = lane.X0 + d * lane.STEP * e4;
+          lane.place(mx, Y, (foot.dist + mx - foot.x) / r * 57.3, rx, (rx - lane.X0) / RADIUS.small * 57.3, KEEP[s.size] * (1 - em), d * (1 - e4));
+        }
+      }, then);
+    }
+
+    // Option 5: say why, after each bump.
+    function whyBump(s) {
+      var d = bumpDist(s), w = WEIGHT[s.size];
+      var who = s.size === "small" ? "The small blue ball (1×, the same weight as the red ball)" : "The " + s.size + " blue ball (" + w + "× as heavy as the red ball)";
+      var from = s.start === "flat" ? " got a push on the flat floor, so it had only a little energy."
+        : " rolled down the " + START_SHORT[s.start] + (s.start === "low" ? ", so it had some energy." : s.start === "middle" ? ", so it had more energy." : ", so it had the most energy.");
+      var after = s.size === "small" ? " It weighs the same as the red ball, so it passed on all its energy and stopped."
+        : " Because it is heavier than the red ball, it kept a little energy and rolled a bit farther after the bump.";
+      return who + from + " It passed its energy to the red ball, which rolled " + stepsWord(d) + "." + after;
+    }
+
+    function bump() {
+      var W = 660;
+      howTo.textContent = level === "easy"
+        ? "The blue ball rolls and bumps the red ball. Which bump sends the red ball farther?"
+        : level === "medium"
+          ? "The blue ball rolls and bumps the red ball. Drag the flag to where you think the red ball will stop, then press Roll it!"
+          : "Pick where the blue ball starts and how heavy it is, so the red ball stops right on the target.";
       if (level === "easy") return bumpCompare();
-      var setup = { speed: SPEEDS[rand(0, 2)], size: SIZES[rand(0, 2)] };
-      var target = null, guess = 5, done = false;
+
+      var setup = { start: STARTS[rand(0, 3)], size: SIZES[rand(0, 2)] };
+      var target = null, guess = 6, done = false;
       if (level === "challenge") {
         var reach = [];
-        SIZES.forEach(function (z) { SPEEDS.forEach(function (s) { if (reach.indexOf(BUMP[z][s]) === -1) reach.push(BUMP[z][s]); }); });
+        SIZES.forEach(function (z) { STARTS.forEach(function (st) { var v = bumpDist({ start: st, size: z }); if (reach.indexOf(v) === -1) reach.push(v); }); });
         target = reach[rand(0, reach.length - 1)];
-        setup = { speed: null, size: null };
+        setup = { start: null, size: null };
       }
-      var H = 170, Y = 110;
-      var svg = S("svg", { viewBox: "0 0 " + W + " " + H, class: "em-svg em-bump-svg", role: "img", "aria-label": "Bump track" });
+      var H = 205, Y = 150;
+      var svg = S("svg", { viewBox: "0 0 " + W + " " + H, class: "em-svg em-bump-svg", role: "img", "aria-label": "Bump track with a ramp" });
       svg.appendChild(S("rect", { x: 0, y: 0, width: W, height: H, rx: 12, class: "em-sky" }));
       svg.appendChild(S("rect", { x: 0, y: Y, width: W, height: H - Y, class: "em-floor" }));
+      svg.appendChild(S("text", { x: W - 12, y: 22, "text-anchor": "end", class: "em-small", text: "Green bar = motion energy" }));
       if (target !== null) {
-        svg.appendChild(S("rect", { x: X0 + target * STEP - 18, y: Y - 6, width: 36, height: 12, rx: 3, class: "em-target" }));
-        svg.appendChild(S("text", { x: X0 + target * STEP, y: 34, "text-anchor": "middle", class: "em-target-text", text: "Target: " + target }));
+        var lx = 200 + target * 36;
+        // The target is a red golf flag in a hole.
+        svg.appendChild(S("ellipse", { cx: lx, cy: Y, rx: 13, ry: 4, class: "em-hole" }));
+        svg.appendChild(S("line", { x1: lx, y1: Y, x2: lx, y2: Y - 62, class: "em-golf-pole" }));
+        svg.appendChild(S("path", { d: "M " + lx + " " + (Y - 62) + " L " + (lx + 26) + " " + (Y - 53) + " L " + lx + " " + (Y - 44) + " Z", class: "em-golf-flag" }));
+        svg.appendChild(S("text", { x: Math.min(lx, W - 48), y: Y - 70, "text-anchor": "middle", class: "em-target-text", text: "Target: " + target }));   // kept inside the picture
       }
-      svg.appendChild(track(X0, STEP, Y, true));
+      var lane = bumpLane(svg, Y);
       var flag = null;
       if (level === "medium") { flag = flagShape(); svg.appendChild(flag); }
-      var mover = ball(RADIUS[setup.size || "medium"], "em-mover");
-      var small = ball(RADIUS.small, "em-small-ball");
-      svg.appendChild(mover); svg.appendChild(small);
+      function show() { lane.setup({ start: setup.start || "flat", size: setup.size || "medium" }); }
+      show();
       stage.appendChild(svg);
       var logBox = el("div", { class: "em-log" });
       stage.appendChild(logBox);
       drawLog();
 
-      function placeStart() {
-        var r = RADIUS[setup.size || "medium"];
-        var old = mover;
-        mover = ball(r, "em-mover");
-        old.parentNode.replaceChild(mover, old);
-        moveTo(mover, X0 - RADIUS.small - r - 50, Y);
-        moveTo(small, X0, Y);
-      }
-      placeStart();
       function setFlag(v) {
-        guess = Math.max(0, Math.min(10, Math.round(v)));
-        if (flag) moveTo(flag, X0 + guess * STEP, Y);
+        guess = Math.max(0, Math.min(BUMP_STEPS, Math.round(v)));
+        if (flag) moveTo(flag, lane.X0 + guess * lane.STEP, Y);
         if (slider) { slider.value = String(guess); guessOut.textContent = String(guess); }
       }
       var slider = null, guessOut = null;
       if (level === "medium") {
-        controls.appendChild(el("p", { class: "em-q", text: "The rolling ball: " + SPEED_WORD[setup.speed].toLowerCase() + " speed, " + SIZE_WORD[setup.size].toLowerCase() + " size. Where will the small ball stop?" }));
+        controls.appendChild(el("p", { class: "em-q", text: "The blue ball: " + SIZE_WORD[setup.size].toLowerCase() + ", starting " + (setup.start === "flat" ? "on the flat floor with a push" : "at the top of the " + START_SHORT[setup.start]) + ". Where will the red ball stop?" }));
         guessOut = el("span", { class: "em-count" });
-        slider = el("input", { type: "range", min: "0", max: "10", step: "1", class: "em-slider", "aria-label": "Your guess: where the small ball stops" });
+        slider = el("input", { type: "range", min: "0", max: String(BUMP_STEPS), step: "1", class: "em-slider", "aria-label": "Your guess: where the red ball stops" });
         slider.addEventListener("input", function () { setFlag(parseInt(slider.value, 10)); });
         controls.appendChild(el("div", { class: "button-row em-stepper" }, [el("span", { class: "label", text: "My guess:" }), slider, guessOut]));
-        setFlag(5);
+        setFlag(6);
         // Drag the flag on the picture too.
         var dragging = false;
-        function toStep(e) { var r = svg.getBoundingClientRect(); return ((e.clientX - r.left) * W / r.width - X0) / STEP; }
+        var toStep = function (e) { var b = svg.getBoundingClientRect(); return ((e.clientX - b.left) * W / b.width - lane.X0) / lane.STEP; };
         svg.addEventListener("pointerdown", function (e) { if (done) return; dragging = true; setFlag(toStep(e)); try { svg.setPointerCapture(e.pointerId); } catch (x) { /* ok */ } });
         svg.addEventListener("pointermove", function (e) { if (dragging) setFlag(toStep(e)); });
         svg.addEventListener("pointerup", function () { dragging = false; });
-        peek.answer = BUMP[setup.size][setup.speed];
+        peek.answer = bumpDist(setup);
         peek.setGuess = setFlag;
       } else {
-        controls.appendChild(el("p", { class: "em-q", text: "Pick the rolling ball's speed and size." }));
-        var sp = choiceRow("Speed", SPEEDS.map(function (s) { return [s, SPEED_WORD[s]]; }), function (v) { setup.speed = v; setMessage(""); });
-        var sz = choiceRow("Size", SIZES.map(function (s) { return [s, SIZE_WORD[s]]; }), function (v) { setup.size = v; placeStart(); setMessage(""); });
-        controls.appendChild(el("div", { class: "em-pair" }, [el("span", { class: "label", text: "Speed:" }), sp]));
-        controls.appendChild(el("div", { class: "em-pair" }, [el("span", { class: "label", text: "Size:" }), sz]));
+        controls.appendChild(el("p", { class: "em-q", text: "Where does the blue ball start, and how heavy is it?" }));
+        var st = choiceRow("Start", STARTS.map(function (v) { return [v, START_WORD[v]]; }), function (v) { setup.start = v; show(); setMessage(""); });
+        var sz = choiceRow("Ball", SIZES.map(function (v) { return [v, SIZE_WORD[v]]; }), function (v) { setup.size = v; show(); setMessage(""); });
+        controls.appendChild(el("div", { class: "em-pair" }, [el("span", { class: "label", text: "Start:" }), st]));
+        controls.appendChild(el("div", { class: "em-pair" }, [el("span", { class: "label", text: "Ball:" }), sz]));
         var ways = [];
-        SIZES.forEach(function (z) { SPEEDS.forEach(function (s) { if (BUMP[z][s] === target) ways.push({ speed: s, size: z }); }); });
-        peek.answer = ways[0]; peek.pick = function (s, z) { sp.set(s); sz.set(z); setup.speed = s; setup.size = z; placeStart(); };
+        SIZES.forEach(function (z) { STARTS.forEach(function (v) { if (bumpDist({ start: v, size: z }) === target) ways.push({ start: v, size: z }); }); });
+        peek.answer = ways[0]; peek.pick = function (v, z) { st.set(v); sz.set(z); setup.start = v; setup.size = z; show(); };
       }
 
       function drawLog() {
         logBox.innerHTML = "";
         if (!bumpLog.length) return;
         logBox.appendChild(el("span", { class: "label", text: "Your bumps: " }));
-        bumpLog.slice(-6).forEach(function (r) { logBox.appendChild(el("span", { class: "em-log-item", text: SPEED_WORD[r.speed] + " + " + SIZE_WORD[r.size].toLowerCase() + " → " + r.d })); });
+        bumpLog.slice(-6).forEach(function (r) { logBox.appendChild(el("span", { class: "em-log-item", text: START_WORD[r.start].replace(" (a push)", "") + " + " + WEIGHT[r.size] + "× ball → " + r.d })); });
       }
 
       var go = btn("Roll it!", function () {
         if (done && level === "medium") return;
-        if (!setup.speed || !setup.size) { setMessage("Pick a speed and a size first.", "bad"); return; }
+        if (!setup.start || !setup.size) { setMessage("Pick a start and a ball first.", "bad"); return; }
         go.disabled = true;
-        var d = BUMP[setup.size][setup.speed];
-        runBump(svg, mover, small, setup, d, X0, STEP, Y, function () {
-          bumpLog.push({ speed: setup.speed, size: setup.size, d: d }); drawLog();
+        var d = bumpDist(setup);
+        show();
+        runBump(svg, lane, function () {
+          bumpLog.push({ start: setup.start, size: setup.size, d: d }); drawLog();
           if (level === "medium") {
             done = true;
             var off = Math.abs(guess - d), won = off <= 1;
@@ -617,7 +759,7 @@
             var won2 = d === target;
             score(won2);
             if (won2) { chime(); done = true; setMessage("Right on target! " + whyBump(setup), "good"); }
-            else { setMessage("It stopped at " + d + ", " + (d < target ? "short of" : "past") + " the target. " + (d < target ? "It needs more energy: go faster or bigger." : "Too much energy: go slower or smaller.") + " Try again.", "bad"); go.disabled = false; later(placeStart, 900); }
+            else { setMessage("It stopped at " + d + ", " + (d < target ? "short of" : "past") + " the target. " + (d < target ? "It needs more energy: start higher or use a heavier ball." : "Too much energy: start lower or use a lighter ball.") + " Try again.", "bad"); go.disabled = false; later(show, 1200); }
           }
         });
       }, true);
@@ -625,60 +767,34 @@
       buttons.appendChild(btn(level === "medium" ? "New bump" : "New target", startRound));
     }
 
-    function whyBump(s) {
-      return "A " + s.speed + ", " + s.size + "-size ball carries " + (BUMP[s.size][s.speed] >= 6 ? "lots of" : BUMP[s.size][s.speed] >= 3 ? "some" : "a little") + " motion energy. Faster and bigger balls pass on more energy, so the small ball rolls farther.";
-    }
-
-    // Animate one bump: the mover rolls in, clunks, and the small ball rolls d steps.
-    function runBump(svg, mover, small, s, d, X0, STEP, Y, then) {
-      var mR = RADIUS[s.size], sR = RADIUS.small;
-      var startX = X0 - sR - mR - 50, hitX = X0 - sR - mR;
-      var approach = { slow: 900, medium: 650, fast: 420 }[s.speed];
-      var follow = { small: 0, medium: 0.4, big: 0.9 }[s.size] * STEP;
-      var roll = 500 + 170 * d, total = approach + roll;
-      var hit = false;
-      animate(total, function (p) {
-        var t = p * total;
-        if (t < approach) {
-          var x = startX + (hitX - startX) * (t / approach);
-          moveTo(mover, x, Y, (x - startX) / mR * 57);
-          moveTo(small, X0, Y);
-        } else {
-          if (!hit) { hit = true; clunk(); svg.classList.add("em-shake"); later(function () { svg.classList.remove("em-shake"); }, 200); }
-          var u = (t - approach) / roll, e = easeOut(u);
-          var sx = X0 + d * STEP * e;
-          moveTo(small, sx, Y, (sx - X0) / sR * 57);
-          var mx = hitX + follow * easeOut(Math.min(1, u * 2));
-          moveTo(mover, mx, Y, (mx - startX) / mR * 57);
-        }
-      }, then);
-    }
-
-    // Easy Bump!: two bumps that differ in one thing. Which sends the small ball farther?
+    // Easy Bump!: two bumps that differ in one thing (start or weight). Which sends the red ball farther?
     function bumpCompare() {
-      var W = 660, X0 = 110, STEP = 50, LANES = [80, 175];
-      var vary = Math.random() < 0.5 ? "speed" : "size";
-      var keep = vary === "speed" ? (Math.random() < 0.5 ? "small" : "big") : (Math.random() < 0.5 ? "slow" : "fast");
-      var pair = vary === "speed" ? [{ speed: "slow", size: keep }, { speed: "fast", size: keep }] : [{ speed: keep, size: "small" }, { speed: keep, size: "big" }];
-      if (Math.random() < 0.5) pair.reverse();
-      var ds = pair.map(function (s) { return BUMP[s.size][s.speed]; });
+      var W = 660, YS = [140, 300], H = 345;
+      var vary = Math.random() < 0.5 ? "start" : "size", pair;
+      if (vary === "start") {
+        var z = SIZES[rand(0, 2)], two = PuzzleLab.shuffle(STARTS.slice()).slice(0, 2);
+        pair = [{ start: two[0], size: z }, { start: two[1], size: z }];
+      } else {
+        var v = STARTS[rand(0, 3)], ws = PuzzleLab.shuffle(SIZES.slice()).slice(0, 2);
+        pair = [{ start: v, size: ws[0] }, { start: v, size: ws[1] }];
+      }
+      var ds = pair.map(bumpDist);
       var ans = ds[0] > ds[1] ? "1" : "2";
       peek.answer = ans;
-      var svg = S("svg", { viewBox: "0 0 " + W + " 220", class: "em-svg", role: "img", "aria-label": "Two bump tracks" });
-      svg.appendChild(S("rect", { x: 0, y: 0, width: W, height: 220, rx: 12, class: "em-sky" }));
-      var movers = [], smalls = [];
-      pair.forEach(function (s, i) {
-        svg.appendChild(S("rect", { x: 0, y: LANES[i], width: W, height: 6, class: "em-floor" }));
-        svg.appendChild(track(X0, STEP, LANES[i], i === 1));
-        svg.appendChild(S("text", { x: 12, y: LANES[i] - 50, class: "em-lane-label", text: "Bump " + (i + 1) + ": " + SPEED_WORD[s.speed].toLowerCase() + ", " + SIZE_WORD[s.size].toLowerCase() + " ball" }));
-        var m = ball(RADIUS[s.size], "em-mover"), sm = ball(RADIUS.small, "em-small-ball");
-        moveTo(m, X0 - RADIUS.small - RADIUS[s.size] - 50, LANES[i]); moveTo(sm, X0, LANES[i]);
-        svg.appendChild(m); svg.appendChild(sm); movers.push(m); smalls.push(sm);
+      var svg = S("svg", { viewBox: "0 0 " + W + " " + H, class: "em-svg", role: "img", "aria-label": "Two bump tracks" });
+      svg.appendChild(S("rect", { x: 0, y: 0, width: W, height: H, rx: 12, class: "em-sky" }));
+      svg.appendChild(S("text", { x: W - 12, y: 22, "text-anchor": "end", class: "em-small", text: "Green bar = motion energy" }));
+      var lanes = pair.map(function (s, i) {
+        svg.appendChild(S("rect", { x: 0, y: YS[i], width: W, height: 6, class: "em-floor" }));
+        svg.appendChild(S("text", { x: 200, y: YS[i] - 95, class: "em-lane-label", text: "Bump " + (i + 1) + ": " + SIZE_WORD[s.size].toLowerCase() + " ball, " + (s.start === "flat" ? "flat floor with a push" : START_SHORT[s.start]) }));
+        var lane = bumpLane(svg, YS[i]);
+        lane.setup(s);
+        return lane;
       });
       stage.appendChild(svg);
       var pick = null;
-      controls.appendChild(el("p", { class: "em-q", text: "Which bump will send the small ball farther?" }));
-      var row = choiceRow("Which bump sends the small ball farther?", [["1", "Bump 1"], ["2", "Bump 2"], ["same", "The same"]], function (v) { pick = v; go.disabled = false; });
+      controls.appendChild(el("p", { class: "em-q", text: "Which bump will send the red ball farther?" }));
+      var row = choiceRow("Which bump sends the red ball farther?", [["1", "Bump 1"], ["2", "Bump 2"], ["same", "The same"]], function (val) { pick = val; go.disabled = false; });
       controls.appendChild(row);
       var go = btn("Roll it!", function () {
         if (!pick) return;
@@ -688,14 +804,17 @@
           if (--left) return;
           var won = pick === ans;
           score(won); if (won) chime();
-          var bigger = pair[Number(ans) - 1];
-          setMessage((won ? "Correct! " : "Not this time. ") + "Bump " + ans + " sent it " + Math.max(ds[0], ds[1]) + " steps; the other sent it " + Math.min(ds[0], ds[1]) + ". " +
-            (vary === "speed" ? "The " + bigger.speed + " ball was moving faster, so it had more motion energy to pass on." : "The " + bigger.size + " ball is heavier, so at the same speed it had more motion energy to pass on."), won ? "good" : "bad");
+          var a = pair[Number(ans) - 1], b = pair[ans === "1" ? 1 : 0];
+          var why = vary === "start"
+            ? "Bump " + ans + "'s ball started " + (b.start === "flat" ? "on a ramp instead of the flat floor" : "higher") + " (" + START_SHORT[a.start] + " vs. " + START_SHORT[b.start] + "), so it had more energy to pass on."
+            : "Bump " + ans + "'s ball is heavier (" + WEIGHT[a.size] + "× vs. " + WEIGHT[b.size] + "×), so from the same start it carried more energy to pass on.";
+          setMessage((won ? "Correct! " : "Not this time. ") + "Bump " + ans + " sent the red ball " + stepsWord(Math.max(ds[0], ds[1])) + "; the other sent it " + stepsWord(Math.min(ds[0], ds[1])) + ". " + why +
+            (pair.some(function (s) { return s.size !== "small"; }) ? " A blue ball heavier than the red ball keeps a little energy, so it rolls on a bit after the bump." : ""), won ? "good" : "bad");
         };
-        // Run both bumps one after the other, each with its own animation loop.
-        runBump(svg, movers[0], smalls[0], pair[0], ds[0], X0, STEP, LANES[0], function () {
+        // Run both bumps one after the other.
+        runBump(svg, lanes[0], function () {
           finish();
-          runBump(svg, movers[1], smalls[1], pair[1], ds[1], X0, STEP, LANES[1], finish);
+          runBump(svg, lanes[1], finish);
         });
       }, true);
       go.disabled = true;

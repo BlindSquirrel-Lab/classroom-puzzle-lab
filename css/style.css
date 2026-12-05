@@ -710,20 +710,43 @@ html[data-present="on"] #present-toggle { background: var(--primary); color: var
 /* The parchment: stays paper-colored in both light and dark mode. */
 .cl-paper {
   position: relative; color: #4a2f12; padding: 26px 30px 22px;
-  background-color: #f3e3bf;
-  background-image:
-    radial-gradient(circle at 12% 18%, rgba(176, 138, 78, 0.18), transparent 38%),
-    radial-gradient(circle at 88% 82%, rgba(176, 138, 78, 0.22), transparent 42%),
-    radial-gradient(circle at 70% 10%, rgba(255, 255, 255, 0.35), transparent 30%),
-    repeating-linear-gradient(0deg, rgba(120, 90, 40, 0.035) 0 2px, transparent 2px 5px);
-  box-shadow: inset 0 0 40px rgba(120, 80, 30, 0.35), 0 2px 6px rgba(0, 0, 0, 0.25);
-  clip-path: polygon(0% 3%, 6% 0%, 14% 2%, 23% 0%, 34% 2%, 46% 0%, 57% 2%, 68% 0%, 79% 2%, 90% 0%, 100% 2%, 99% 14%, 100% 27%, 98% 41%, 100% 55%, 99% 69%, 100% 83%, 99% 97%, 92% 100%, 81% 98%, 69% 100%, 57% 98%, 45% 100%, 33% 98%, 21% 100%, 10% 98%, 0% 100%, 1% 86%, 0% 72%, 2% 58%, 0% 44%, 1% 30%, 0% 16%);
+  background-color: #f9f0da;
+  /* Aged-parchment mottling: soft blotches drawn by an SVG noise filter. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.6 0 0 0 0 0.45 0 0 0 0 0.22 1.1 0 0 0 -0.42'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  box-shadow: inset 0 0 34px rgba(150, 105, 45, 0.28), 0 2px 6px rgba(0, 0, 0, 0.2);
+  border-radius: 2px;
+  margin: 24px 14px;
   font-family: Georgia, "Times New Roman", serif;
 }
 .cl-paper.long .cl-code { font-size: 1.25rem; min-width: 24px; }
 .cl-paper.long .cl-box { width: 26px; height: 30px; font-size: 1.15rem; }
 .cl-paper.long .cl-punct { height: 30px; line-height: 30px; font-size: 1.15rem; }
 .cl-paper.long .cl-words { row-gap: 10px; }
+/* A rolled scroll: the paper rolled up at top and bottom, tipped slightly so
+   the spiral end shows (left end on top, right end on the bottom). */
+.cl-paper::before, .cl-paper::after {
+  content: ""; position: absolute; left: -16px; right: -16px; height: 26px; border-radius: 13px;
+  background-repeat: no-repeat;
+  background-size: 22px 26px, 100% 100%;
+  box-shadow: 0 3px 5px rgba(60, 35, 10, 0.35);
+}
+.cl-paper::before {
+  top: -15px; transform: rotate(-1.4deg);
+  background-image:
+    repeating-radial-gradient(ellipse at 55% 50%, #f9f0da 0 2px, #c9a467 2px 3px),
+    linear-gradient(#c9a467, #f9f0da 30%, #fffaf0 48%, #f9f0da 65%, #c9a467);
+  background-position: left center, 0 0;
+}
+.cl-paper::after {
+  bottom: -15px; transform: rotate(1.6deg);
+  background-image:
+    repeating-radial-gradient(ellipse at 45% 50%, #f9f0da 0 2px, #c9a467 2px 3px),
+    linear-gradient(#c9a467, #f9f0da 30%, #fffaf0 48%, #f9f0da 65%, #c9a467);
+  background-position: right center, 0 0;
+}
+.cl-express { margin: 4px 0 10px; display: grid; gap: 6px; }
+.cl-express-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.cl-express-input { flex: 1 1 260px; min-width: 0; font: inherit; font-size: 1.05rem; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text); text-transform: uppercase; }
 .cl-paper-title { margin: 0 0 10px; font-style: italic; font-size: 1rem; color: #6b4a1e; }
 .cl-seal { position: absolute; right: 22px; top: 16px; width: 40px; height: 40px; border-radius: 50%; background: #a32d2d; color: #fcebeb; display: flex; align-items: center; justify-content: center; font-weight: 700; box-shadow: inset 0 0 0 4px #c24b4b, 0 1px 2px rgba(0,0,0,0.4); }
 .cl-words { display: flex; flex-wrap: wrap; align-items: flex-end; row-gap: 14px; padding-right: 36px; }
@@ -791,12 +814,20 @@ html[data-present="on"] #present-toggle { background: var(--primary); color: var
 .em-bar-fill { fill: #2f9e5b; }
 .em-ball circle { fill: #3b6fd8; stroke: #1d3f86; stroke-width: 1.5; }
 .em-small-ball circle { fill: #e2553f; stroke: #8f2a1b; }
+.em-mover.w2 circle { fill: #2552a8; stroke: #142f66; }
+.em-mover.w3 circle { fill: #163a7a; stroke: #0b1f45; }
+.em-ball-text { fill: #fff; font: bold 12px sans-serif; pointer-events: none; }
+.em-ball-text.small { font-size: 10px; }
+.em-ramp { fill: #c8b79e; stroke: #7a6a55; stroke-width: 1.5; }
+.em-push path { fill: #c2410c; }
 .em-soccer circle { fill: #ffffff; stroke: #333; }
 .em-shine { fill: none; stroke: rgba(255,255,255,0.7); stroke-width: 2; }
 .em-flag line { stroke: #1f2933; stroke-width: 2.5; }
 .em-flag path { fill: #c2410c; }
-.em-target { fill: #2f9e5b; opacity: 0.8; }
-.em-target-text { fill: #1b6e3c; font: bold 16px sans-serif; }
+.em-target-text { fill: #b91c1c; font: bold 16px sans-serif; }
+.em-hole { fill: #1f2933; }
+.em-golf-pole { stroke: #4b5563; stroke-width: 3; }
+.em-golf-flag { fill: #dc2626; stroke: #991b1b; stroke-width: 1; }
 .em-wheel { fill: none; stroke: #1f2933; stroke-width: 3; }
 .em-frame { fill: none; stroke: #b4232c; stroke-width: 3; stroke-linecap: round; }
 .em-rider { fill: #f2c29b; stroke: #7a5310; }
@@ -829,6 +860,16 @@ html[data-present="on"] #present-toggle { background: var(--primary); color: var
 .em-log { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; font-size: 0.9rem; }
 .em-log-item { border: 1px solid var(--border); border-radius: 6px; padding: 2px 8px; background: var(--surface-2); }
 .em-sound-row { display: flex; justify-content: flex-end; margin-top: 8px; }
+/* Cipher Lab: a letter pair the student clicked */
+.cl-wheel-svg text { cursor: pointer; }
+.cl-pick-wedge { fill: rgba(47, 158, 91, 0.28); stroke: #1b7a3a; stroke-width: 2; pointer-events: none; }
+.cl-outer-letter.picked, .cl-inner-letter.picked { fill: #1b7a3a; font-size: 22px; }
+.cl-strip-row span { cursor: pointer; }
+.cl-strip-row span.picked { background: #2f9e5b; color: #fff; box-shadow: 0 0 0 2px #1b7a3a; }
+.cl-pig-cell { cursor: pointer; }
+.cl-pig-cell.picked { background: #2f9e5b; color: #fff; box-shadow: 0 0 0 2px #1b7a3a; }
+.cl-pig-cell.picked svg { stroke: #fff; }
+.cl-cell.dup .cl-box { color: #b45309; border-bottom-color: #d97706; background: rgba(245, 158, 11, 0.22); }
 
 /* ---------- Chain Reaction Machine ---------- */
 .cr-wrap { max-width: 900px; margin: 0 auto; }
