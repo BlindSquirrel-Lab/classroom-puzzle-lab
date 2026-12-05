@@ -791,6 +791,12 @@ html[data-present="on"] #present-toggle { background: var(--primary); color: var
 .em-bar-fill { fill: #2f9e5b; }
 .em-ball circle { fill: #3b6fd8; stroke: #1d3f86; stroke-width: 1.5; }
 .em-small-ball circle { fill: #e2553f; stroke: #8f2a1b; }
+.em-mover.w2 circle { fill: #2552a8; stroke: #142f66; }
+.em-mover.w3 circle { fill: #163a7a; stroke: #0b1f45; }
+.em-ball-text { fill: #fff; font: bold 12px sans-serif; pointer-events: none; }
+.em-ball-text.small { font-size: 10px; }
+.em-ramp { fill: #c8b79e; stroke: #7a6a55; stroke-width: 1.5; }
+.em-push path { fill: #c2410c; }
 .em-soccer circle { fill: #ffffff; stroke: #333; }
 .em-shine { fill: none; stroke: rgba(255,255,255,0.7); stroke-width: 2; }
 .em-flag line { stroke: #1f2933; stroke-width: 2.5; }
