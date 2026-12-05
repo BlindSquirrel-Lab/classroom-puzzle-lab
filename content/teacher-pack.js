@@ -21,6 +21,10 @@
 //   - Fraction Mobiles "pieces": which pieces "Fraction pieces" uses.
 //     2 = halves, 3 = thirds, 4 = fourths, 5 = fifths, 6 = sixths,
 //     8 = eighths, 10 = tenths, 12 = twelfths.
+//   - Cipher Lab "messages": secret messages to crack (letters, spaces, and
+//     . , ! ? ' - only; up to 160 characters). Add a "clue" and a "level" if
+//     you like. "codes" picks which codes students see: "caesar", "atbash",
+//     "pigpen". "useOnlyMyMessages": true skips the built-in messages.
 //   - "settings" at the bottom sets each game's starting level and lock.
 //     "level": "" means students choose. The Teacher page can fill this in.
 //     "mastery": true offers a level up after 3 wins in a row (false = off).
@@ -148,6 +152,16 @@ window.TEACHER_PACK = {
     "pieces": [2, 3, 4, 6, 8, 12]
   },
 
+  "cipherLab": {
+    "codes": ["caesar", "atbash", "pigpen"],
+    "useOnlyMyMessages": false,
+    "messages": [
+      { "message": "SPELLING TEST ON FRIDAY", "clue": "A reminder", "level": "medium" },
+      { "message": "ENERGY", "clue": "It makes things move", "level": "easy" },
+      { "message": "STORED ENERGY CAN BECOME MOTION. A WIND-UP TOY ZOOMS WHEN YOU LET IT GO.", "level": "challenge" }
+    ]
+  },
+
   "settings": {
     "mastery": true,
     "sound": "on",
@@ -160,6 +174,7 @@ window.TEACHER_PACK = {
     "crossNumber":   { "level": "", "lockLevel": false },
     "factorDrop":    { "level": "", "lockLevel": false },
     "balanceMobiles":  { "level": "", "lockLevel": false },
-    "fractionMobiles": { "level": "", "lockLevel": false }
+    "fractionMobiles": { "level": "", "lockLevel": false },
+    "cipherLab":       { "level": "", "lockLevel": false }
   }
 };
