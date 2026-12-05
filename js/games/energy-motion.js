@@ -571,12 +571,17 @@
       lane.barM = energyBar(); lane.barR = energyBar();
       svg.appendChild(lane.barM); svg.appendChild(lane.barR);
       lane.mover = null;
-      // Where the blue ball's contact point is: f = 0 at the top of the ramp, 1 at its foot.
-      lane.onRamp = function (f) {
+      // The blue ball's path from the top of the ramp to the floor, by distance rolled. Its
+      // center slides along a line just above the slope until it is one radius above the floor;
+      // from there it rolls along the floor. Returns where to draw it (x, y = the point under
+      // its center), the length of the ramp part, and where that part ends (footX).
+      lane.rampPath = function (dist) {
         var h = RAMP_H[lane.s.start], L = lane.RX1 - lane.RX0 - 14, len = Math.sqrt(L * L + h * h), r = RADIUS[lane.s.size];
-        var cx = lane.RX0 + 14 + L * f, cy = Y - h * (1 - f);
-        // Sit the ball on the slope: move its center out along the slope's normal.
-        return { x: cx + r * h / len, y: cy - r * L / len + r, dist: f * len };
+        var sin = h / len, cos = L / len;
+        var x0 = lane.RX0 + 14 + r * sin, y0 = Y - h - r * cos;     // center at the top
+        var total = (h + r * cos - r) / sin;                         // until the center is r above the floor
+        var d = Math.min(dist, total);
+        return { x: x0 + cos * d, y: y0 + sin * d + r, total: total, footX: x0 + cos * total };
       };
       lane.setup = function (s) {
         lane.s = s;
@@ -587,7 +592,7 @@
         var b = bumpBall(RADIUS[s.size], "em-mover w" + WEIGHT[s.size], WEIGHT[s.size] + "×");
         if (lane.mover) lane.mover.parentNode.replaceChild(b, lane.mover); else svg.insertBefore(b, lane.red);
         lane.mover = b;
-        var p = h ? lane.onRamp(0) : { x: lane.FLAT_X, y: Y };
+        var p = h ? lane.rampPath(0) : { x: lane.FLAT_X, y: Y };
         lane.place(p.x, p.y, 0, lane.X0, 0, 0, 0);   // no motion energy yet: it is not moving
         moveTo(push, lane.FLAT_X - RADIUS[s.size], Y - RADIUS[s.size]);
         push.style.display = h ? "none" : "";
@@ -610,9 +615,13 @@
       var s = lane.s, r = RADIUS[s.size], h = RAMP_H[s.start], d = bumpDist(s);
       var E = d + KEEP[s.size];                       // energy the blue ball carries at the bottom
       var hitX = lane.X0 - RADIUS.small - r, Y = lane.Y;
-      var down = h ? 600 + 5 * h : 300;               // on the ramp (or the push)
-      var foot = h ? lane.onRamp(1) : { x: lane.FLAT_X, y: Y, dist: 0 };
-      var flat = { flat: 1000, low: 800, middle: 640, high: 520 }[s.start];
+      // One speed (pixels per ms) for the whole trip: the ball speeds up down the ramp and
+      // leaves it at exactly the speed it keeps on the floor, so there is no pause at the foot.
+      var V = { flat: 0.14, low: 0.2, middle: 0.27, high: 0.34 }[s.start];
+      var path = h ? lane.rampPath(0).total : 0;
+      var foot = h ? { x: lane.rampPath(0).footX, y: Y, dist: path } : { x: lane.FLAT_X, y: Y, dist: 0 };
+      var down = h ? 2 * path / V : 300;              // on the ramp (u*u ends at speed V), or the push
+      var flat = (hitX - foot.x) / V;
       var pass = 600, roll = 600 + 140 * d, keep = KEEP[s.size] * lane.STEP;
       var total = down + flat + pass + roll, hit = false;
       animate(total, function (p) {
@@ -620,9 +629,9 @@
         if (t < down) {
           var u = t / down;
           if (h) {
-            var e = u * u, q = lane.onRamp(e);
+            var e = u * u, q = lane.rampPath(e * path);
             // Rolling down: height turns into motion energy, so the bar grows.
-            lane.place(q.x, q.y, q.dist / r * 57.3, lane.X0, 0, E * e, 0);
+            lane.place(q.x, q.y, e * path / r * 57.3, lane.X0, 0, E * e, 0);
           } else {
             lane.place(lane.FLAT_X, Y, 0, lane.X0, 0, E * u, 0);   // the push gives it its energy
           }
@@ -678,8 +687,11 @@
       svg.appendChild(S("text", { x: W - 12, y: 22, "text-anchor": "end", class: "em-small", text: "Green bar = motion energy" }));
       if (target !== null) {
         var lx = 200 + target * 36;
-        svg.appendChild(S("rect", { x: lx - 16, y: Y - 6, width: 32, height: 12, rx: 3, class: "em-target" }));
-        svg.appendChild(S("text", { x: lx, y: 48, "text-anchor": "middle", class: "em-target-text", text: "Target: " + target }));
+        // The target is a red golf flag in a hole.
+        svg.appendChild(S("ellipse", { cx: lx, cy: Y, rx: 13, ry: 4, class: "em-hole" }));
+        svg.appendChild(S("line", { x1: lx, y1: Y, x2: lx, y2: Y - 62, class: "em-golf-pole" }));
+        svg.appendChild(S("path", { d: "M " + lx + " " + (Y - 62) + " L " + (lx + 26) + " " + (Y - 53) + " L " + lx + " " + (Y - 44) + " Z", class: "em-golf-flag" }));
+        svg.appendChild(S("text", { x: Math.min(lx, W - 48), y: Y - 70, "text-anchor": "middle", class: "em-target-text", text: "Target: " + target }));   // kept inside the picture
       }
       var lane = bumpLane(svg, Y);
       var flag = null;

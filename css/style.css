@@ -801,8 +801,10 @@ html[data-present="on"] #present-toggle { background: var(--primary); color: var
 .em-shine { fill: none; stroke: rgba(255,255,255,0.7); stroke-width: 2; }
 .em-flag line { stroke: #1f2933; stroke-width: 2.5; }
 .em-flag path { fill: #c2410c; }
-.em-target { fill: #2f9e5b; opacity: 0.8; }
-.em-target-text { fill: #1b6e3c; font: bold 16px sans-serif; }
+.em-target-text { fill: #b91c1c; font: bold 16px sans-serif; }
+.em-hole { fill: #1f2933; }
+.em-golf-pole { stroke: #4b5563; stroke-width: 3; }
+.em-golf-flag { fill: #dc2626; stroke: #991b1b; stroke-width: 1; }
 .em-wheel { fill: none; stroke: #1f2933; stroke-width: 3; }
 .em-frame { fill: none; stroke: #b4232c; stroke-width: 3; stroke-linecap: round; }
 .em-rider { fill: #f2c29b; stroke: #7a5310; }
