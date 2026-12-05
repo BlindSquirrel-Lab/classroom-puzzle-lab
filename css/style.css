@@ -829,3 +829,74 @@ html[data-present="on"] #present-toggle { background: var(--primary); color: var
 .em-log { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; font-size: 0.9rem; }
 .em-log-item { border: 1px solid var(--border); border-radius: 6px; padding: 2px 8px; background: var(--surface-2); }
 .em-sound-row { display: flex; justify-content: flex-end; margin-top: 8px; }
+
+/* ---------- Chain Reaction Machine ---------- */
+.cr-wrap { max-width: 900px; margin: 0 auto; }
+.cr-goal { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 10px 14px; margin-top: 10px; }
+.cr-goal p { margin: 2px 0; }
+.cr-goal-main { font-weight: 700; font-size: 1.05rem; }
+.cr-goal-time { font-weight: 600; color: var(--accent-4); }
+.cr-goal-note { color: var(--text-soft); font-size: 0.9rem; }
+.cr-head { font-size: 1rem; margin: 16px 0 6px; }
+.cr-slots { display: flex; align-items: stretch; gap: 4px; flex-wrap: wrap; }
+.cr-slot { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 92px; min-height: 120px; border: 2px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 6px 4px; text-align: center; }
+.cr-slot.empty { border-style: dashed; justify-content: center; color: var(--text-soft); font-size: 1.4rem; font-weight: 700; background: transparent; }
+.cr-slot.bell { justify-content: center; width: 72px; }
+.cr-slot.active { border-color: var(--good); box-shadow: 0 0 0 3px var(--good); }
+.cr-slot.stopped { border-color: var(--bad); box-shadow: 0 0 0 3px var(--bad); }
+.cr-slot-name { font-weight: 700; font-size: 0.82rem; line-height: 1.15; }
+.cr-slot-facts { font-size: 0.75rem; color: var(--text-soft); }
+.cr-slot-tools { display: flex; gap: 2px; margin-top: auto; }
+.cr-mini { min-width: 28px; min-height: 28px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-2); color: var(--text); font-size: 0.75rem; cursor: pointer; padding: 0; }
+.cr-mini:disabled { opacity: 0.35; cursor: default; }
+.cr-link { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 26px; color: var(--text-soft); font-size: 1.2rem; }
+.cr-link small { font-size: 0.7rem; font-weight: 700; }
+.cr-link.ok { color: var(--good); }
+.cr-link.bad { color: var(--bad); }
+.cr-ruler { position: relative; height: 46px; margin: 14px 10px 4px; border-bottom: 2px solid var(--border); }
+.cr-seg { position: absolute; top: 6px; height: 20px; border-radius: 4px; font-size: 0.7rem; font-weight: 700; color: #fff; overflow: hidden; white-space: nowrap; padding-left: 4px; line-height: 20px; box-sizing: border-box; }
+.cr-seg.plan { opacity: 0.45; }
+.cr-seg.c0 { background: #1b7a3a; } .cr-seg.c1 { background: #7a3fc4; } .cr-seg.c2 { background: #c2410c; }
+.cr-seg.c3 { background: #0e7490; } .cr-seg.c4 { background: #a3366b; } .cr-seg.c5 { background: #5c6b1f; }
+.cr-mark { position: absolute; bottom: -2px; width: 1px; height: 8px; background: var(--border); }
+.cr-mark.big { height: 12px; }
+.cr-mark small { position: absolute; top: 14px; left: -6px; font-size: 0.7rem; color: var(--text-soft); }
+.cr-bellmark { position: absolute; top: -12px; transform: translateX(-11px); }
+.cr-energy { display: flex; align-items: center; gap: 8px; margin: 22px 10px 4px; font-size: 0.9rem; }
+.cr-energy-label { font-weight: 700; }
+.cr-energy-back { flex: 1; max-width: 360px; height: 16px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-2); overflow: hidden; }
+.cr-energy-fill { display: block; height: 100%; background: #2f9e5b; transition: width 0.3s; }
+.cr-energy-fill.over { background: var(--bad); }
+.cr-totals { margin: 4px 10px; font-size: 0.9rem; color: var(--text-soft); }
+.cr-totals.over { color: var(--bad); font-weight: 700; }
+.cr-tray { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.cr-part { display: flex; flex-direction: column; align-items: center; gap: 3px; border: 2px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); padding: 8px 6px; cursor: pointer; font: inherit; text-align: center; }
+.cr-part:hover { border-color: var(--primary); }
+.cr-part.used { opacity: 0.45; border-style: dashed; }
+.cr-part-name { font-weight: 700; font-size: 0.9rem; }
+.cr-part-facts { font-size: 0.8rem; color: var(--text-soft); }
+.cr-part-io { font-size: 0.72rem; color: var(--text-soft); }
+.cr-tags { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
+.cr-tag { font-size: 0.7rem; border-radius: 6px; padding: 1px 6px; font-weight: 700; }
+.cr-tag.fast { background: #d5f2ec; color: #0b5e52; }
+.cr-tag.slow { background: #e8defa; color: #4b2a85; }
+.cr-tag.lift, .cr-tag.height { background: #fbefc9; color: #6b4a06; }
+.cr-icon .cr-wood { fill: #c58a4a; stroke: #6e4517; }
+.cr-icon .cr-marble { fill: #3b6fd8; stroke: #1d3f86; }
+.cr-icon .cr-dark { fill: #45525e; }
+.cr-icon .cr-gray { fill: #9aa3ab; stroke: #45525e; }
+.cr-icon .cr-blue { fill: #4f8be0; stroke: #1d3f86; }
+.cr-icon .cr-line { fill: none; stroke: #45525e; stroke-width: 2; stroke-linecap: round; }
+.cr-icon .cr-line.wood { stroke: #8b5a2b; stroke-width: 3; }
+.cr-icon .cr-band { fill: none; stroke: #c2410c; stroke-width: 2; }
+.cr-icon .cr-wheel { fill: #e8f1f8; stroke: #45525e; stroke-width: 2; }
+.cr-icon .cr-water { fill: none; stroke: #3b9ad8; stroke-width: 3; }
+.cr-icon .cr-plank { stroke: #8b5a2b; stroke-width: 4; stroke-linecap: round; }
+.cr-icon .cr-sponge { fill: #f3d24a; stroke: #9c7a0c; }
+.cr-icon .cr-hole { fill: #c9a520; }
+.cr-icon .cr-gold { fill: #e8b923; stroke: #8a6a06; }
+[data-theme="dark"] .cr-icon .cr-dark, [data-theme="dark"] .cr-icon .cr-line { fill: #b9c3cc; stroke: #b9c3cc; }
+[data-theme="dark"] .cr-icon .cr-line { fill: none; }
+.cr-sound-row { display: flex; justify-content: flex-end; margin-top: 10px; }
+.cr-running .cr-part, .cr-running .cr-mini { pointer-events: none; }
+@media (max-width: 600px) { .cr-slot { width: 88px; } .cr-link { min-width: 18px; } }
