@@ -710,29 +710,40 @@ html[data-present="on"] #present-toggle { background: var(--primary); color: var
 /* The parchment: stays paper-colored in both light and dark mode. */
 .cl-paper {
   position: relative; color: #4a2f12; padding: 26px 30px 22px;
-  background-color: #f3e3bf;
-  background-image:
-    radial-gradient(circle at 12% 18%, rgba(176, 138, 78, 0.18), transparent 38%),
-    radial-gradient(circle at 88% 82%, rgba(176, 138, 78, 0.22), transparent 42%),
-    radial-gradient(circle at 70% 10%, rgba(255, 255, 255, 0.35), transparent 30%),
-    repeating-linear-gradient(0deg, rgba(120, 90, 40, 0.035) 0 2px, transparent 2px 5px);
-  box-shadow: inset 0 0 40px rgba(120, 80, 30, 0.35), 0 2px 6px rgba(0, 0, 0, 0.25);
-  border-radius: 3px;
-  margin: 22px 10px;
+  background-color: #f9f0da;
+  /* Aged-parchment mottling: soft blotches drawn by an SVG noise filter. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0.6 0 0 0 0 0.45 0 0 0 0 0.22 1.1 0 0 0 -0.42'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  box-shadow: inset 0 0 34px rgba(150, 105, 45, 0.28), 0 2px 6px rgba(0, 0, 0, 0.2);
+  border-radius: 2px;
+  margin: 24px 14px;
   font-family: Georgia, "Times New Roman", serif;
 }
 .cl-paper.long .cl-code { font-size: 1.25rem; min-width: 24px; }
 .cl-paper.long .cl-box { width: 26px; height: 30px; font-size: 1.15rem; }
 .cl-paper.long .cl-punct { height: 30px; line-height: 30px; font-size: 1.15rem; }
 .cl-paper.long .cl-words { row-gap: 10px; }
-/* A rolled scroll: wooden rods along the top and bottom of the paper. */
+/* A rolled scroll: the paper rolled up at top and bottom, tipped slightly so
+   the spiral end shows (left end on top, right end on the bottom). */
 .cl-paper::before, .cl-paper::after {
-  content: ""; position: absolute; left: -12px; right: -12px; height: 18px; border-radius: 9px;
-  background: linear-gradient(#e2bd84, #a8773a 55%, #7d5626);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+  content: ""; position: absolute; left: -16px; right: -16px; height: 26px; border-radius: 13px;
+  background-repeat: no-repeat;
+  background-size: 22px 26px, 100% 100%;
+  box-shadow: 0 3px 5px rgba(60, 35, 10, 0.35);
 }
-.cl-paper::before { top: -16px; }
-.cl-paper::after { bottom: -16px; }
+.cl-paper::before {
+  top: -15px; transform: rotate(-1.4deg);
+  background-image:
+    repeating-radial-gradient(ellipse at 55% 50%, #f9f0da 0 2px, #c9a467 2px 3px),
+    linear-gradient(#c9a467, #f9f0da 30%, #fffaf0 48%, #f9f0da 65%, #c9a467);
+  background-position: left center, 0 0;
+}
+.cl-paper::after {
+  bottom: -15px; transform: rotate(-1.2deg);
+  background-image:
+    repeating-radial-gradient(ellipse at 45% 50%, #f9f0da 0 2px, #c9a467 2px 3px),
+    linear-gradient(#c9a467, #f9f0da 30%, #fffaf0 48%, #f9f0da 65%, #c9a467);
+  background-position: right center, 0 0;
+}
 .cl-express { margin: 4px 0 10px; display: grid; gap: 6px; }
 .cl-express-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .cl-express-input { flex: 1 1 260px; min-width: 0; font: inherit; font-size: 1.05rem; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); color: var(--text); text-transform: uppercase; }
