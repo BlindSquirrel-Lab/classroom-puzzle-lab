@@ -15,6 +15,7 @@ Simple puzzle games for the classroom. They run in one Chrome tab, with no login
 10. **Fraction Mobiles**: balance a mobile with fractions. Three kinds of puzzle: *Missing fraction* (3/4 = ?/8), *Fraction shapes* (the mobile weighs 1; what fraction is each shape?), and *Fraction pieces* (hang 1/2, 1/4 ... pieces until they balance a shaded fraction).
 11. **Cipher Lab**: crack secret messages in Caesar, Atbash or Pigpen code with a turning code wheel, or make a code for a partner.
 12. **Energy into Motion** (4th grade energy, 4-PS3): three activities. *More energy, more speed* (wind-up subs race), *Where did the energy go?* (something coasts and slows; pick where its energy went), and *Bump!* (a rolling ball passes its energy to a small ball).
+13. **Chain Reaction Machine**: build a Rube Goldberg-style machine. Put parts in order to ring a bell a set number of steps away without going over an energy budget.
 
 All words and categories come from a **Teacher Content Pack** you can edit.
 
@@ -184,6 +185,8 @@ Uncheck a code under **Cipher Lab codes** on the Teacher page to hide it from st
 }
 ```
 
+**Chain Reaction Machine** makes a new machine puzzle every time and checks that it has at least one answer (often more). Students tap parts to add them to a row of slots, use the arrows to reorder, and press **Run machine**. Each part shows its energy cost, steps and seconds. Fast parts (Spring launcher, Slingshot) go short distances quickly; slow parts (Conveyor belt, Water wheel, Pulley bucket) take longer. If the energy runs out, a part can't start, or the Sponge soaks up the energy, the machine stops and says why. The numbers are made up for good puzzles, not real measurements. There is nothing to type in the pack; set the starting level on the Teacher page. A free-board mode (place parts anywhere, with height) is planned.
+
 **Typing rules that matter:**
 - Every word goes inside `"double quotes"`.
 - Put a comma between items, but **not** after the last item in a list.
@@ -255,6 +258,7 @@ Every game has **Easy**, **Medium**, and **Challenge**.
 | **Fraction pieces** | Make 1, 1/2, or 3/4 with halves and fourths, labels on | Any fraction up to 1, with thirds, sixths, eighths and one extra piece that may not help | Two bars (A and B) must both balance; piece labels hidden so students read the shading; no hints |
 | **Cipher Lab** | Short messages. Caesar key (1 to 6) given; Pigpen shows each symbol under its letter | Sentences. Caesar key hidden, with a hint card ("code X = real E"); Pigpen shows the grid only | Two sentences, no hints. Caesar crack tool: letter-count bars, "Try X as E", short-word helper and a live preview. Make a code |
 | **Energy into Motion** | Race: two light subs, predict which goes farther. Where: 3 right places + "It disappeared". Bump: compare two bumps that differ in one thing | Race: heavy subs too. Where: 3 right places mixed with 3 wrong ones. Bump: drag a flag to where the small ball will stop (within 1 step wins) | Race: how many winds does Sub B need to tie? Where: also pick where MOST of the energy went. Bump: pick speed and size to hit a target number |
+| **Chain Reaction Machine** | 5 parts, 4 slots, any order works, totals shown | 8 parts, 5 slots; each part needs a roll or a push from the one before; each hand-off loses 1 energy | All 12 parts including the Sponge trap, 6 slots, a time goal, no connection warnings or step total |
 | **Factor Drop** | 8 wide, numbers up to 20, slow, 6 rows to win | 10 wide, up to 30, 8 rows | 12 wide, up to 40, speeds up, no landing shadow, 10 rows |
 
 ### Give a word or puzzle a level (optional)
@@ -362,7 +366,8 @@ Classroom-Puzzle-Lab/
         ├── factor-drop.js
         ├── mobiles.js          Balance Mobiles and Fraction Mobiles
         ├── cipher-lab.js       Cipher Lab (Caesar, Atbash, Pigpen)
-        └── energy-motion.js    Energy into Motion (race, where did it go, bump)
+        ├── energy-motion.js    Energy into Motion (race, where did it go, bump)
+        └── chain-reaction.js   Chain Reaction Machine (row of slots)
 ```
 
 **Adding a game later:** make a new file in `js/games/`, have it call `PuzzleLab.registerGame({...})` like the others, and add one `<script>` line for it in `index.html`. It shows up on the home screen automatically.
