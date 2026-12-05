@@ -182,6 +182,7 @@ window.TEACHER_PACK = {
     "balanceMobiles":  { "level": "", "lockLevel": false },
     "fractionMobiles": { "level": "", "lockLevel": false },
     "cipherLab":       { "level": "", "lockLevel": false },
-    "energyMotion":    { "level": "", "lockLevel": false }
+    "energyMotion":    { "level": "", "lockLevel": false },
+    "chainReaction":   { "level": "", "lockLevel": false }
   }
 };
