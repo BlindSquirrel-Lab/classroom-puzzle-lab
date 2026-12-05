@@ -41,11 +41,16 @@
   function registerGame(game) { games.push(game); }
 
   // ---------- Levels ----------
-  var LEVEL_NAMES = { easy: "Easy", medium: "Medium", challenge: "Challenge" };
+  // Most games have 3 levels. A game can list its own (for example
+  // levels: ["easy", "medium", "intermediate", "challenge"]) when it registers.
+  var LEVEL_NAMES = { easy: "Easy", medium: "Medium", intermediate: "Intermediate", challenge: "Challenge" };
+  var LEVEL_ORDER = ["easy", "medium", "challenge"];
+  function gameLevels(game) { return (game && game.levels) || LEVEL_ORDER; }
+  function findGame(id) { for (var i = 0; i < games.length; i++) if (games[i].id === id) return games[i]; return null; }
 
-  function remembered(gameId) {
-    var v = window.PackLoader.safeGet("puzzleLab.level." + gameId);
-    return LEVEL_NAMES[v] ? v : "";
+  function remembered(game) {
+    var v = window.PackLoader.safeGet("puzzleLab.level." + game.id);
+    return gameLevels(game).indexOf(v) !== -1 ? v : "";
   }
 
   // Which level a game opens at. Order:
@@ -55,11 +60,12 @@
     // A demo always plays the game's demo level and never counts for stars.
     if (params.demo) return { level: game.demoLevel || "easy", locked: false, demo: {} };
     var s = packResult.pack.settings[game.settingsKey] || {};
-    if (s.lockLevel && s.level) return { level: s.level, locked: true };
+    var ok = gameLevels(game);
+    if (s.lockLevel && ok.indexOf(s.level) !== -1) return { level: s.level, locked: true };
     var fromLink = String(params.level || "").toLowerCase();
-    if (LEVEL_NAMES[fromLink]) return { level: fromLink, locked: false };
-    if (s.level) return { level: s.level, locked: false };
-    return { level: remembered(game.id) || game.defaultLevel || "medium", locked: false };
+    if (ok.indexOf(fromLink) !== -1) return { level: fromLink, locked: false };
+    if (ok.indexOf(s.level) !== -1) return { level: s.level, locked: false };
+    return { level: remembered(game) || game.defaultLevel || "medium", locked: false };
   }
 
   // ---------- Mastery ----------
@@ -67,13 +73,13 @@
   // Miss 2 rounds in a row and it offers to step back down.
   // Progress is saved on this computer only (there are no student accounts).
   var WINS_TO_MOVE_UP = 3, MISSES_TO_MOVE_DOWN = 2;
-  var LEVEL_ORDER = ["easy", "medium", "challenge"];
 
   function readMastery(gameId) {
     try { return JSON.parse(window.PackLoader.safeGet("puzzleLab.mastery." + gameId)) || {}; } catch (e) { return {}; }
   }
 
-  function makeTracker(gameId, levelInfo, enabled, setLevel) {
+  // order() gives the levels shown right now, easiest first.
+  function makeTracker(gameId, levelInfo, enabled, setLevel, order) {
     var box = el("div", { class: "mastery", "aria-live": "polite" });
     if (!enabled) { box.hidden = true; return { box: box, result: function () {}, levelChanged: function () {} }; }
 
@@ -101,8 +107,10 @@
     }
 
     function offer(direction) {
-      var i = LEVEL_ORDER.indexOf(state.level);
-      var next = LEVEL_ORDER[direction === "up" ? i + 1 : i - 1];
+      var list = order();
+      var i = list.indexOf(state.level);
+      if (i === -1) return;
+      var next = list[direction === "up" ? i + 1 : i - 1];
       if (!next) return;
       banner.innerHTML = "";
       banner.appendChild(el("p", {
@@ -143,7 +151,10 @@
 
   // Level buttons (or a "set by your teacher" note when locked), plus mastery stars.
   // The returned element has .mastery.result(won) for games to report each round.
+  // wrap.setLevels(list) shows only some of the game's levels (for example,
+  // Intermediate only in one activity). If the current level is hidden, it moves to Medium.
   function levelPicker(gameId, levelInfo, onChange) {
+    var all = gameLevels(findGame(gameId)), shown = all.slice();
     var wrap = el("div", { class: "level-wrap" });
     var masteryOn = packResult.pack.settings.mastery !== false && !levelInfo.locked && !levelInfo.demo && !presenting();
     if (levelInfo.locked) {
@@ -162,7 +173,7 @@
       tracker.levelChanged(key);
       onChange(key);
     }
-    Object.keys(LEVEL_NAMES).forEach(function (key) {
+    all.forEach(function (key) {
       buttons[key] = el("button", {
         type: "button", class: "btn",
         "aria-pressed": key === levelInfo.level ? "true" : "false",
@@ -171,10 +182,15 @@
       });
       row.appendChild(buttons[key]);
     });
-    tracker = makeTracker(gameId, levelInfo, masteryOn, choose);
+    tracker = makeTracker(gameId, levelInfo, masteryOn, choose, function () { return shown; });
     wrap.appendChild(row);
     wrap.appendChild(tracker.box);
     wrap.mastery = tracker;
+    wrap.setLevels = function (list) {
+      shown = all.filter(function (k) { return list.indexOf(k) !== -1; });
+      all.forEach(function (k) { buttons[k].hidden = shown.indexOf(k) === -1; });
+      if (shown.indexOf(levelInfo.level) === -1 && !levelInfo.locked) choose(shown.indexOf("medium") !== -1 ? "medium" : shown[0]);
+    };
     return wrap;
   }
 

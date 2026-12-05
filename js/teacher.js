@@ -174,12 +174,16 @@
     { key: "balanceMobiles", id: "balance-mobiles", name: "Balance Mobiles" },
     { key: "fractionMobiles", id: "fraction-mobiles", name: "Fraction Mobiles" },
     { key: "cipherLab", id: "cipher-lab", name: "Cipher Lab" },
-    { key: "energyMotion", id: "energy-motion", name: "Energy into Motion" },
+    { key: "energyMotion", id: "energy-motion", name: "Energy into Motion", levels: ["easy", "medium", "intermediate", "challenge"] },
     { key: "chainReaction", id: "chain-reaction", name: "Chain Reaction Machine" }
   ];
   var ACT_NAMES = { race: "More energy, more speed", where: "Where did the energy go?", bump: "Bump!" };
   var CODE_NAMES = { caesar: "Caesar", atbash: "Atbash", pigpen: "Pigpen" };
-  var LEVEL_NAMES = { easy: "Easy", medium: "Medium", challenge: "Challenge" };
+  var LEVEL_NAMES = { easy: "Easy", medium: "Medium", intermediate: "Intermediate", challenge: "Challenge" };
+  // Most games have 3 levels; a game can list its own. Notes show next to a level.
+  function levelsOf(g) { return g.levels || ["easy", "medium", "challenge"]; }
+  var LEVEL_NOTES = { "energy-motion": { intermediate: " (sub race only)" } };
+  function levelLabel(g, k) { return LEVEL_NAMES[k] + (((LEVEL_NOTES[g.id] || {})[k]) || ""); }
   var PIECE_NAMES = { 2: "halves", 3: "thirds", 4: "fourths", 5: "fifths", 6: "sixths", 8: "eighths", 10: "tenths", 12: "twelfths" };
   var controls = {};
 
@@ -239,7 +243,7 @@
       var row = make("div", { class: "settings-row" });
       var sel = make("select", { id: "lvl-" + g.key, "aria-label": g.name + " starting level" });
       sel.appendChild(make("option", { value: "" }, "Students choose"));
-      Object.keys(LEVEL_NAMES).forEach(function (k) { sel.appendChild(make("option", { value: k }, "Start at " + LEVEL_NAMES[k])); });
+      levelsOf(g).forEach(function (k) { sel.appendChild(make("option", { value: k }, "Start at " + levelLabel(g, k))); });
       sel.value = settings[g.key].level || "";
       var lock = make("input", { type: "checkbox", id: "lock-" + g.key });
       lock.checked = settings[g.key].lockLevel;
@@ -306,7 +310,7 @@
     var wrap = $("level-links");
     GAMES.forEach(function (g) {
       wrap.appendChild(make("h3", { class: "links-game" }, g.name));
-      Object.keys(LEVEL_NAMES).forEach(function (k) {
+      levelsOf(g).forEach(function (k) {
         var url = base + "#" + g.id + "?level=" + k;
         var row = make("div", { class: "link-row" });
         var input = make("input", { type: "text", readonly: "readonly", value: url, "aria-label": g.name + " " + LEVEL_NAMES[k] + " link" });
@@ -317,7 +321,7 @@
           if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(done, function () { document.execCommand("copy"); done(); });
           else { document.execCommand("copy"); done(); }
         });
-        row.appendChild(make("span", { class: "link-level" }, LEVEL_NAMES[k]));
+        row.appendChild(make("span", { class: "link-level" }, levelLabel(g, k)));
         row.appendChild(input);
         row.appendChild(btn);
         wrap.appendChild(row);
