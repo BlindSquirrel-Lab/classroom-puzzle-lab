@@ -174,7 +174,8 @@
     { key: "balanceMobiles", id: "balance-mobiles", name: "Balance Mobiles" },
     { key: "fractionMobiles", id: "fraction-mobiles", name: "Fraction Mobiles" },
     { key: "cipherLab", id: "cipher-lab", name: "Cipher Lab" },
-    { key: "energyMotion", id: "energy-motion", name: "Energy into Motion", levels: ["easy", "medium", "intermediate", "challenge"] }
+    { key: "energyMotion", id: "energy-motion", name: "Energy into Motion", levels: ["easy", "medium", "intermediate", "challenge"] },
+    { key: "chainReaction", id: "chain-reaction", name: "Chain Reaction Machine" }
   ];
   var ACT_NAMES = { race: "More energy, more speed", where: "Where did the energy go?", bump: "Bump!" };
   var CODE_NAMES = { caesar: "Caesar", atbash: "Atbash", pigpen: "Pigpen" };
