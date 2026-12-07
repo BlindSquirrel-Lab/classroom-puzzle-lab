@@ -184,6 +184,7 @@ window.TEACHER_PACK = {
     "cipherLab":       { "level": "", "lockLevel": false },
     "energyMotion":    { "level": "", "lockLevel": false },
     "chainReaction":   { "level": "", "lockLevel": false },
-    "surfaceArea":     { "level": "", "lockLevel": false }
+    "surfaceArea":     { "level": "", "lockLevel": false },
+    "netOrNot":        { "level": "", "lockLevel": false }
   }
 };
