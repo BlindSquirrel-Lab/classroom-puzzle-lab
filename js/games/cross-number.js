@@ -171,6 +171,7 @@
 
   PuzzleLab.registerGame({
     id: "cross-number",
+    tagline: "A crossword with math clues",
     settingsKey: "crossNumber",
     defaultLevel: "easy",
     title: "Cross-Number",

@@ -198,6 +198,7 @@
   PuzzleLab.registerGame({
     id: "shape-guide",
     title: "3D Shape Field Guide",
+    tagline: "Spin and unfold 3D shapes",
     description: "Spin 3D shapes like you are holding them, unfold them into nets, and learn their faces, edges and vertices.",
     accent: 2,
     mount: mount

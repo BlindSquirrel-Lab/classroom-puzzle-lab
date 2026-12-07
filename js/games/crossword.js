@@ -112,6 +112,7 @@
 
   PuzzleLab.registerGame({
     id: "crossword",
+    tagline: "Fill in words from clues",
     settingsKey: "crossword",
     defaultLevel: "easy",
     title: "Crossword",
