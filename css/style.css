@@ -1063,3 +1063,22 @@ html[data-present="on"] #present-toggle { background: var(--primary); color: var
 .bn-plus:hover path, .bn-plus:focus path { stroke: #fff; }
 .bn-plus:focus { outline: none; }
 .bn-fold { margin: 10px 0; }
+
+/* ---------- Shape Detective ---------- */
+.sd-main { max-width: 760px; margin: 0 auto; }
+.sd-progress { margin: 4px 0; font-weight: 600; }
+.sd-card { background: var(--surface); border: 2px dashed var(--surface-2); border-radius: var(--radius); padding: 12px 16px; margin: 8px 0; }
+.sd-card-title { margin: 0 0 6px; font-size: 1.25rem; }
+.sd-clues { margin: 0 0 8px; padding-left: 1.4em; font-size: 1.1rem; line-height: 1.45; }
+.sd-clues li { margin: 4px 0; }
+.sd-lineup { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin: 12px 0; }
+.sd-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px 8px; border: 2px solid var(--surface-2); border-radius: var(--radius); background: var(--surface); color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.sd-tile:hover:not(:disabled), .sd-tile:focus-visible { border-color: #2f6fde; }
+.sd-pic { width: 100%; height: auto; pointer-events: none; }
+.sd-name { font-size: 0.9rem; text-align: center; line-height: 1.2; }
+.sd-x { display: none; position: absolute; inset: 0; align-items: center; justify-content: center; font-size: 3.2rem; color: var(--bad); }
+.sd-tile.sd-out { opacity: 0.45; cursor: default; }
+.sd-tile.sd-out .sd-x { display: flex; }
+.sd-tile.sd-found { border-color: var(--good); box-shadow: 0 0 0 3px var(--good); }
+.sd-reveal { max-width: 420px; margin: 8px auto; }
+.sd-scratch { position: absolute; left: -9999px; width: 400px; }

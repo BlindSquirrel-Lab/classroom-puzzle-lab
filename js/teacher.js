@@ -178,7 +178,8 @@
     { key: "chainReaction", id: "chain-reaction", name: "Chain Reaction Machine" },
     { key: "surfaceArea", id: "surface-area", name: "Surface Area Workshop" },
     { key: "netOrNot", id: "net-or-not", name: "Net or Not?" },
-    { key: "buildTheNet", id: "build-the-net", name: "Build the Net" }
+    { key: "buildTheNet", id: "build-the-net", name: "Build the Net" },
+    { key: "shapeDetective", id: "shape-detective", name: "Shape Detective" }
   ];
   var ACT_NAMES = { race: "More energy, more speed", where: "Where did the energy go?", bump: "Bump!" };
   var CODE_NAMES = { caesar: "Caesar", atbash: "Atbash", pigpen: "Pigpen" };
