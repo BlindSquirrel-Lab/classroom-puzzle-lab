@@ -197,6 +197,24 @@
   var HUES = [205, 135, 40, 350, 270, 175, 20, 300, 90, 230];
   function faceColor(i, light) { return "hsl(" + HUES[i % HUES.length] + ", 70%, " + (light === undefined ? 72 : light) + "%)"; }
 
+  // Where every face is when the net is opened by s (0 = folded, 1 = flat).
+  function placeAll(solid, s) {
+    var moves = [];
+    solid.order.forEach(function (i) {
+      var f = solid.faces[i], p = solid.parent[i];
+      moves[i] = p < 0 ? STILL : moveThen(moves[p], hinge(f.hinge.a, f.hinge.u, s * f.hinge.angle));
+    });
+    return moves;
+  }
+  // The flat net as 2D polygons (x, y) in the plane of the root face.
+  function flatten(solid) {
+    var moves = placeAll(solid, 1), root = solid.faces[solid.root], V = solid.verts;
+    var o = V[root.v[0]], ex = unit(sub(V[root.v[1]], o)), ey = cross(root.n, ex);
+    return solid.faces.map(function (f, i) {
+      return f.v.map(function (k) { var p = sub(add(apply(moves[i].R, V[k]), moves[i].t), o); return [dot(p, ex), dot(p, ey)]; });
+    });
+  }
+
   // ---------- The viewer ----------
   function create(holder, solid, opts) {
     opts = opts || {};
@@ -210,15 +228,7 @@
     var hl = -1, open = 0, raf = 0, spinV = [0, 0], dragging = false, xray = false, anim = null, touched = false;
     var fitFolded = 1, fitFlat = 1;
 
-    // Where every face is when the net is opened by s (0 = folded, 1 = flat).
-    function placeFaces(s) {
-      var moves = [];
-      solid.order.forEach(function (i) {
-        var f = solid.faces[i], p = solid.parent[i];
-        moves[i] = p < 0 ? STILL : moveThen(moves[p], hinge(f.hinge.a, f.hinge.u, s * f.hinge.angle));
-      });
-      return moves;
-    }
+    function placeFaces(s) { return placeAll(solid, s); }
     function radius(s) {
       var moves = placeFaces(s), pts = [], mid = [0, 0, 0];
       solid.faces.forEach(function (f, i) { f.v.forEach(function (k) { var p = add(apply(moves[i].R, solid.verts[k]), moves[i].t); pts.push(p); mid = add(mid, p); }); });
@@ -254,7 +264,9 @@
         var f = it.f, front = it.nz < 0, lit = 0.45 + 0.55 * Math.abs(it.nz);
         var idx = f.label ? f.label.charCodeAt(0) - 65 : (f.kind === "base" ? 1 : 0);
         var light = f.smooth ? 40 + 34 * lit : 46 + 30 * lit;
+        if (f.color !== undefined) idx = f.color;
         var fill = faceColor(solid.noNet && !f.band ? 2 : idx, Math.round(light)); // a striped ball, so you can see it turn
+        if (f.bad && s < 0.5) fill = "hsl(0, 80%, " + Math.round(40 + 25 * lit) + "%)"; // a face in the wrong place
         var pts = it.pts.map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" ");
         var poly = S("polygon", { points: pts, fill: fill });
         if (f.smooth) { poly.setAttribute("stroke", fill); poly.setAttribute("stroke-width", "0.8"); }
@@ -300,6 +312,8 @@
         open = anim.from + (anim.to - anim.from) * e;
         // While opening, turn to look straight at the net; it finishes face-on.
         if (anim.to === 1) faceNet(anim.prev >= 1 ? 1 : (e - anim.prev) / (1 - anim.prev));
+        // Folding up from flat: lean it back so you can see it is a 3D shape, not one face.
+        else if (anim.lean) turnHome(anim.prev >= 1 ? 1 : (e - anim.prev) / (1 - anim.prev), anim.lean);
         anim.prev = e;
         if (opts.onOpen) opts.onOpen(open);
         if (t >= 1) anim = null; else busy = true;
@@ -312,6 +326,22 @@
       if (busy) raf = requestAnimationFrame(loop);
     }
     function kick() { if (!raf) raf = requestAnimationFrame(loop); }
+    // The view to end on when folding up: the usual one, or (given a direction on the solid)
+    // one that turns that side toward you, so a hole or a doubled face can be seen.
+    function aim(look) {
+      if (!look) return HOME;
+      var n = apply(HOME, look), want = unit([0.3, -0.35, -1]), axis = cross(n, want);
+      if (len(axis) < 1e-6) return HOME;
+      return tidy(mul(rot(unit(axis), Math.atan2(len(axis), dot(n, want))), HOME));
+    }
+    // Turn part of the way (k of the remaining angle) back to the usual view.
+    function turnHome(k, goal) {
+      var D = mul(goal, [[view[0][0], view[1][0], view[2][0]], [view[0][1], view[1][1], view[2][1]], [view[0][2], view[1][2], view[2][2]]]);
+      var cos = Math.max(-1, Math.min(1, (D[0][0] + D[1][1] + D[2][2] - 1) / 2));
+      var axis = [D[2][1] - D[1][2], D[0][2] - D[2][0], D[1][0] - D[0][1]];
+      if (len(axis) < 1e-6) { if (cos < 0) view = goal; return; }
+      view = tidy(mul(rot(unit(axis), Math.acos(cos) * k), view));
+    }
     // Turn part of the way (k of the remaining angle) toward looking straight at the flat net.
     function faceNet(k) {
       var n = apply(view, solid.faces[solid.root].n), want = [0, 0, -1];
@@ -352,11 +382,12 @@
     return {
       el: svg,
       setShape: function (next, name) { if (name) opts.name = name; anim = null; spinV = [0, 0]; view = HOME; touched = false; setShape(next); kick(); }, // a new shape starts at the usual view
-      unfold: function (to) { if (solid.noNet) return; stopIdle(); anim = { from: open, to: to, t0: performance.now(), ms: 1600, prev: 0 }; kick(); },
+      unfold: function (to, look) { if (solid.noNet) return; stopIdle(); anim = { from: open, to: to, t0: performance.now(), ms: 1600, prev: 0, lean: to === 0 && open > 0.9 && aim(look) }; kick(); },
       setOpen: function (s) { if (solid.noNet) return; stopIdle(); anim = null; open = s; draw(); },
       isOpen: function () { return open; },
       xray: function (on) { xray = on; draw(); },
       highlight: function (i) { hl = i; draw(); }, // outline face i (-1 for none)
+      showFlat: function () { anim = null; spinV = [0, 0]; touched = true; open = 1; faceNet(1); if (opts.onOpen) opts.onOpen(1); draw(); }, // lay the net flat, facing you
       reset: function () { view = HOME; spinV = [0, 0]; touched = false; draw(); kick(); },
       destroy: function () { if (raf) cancelAnimationFrame(raf); raf = 0; anim = null; spinV = [0, 0]; touched = true; }
     };
@@ -367,5 +398,8 @@
     return { faces: solid.faces.length, edges: solid.edgeCount, vertices: solid.verts.length };
   }
 
-  window.Solid3D = { create: create, shapes: shapes, faceColor: faceColor, counts: counts, prism: prism, pyramid: pyramid, letter: letter };
+  // Rebuild a solid after changing its faces or which face each one unfolds from (parent).
+  function rebuild(solid) { return finish(solid); }
+
+  window.Solid3D = { create: create, rebuild: rebuild, flatten: flatten, shapes: shapes, faceColor: faceColor, counts: counts, prism: prism, pyramid: pyramid, letter: letter };
 })();

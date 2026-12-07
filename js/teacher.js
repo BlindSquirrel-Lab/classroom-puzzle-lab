@@ -176,7 +176,8 @@
     { key: "cipherLab", id: "cipher-lab", name: "Cipher Lab" },
     { key: "energyMotion", id: "energy-motion", name: "Energy into Motion", levels: ["easy", "medium", "intermediate", "challenge"] },
     { key: "chainReaction", id: "chain-reaction", name: "Chain Reaction Machine" },
-    { key: "surfaceArea", id: "surface-area", name: "Surface Area Workshop" }
+    { key: "surfaceArea", id: "surface-area", name: "Surface Area Workshop" },
+    { key: "netOrNot", id: "net-or-not", name: "Net or Not?" }
   ];
   var ACT_NAMES = { race: "More energy, more speed", where: "Where did the energy go?", bump: "Bump!" };
   var CODE_NAMES = { caesar: "Caesar", atbash: "Atbash", pigpen: "Pigpen" };
