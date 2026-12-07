@@ -208,6 +208,7 @@
 
   PuzzleLab.registerGame({
     id: "category-match",
+    tagline: "Sort 16 words into 4 groups",
     settingsKey: "categoryMatch",
     defaultLevel: "medium",
     title: "Category Match",

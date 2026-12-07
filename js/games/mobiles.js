@@ -1201,6 +1201,7 @@
 
   PuzzleLab.registerGame({
     id: "balance-mobiles",
+    tagline: "Find the weight of each shape",
     settingsKey: "balanceMobiles",
     defaultLevel: "easy",
     title: "Balance Mobiles",
@@ -1211,6 +1212,7 @@
 
   PuzzleLab.registerGame({
     id: "fraction-mobiles",
+    tagline: "Balance equivalent fractions",
     settingsKey: "fractionMobiles",
     defaultLevel: "easy",
     title: "Fraction Mobiles",

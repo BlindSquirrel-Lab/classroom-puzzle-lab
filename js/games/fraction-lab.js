@@ -256,6 +256,7 @@
 
   PuzzleLab.registerGame({
     id: "fraction-lab",
+    tagline: "Practice with fractions",
     settingsKey: "fractions",
     defaultLevel: "easy",
     title: "Fraction Lab",

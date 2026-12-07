@@ -281,6 +281,7 @@
 
   PuzzleLab.registerGame({
     id: "word-guess",
+    tagline: "Find the hidden word",
     settingsKey: "wordGuess",
     defaultLevel: "medium",
     title: "Word Guess",

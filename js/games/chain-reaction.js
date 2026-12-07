@@ -858,6 +858,7 @@
     defaultLevel: "easy",
     demoLevel: "easy",
     title: "Chain Reaction Machine",
+    tagline: "Build a machine to ring the bell",
     description: "Pick parts and put them in order to ring the bell without running out of energy.",
     accent: 4,
     mount: mount

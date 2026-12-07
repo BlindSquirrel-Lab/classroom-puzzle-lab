@@ -371,7 +371,7 @@ Classroom-Puzzle-Lab/
         └── chain-reaction.js   Chain Reaction Machine (row of slots)
 ```
 
-**Adding a game later:** make a new file in `js/games/`, have it call `PuzzleLab.registerGame({...})` like the others, and add one `<script>` line for it in `index.html`. It shows up on the home screen automatically.
+**Adding a game later:** make a new file in `js/games/`, have it call `PuzzleLab.registerGame({...})` like the others, and add one `<script>` line for it in `index.html`. It shows up on the home screen automatically, and on the website's home page too (`home/index.html` reads the game list from the app). Give it a short `tagline` (a few words) for its home-page card; without one, the card shows its `description`.
 
 ## Why the words are in a `.js` file and not `.json`
 
@@ -382,3 +382,5 @@ Chrome won't let a page read a separate `.json` file when you double-click `inde
 The folder is a plain static website. It can go on GitHub Pages or any simple web host as is. Nothing needs to be installed or built.
 
 **After an update on a website with a cache (like Cloudflare on Bluehost):** the code and style addresses in `index.html` and `teacher.html` end in `?v=` and a date, for example `js/app.js?v=2026-12-04`. Change that date in both files (find and replace) each time you upload a new version, so browsers fetch the new code instead of an old saved copy.
+
+**Uploading to melissaboyd.org (Bluehost):** run `sh tools/make-upload-zip.sh` to build `site-upload.zip`. It puts the app in a `puzzles/` folder and `home/index.html` at the top as the site's home page. In cPanel File Manager, upload the zip to `public_html`, Extract it there, then delete the zip.
