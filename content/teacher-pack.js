@@ -186,6 +186,7 @@ window.TEACHER_PACK = {
     "chainReaction":   { "level": "", "lockLevel": false },
     "surfaceArea":     { "level": "", "lockLevel": false },
     "netOrNot":        { "level": "", "lockLevel": false },
-    "buildTheNet":     { "level": "", "lockLevel": false }
+    "buildTheNet":     { "level": "", "lockLevel": false },
+    "shapeDetective":  { "level": "", "lockLevel": false }
   }
 };
