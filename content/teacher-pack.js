@@ -185,6 +185,7 @@ window.TEACHER_PACK = {
     "energyMotion":    { "level": "", "lockLevel": false },
     "chainReaction":   { "level": "", "lockLevel": false },
     "surfaceArea":     { "level": "", "lockLevel": false },
-    "netOrNot":        { "level": "", "lockLevel": false }
+    "netOrNot":        { "level": "", "lockLevel": false },
+    "buildTheNet":     { "level": "", "lockLevel": false }
   }
 };

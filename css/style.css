@@ -1044,3 +1044,22 @@ html[data-present="on"] #present-toggle { background: var(--primary); color: var
 .nn-progress { margin: 4px 0; font-weight: 600; color: var(--muted, inherit); }
 .nn-question { margin: 6px 0 10px; font-size: 1.3rem; }
 .nn-stage { margin-bottom: 10px; }
+
+/* ---------- Build the Net ---------- */
+.bn-main { max-width: 600px; margin: 0 auto; }
+.bn-title { margin: 6px 0 4px; font-size: 1.3rem; }
+.bn-tip, .bn-count { margin: 2px 0; }
+.bn-count { font-weight: 700; }
+.bn-board-wrap { background: var(--surface); border-radius: 12px; margin: 10px 0; }
+.bn-board { display: block; width: 100%; height: min(60vh, 420px); touch-action: manipulation; }
+.bn-face { stroke: #1d2433; stroke-width: 1.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.bn-removable { cursor: pointer; }
+.bn-removable:hover, .bn-removable:focus { filter: brightness(1.12); outline: none; stroke-width: 3; }
+.bn-ghost { fill: none; stroke: #2f6fde; stroke-width: 2; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; pointer-events: none; }
+.bn-plus { cursor: pointer; }
+.bn-plus circle { fill: #fff; stroke: #2f6fde; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.bn-plus path { stroke: #2f6fde; stroke-width: 2.5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.bn-plus:hover circle, .bn-plus:focus circle { fill: #2f6fde; }
+.bn-plus:hover path, .bn-plus:focus path { stroke: #fff; }
+.bn-plus:focus { outline: none; }
+.bn-fold { margin: 10px 0; }
