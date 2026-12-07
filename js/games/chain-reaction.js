@@ -202,16 +202,23 @@
   function easeIn(t) { return t * t; }
   function easeInOut(t) { return t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t); }
   function arc(x0, y0, x1, y1, peak, t) { return [lerp(x0, x1, t), lerp(y0, y1, t) - peak * 4 * t * (1 - t)]; }
+  // Rolling or falling from f to s: level across, and speeding up as it falls.
+  function travel(f, s, t) { return [lerp(f[0], s[0], t), lerp(f[1], s[1], f[1] < s[1] ? t * t : t)]; }
   function put(node, attrs) { Object.keys(attrs).forEach(function (k) { node.setAttribute(k, attrs[k]); }); return node; }
   function shelf(g) { g.appendChild(S("line", { x1: 96, y1: HIGH + MR, x2: SW, y2: HIGH + MR, class: "cr-line wood" })); g.appendChild(S("line", { x1: 132, y1: HIGH + MR, x2: 132, y2: G, class: "cr-line" })); }
 
   var BUILD = {
     ramp: function (g) {
-      g.appendChild(S("path", { d: "M10 56 L10 " + G + " L132 " + G + " Z", class: "cr-wood" }));
-      function onSlope(t) { return [10 + 122 * t + 0.68 * MR, 56 + (G - 56) * t - 0.73 * MR]; }
-      return { start: onSlope(0.04), end: [SW, LOW], frame: function (u) {
-        if (u < 0.85) return onSlope(0.04 + 0.96 * easeIn(u / 0.85));
-        var a = onSlope(1); return [lerp(a[0], SW, part01(u, 0.85, 1)), lerp(a[1], LOW, part01(u, 0.85, 1))];
+      // A shorter slope, so the marble rolls off the bottom and keeps going along
+      // the floor at the speed it had, with no slow-down at the bottom.
+      g.appendChild(S("path", { d: "M10 56 L10 " + G + " L108 " + G + " Z", class: "cr-wood" }));
+      var DX = 98, DY = G - 56, LEN = Math.hypot(DX, DY), NX = DY / LEN, NY = -DX / LEN;
+      function onSlope(t) { return [10 + DX * t + NX * MR, 56 + DY * t + NY * MR]; }
+      var T0 = 0.04, T1 = (LOW - 56 - NY * MR) / DY, foot = onSlope(T1);
+      var L = (T1 - T0) * LEN, flat = SW - foot[0], A0 = 0.2, T = 1 / (1 + flat / ((2 - A0) * L)), V = (2 - A0) * L / T;
+      return { start: onSlope(T0), end: [SW, LOW], frame: function (u) {
+        if (u < T) { var r = u / T; return onSlope(T0 + (T1 - T0) * (A0 * r + (1 - A0) * r * r)); }
+        return [foot[0] + V * (u - T), LOW];
       } };
     },
     dominoes: function (g) {
@@ -309,15 +316,25 @@
       g.appendChild(rope1); g.appendChild(rope2);
       var bucket = S("path", { class: "cr-wood" }), weight = S("rect", { x: 79, width: 14, height: 18, rx: 2, class: "cr-dark" });
       g.appendChild(bucket); g.appendChild(weight);
-      function setB(by) {
+      var TOP = HIGH - 12, BOT = G - 16, TILT = 32;
+      // The bucket hangs from its rope at (64, by) and tips to the right by deg.
+      function setB(by, deg) {
         bucket.setAttribute("d", "M50 " + by + " L78 " + by + " L74 " + (by + 16) + " L54 " + (by + 16) + " Z");
-        rope1.setAttribute("y2", by); var wy = 150 - (by - 76); weight.setAttribute("y", wy); rope2.setAttribute("y2", wy);
+        bucket.setAttribute("transform", "rotate(" + deg + " 64 " + by + ")");
+        rope1.setAttribute("y2", by); var wy = G - 18 + TOP - by; weight.setAttribute("y", wy); rope2.setAttribute("y2", wy);
       }
-      setB(G - 16);
-      return { start: [64, G - 16 - MR + 6], end: [SW, HIGH], frame: function (u) {
-        var by = lerp(G - 16, HIGH - 4, easeInOut(part01(u, 0.05, 0.75))); setB(by);
-        if (u < 0.75) return [64, by - MR + 6];
-        return arc(64, HIGH - 4 - MR + 6, SW, HIGH, 10, part01(u, 0.75, 1));
+      // A point in the bucket (dx right of the rope, dy below it), turned with the bucket.
+      function inB(by, deg, dx, dy) { var a = deg * Math.PI / 180; return [64 + dx * Math.cos(a) - dy * Math.sin(a), by + dx * Math.sin(a) + dy * Math.cos(a)]; }
+      setB(BOT, 0);
+      var lip = inB(TOP, TILT, 15, -2);
+      return { start: [64, BOT - 2], end: [SW, HIGH], frame: function (u) {
+        var by = lerp(BOT, TOP, easeInOut(part01(u, 0, 0.62)));
+        var tip = part01(u, 0.62, 0.76), deg = TILT * Math.sin(Math.PI / 2 * tip);
+        setB(by, deg);
+        if (u < 0.62) return [64, by - 2];
+        // At the top the bucket tips: the marble rolls to the lip and falls out onto the shelf.
+        if (u < 0.76) return inB(TOP, deg, 15 * easeIn(tip), -2);
+        return travel(lip, [SW, HIGH], part01(u, 0.76, 1));
       } };
     },
     fan: function (g) {
@@ -358,27 +375,32 @@
         string.setAttribute("opacity", u < 0.02 ? 1 : 0);
         var by = u < 0.14 ? lerp(20, e[1][1] - 20, easeIn(part01(u, 0.02, 0.14))) : e[1][1] - 20;
         put(block, { x: e[1][0] - 9, y: by });
-        if (u < 0.22) return [e[0][0] + 4, e[0][1] - MR - 2];
+        if (u < 0.22) return [low[0] + 4, e[0][1] - MR - 2];
         var s = ends(-16)[0]; return arc(s[0] + 4, s[1] - MR - 2, SW, HIGH, 40, part01(u, 0.22, 1));
       } };
     },
     pendulum: function (g) {
-      var PX = 60, PY = 24, LEN = 100, R = 11, A = 35;
+      var PX = 60, PY = 24, LEN = 100, R = 11, A = 35, RA = 10, UR = 0.7, BACK = 0.12;
       g.appendChild(S("line", { x1: 26, y1: PY, x2: 94, y2: PY, class: "cr-line wood" }));
       var rope = S("line", { x1: PX, y1: PY, class: "cr-line" }), bob = S("circle", { r: R, class: "cr-dark" });
       g.appendChild(rope); g.appendChild(bob);
       function setB(deg) { var a = deg * Math.PI / 180, x = PX + LEN * Math.sin(a), y = PY + LEN * Math.cos(a); put(rope, { x2: x, y2: y }); put(bob, { cx: x, cy: y }); return [x, y]; }
       function angle(t) { return -A * Math.cos(Math.PI * t); } // t: 0 = held back on the left, 1 = high on the right
-      var LET_GO = Math.acos(-25 / A) / Math.PI; // let go at 25 degrees, still rising
-      var s0 = setB(-A), r0 = setB(25);
-      return { start: [s0[0], s0[1] - R - MR], end: [SW, LOW], frame: function (u) {
-        var t;
-        if (u < 0.6) t = LET_GO * part01(u, 0, 0.6);
-        else if (u < 0.75) t = lerp(LET_GO, 1, part01(u, 0.6, 0.75));
-        else t = lerp(1, 0.82, Math.sin(Math.PI / 2 * part01(u, 0.75, 1)));
-        var b = setB(angle(t));
-        if (u < 0.6) return [b[0], b[1] - R - MR];
-        return arc(r0[0], r0[1] - R - MR, SW, LOW, 18, part01(u, 0.6, 1));
+      // The marble rides on the bob: on top at first, sliding round to its front as it swings.
+      function rider(deg, mix) {
+        var a = deg * Math.PI / 180, b = setB(deg), ux = Math.cos(a) * mix, uy = -Math.sin(a) * mix - (1 - mix), n = Math.hypot(ux, uy);
+        return [b[0] + ux / n * (R + MR), b[1] + uy / n * (R + MR)];
+      }
+      var LET_GO = Math.acos(-RA / A) / Math.PI, RATE = LET_GO / UR; // let go at 10 degrees past the bottom, still rising
+      var p0 = rider(RA, 0.7), s0 = rider(-A, 0);
+      // It flies off the way the bob was moving, lands, and rolls on at the same speed.
+      var vx = (SW - p0[0]) / (1 - UR), vy = -vx * Math.tan(RA * Math.PI / 180);
+      var tl = 0.7 * (1 - UR), grav = 2 * (LOW - p0[1] - vy * tl) / (tl * tl);
+      return { start: s0, end: [SW, LOW], frame: function (u) {
+        if (u < UR) { var t = RATE * u; return rider(angle(t), 0.7 * Math.min(1, t / LET_GO)); }
+        var k = u - UR;
+        setB(angle(LET_GO + RATE * k - RATE * k * k / (2 * BACK))); // the bob slows, then swings back
+        return [p0[0] + vx * k, k < tl ? p0[1] + vy * k + grav * k * k / 2 : LOW];
       } };
     },
     sponge: function (g) {
@@ -474,8 +496,6 @@
     }
     // Share of a part's time spent getting the marble to it: none if it is already there.
     function handoff(f, s) { var d = Math.hypot(s[0] - f[0], s[1] - f[1]); return d < 1 ? 0 : Math.min(0.15, 0.03 + d / 900); }
-    // Rolling or falling from f to s: level across, and speeding up as it falls.
-    function travel(f, s, t) { return [lerp(f[0], s[0], t), lerp(f[1], s[1], f[1] < s[1] ? t * t : t)]; }
     // Part i at progress u. The first part of the time carries the marble from the last part to this one.
     function play(i, u) {
       var st = stations[i], f = i ? leaving(i - 1, i) : null;
