@@ -1,0 +1,356 @@
+// Solid3D: draws a 3D solid that students can spin with a finger or mouse,
+// like holding the real thing, and unfold into its net.
+// Used by the 3D Shape Field Guide and the surface area and net puzzles.
+//
+//   var view = Solid3D.create(holder, Solid3D.shapes.cube());
+//   view.unfold(1)   // open it flat into a net (animated); view.unfold(0) folds it back up
+//   view.setShape(Solid3D.shapes.squarePyramid())
+//
+// A solid is a list of corners (x, y, z, with y pointing up) and flat faces.
+// Curved solids are made of many thin faces drawn smoothly.
+(function () {
+  var NS = "http://www.w3.org/2000/svg";
+  function S(tag, attrs) { var n = document.createElementNS(NS, tag); for (var k in attrs) n.setAttribute(k, attrs[k]); return n; }
+
+  // ---------- Small vector and rotation helpers ----------
+  function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+  function add(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+  function scale(a, k) { return [a[0] * k, a[1] * k, a[2] * k]; }
+  function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+  function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  function len(a) { return Math.sqrt(dot(a, a)); }
+  function unit(a) { var l = len(a) || 1; return scale(a, 1 / l); }
+  function mul(A, B) { // 3x3 matrices as arrays of rows
+    var C = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) C[i][j] = A[i][0] * B[0][j] + A[i][1] * B[1][j] + A[i][2] * B[2][j];
+    return C;
+  }
+  function apply(M, v) { return [dot(M[0], v), dot(M[1], v), dot(M[2], v)]; }
+  var I = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  // Turn by angle t around the unit direction u (Rodrigues' formula).
+  function rot(u, t) {
+    var c = Math.cos(t), s = Math.sin(t), C = 1 - c, x = u[0], y = u[1], z = u[2];
+    return [[c + x * x * C, x * y * C - z * s, x * z * C + y * s],
+            [y * x * C + z * s, c + y * y * C, y * z * C - x * s],
+            [z * x * C - y * s, z * y * C + x * s, c + z * z * C]];
+  }
+  // Keep a rotation clean after many small turns.
+  function tidy(M) {
+    var a = unit(M[0]), b = unit(sub(M[1], scale(a, dot(a, M[1])))), c = cross(a, b);
+    return [a, b, c];
+  }
+  // A move: p -> R p + t
+  function moveThen(A, B) { return { R: mul(A.R, B.R), t: add(apply(A.R, B.t), A.t) }; } // B first, then A
+  function hinge(a, u, angle) { var R = rot(u, angle); return { R: R, t: sub(a, apply(R, a)) }; }
+  var STILL = { R: I, t: [0, 0, 0] };
+
+  // ---------- Making solids ----------
+  // Works out each face's outward direction and the net: which face each face
+  // unfolds from (its parent), the shared edge it swings on, and how far it swings.
+  function finish(solid) {
+    var V = solid.verts, F = solid.faces;
+    var mid = [0, 0, 0];
+    V.forEach(function (p) { mid = add(mid, p); });
+    mid = scale(mid, 1 / V.length);
+    F.forEach(function (f) {
+      var c = [0, 0, 0];
+      f.v.forEach(function (i) { c = add(c, V[i]); });
+      c = scale(c, 1 / f.v.length);
+      var n = unit(cross(sub(V[f.v[1]], V[f.v[0]]), sub(V[f.v[2]], V[f.v[0]])));
+      if (dot(n, sub(c, mid)) < 0) n = scale(n, -1);
+      f.n = n; f.c = c;
+    });
+    if (solid.root === undefined) return solid; // only the face directions for now
+    function shared(a, b) {
+      var s = F[a].v.filter(function (i) { return F[b].v.indexOf(i) !== -1; });
+      return s.length >= 2 ? s.slice(0, 2) : null;
+    }
+    var parent = solid.parent;
+    if (!parent) { // unfold from the root, nearest faces first
+      parent = F.map(function () { return -2; });
+      parent[solid.root] = -1;
+      var queue = [solid.root];
+      while (queue.length) {
+        var p = queue.shift();
+        for (var i = 0; i < F.length; i++) if (parent[i] === -2 && shared(i, p)) { parent[i] = p; queue.push(i); }
+      }
+    }
+    solid.parent = parent;
+    solid.order = [];
+    (function visit(p) { for (var i = 0; i < F.length; i++) if (parent[i] === p) { solid.order.push(i); visit(i); } })(-1);
+    F.forEach(function (f, i) {
+      if (parent[i] < 0) return;
+      var e = shared(i, parent[i]), a = V[e[0]], u = unit(sub(V[e[1]], a)), np = F[parent[i]].n;
+      f.hinge = { a: a, u: u, angle: Math.atan2(dot(u, cross(f.n, np)), dot(f.n, np)) };
+    });
+    // Real edges: where two faces meet at an angle (not the seams inside a curved surface).
+    var seen = {}, edges = [];
+    F.forEach(function (f, fi) {
+      f.v.forEach(function (a, k) {
+        var b = f.v[(k + 1) % f.v.length], key = Math.min(a, b) + "-" + Math.max(a, b);
+        if (seen[key] === undefined) { seen[key] = fi; return; }
+        var g = F[seen[key]];
+        if (!(f.smooth && g.smooth && dot(f.n, g.n) > 0.5)) edges.push(key);
+      });
+    });
+    solid.edgeCount = edges.length;
+    return solid;
+  }
+
+  // A prism: the same base polygon at both ends, joined by rectangles.
+  // base: corner points [x, y] of the base; standing: bases on top and bottom,
+  // otherwise it lies down with the base facing front and back (like a tent).
+  function prism(base, length, standing) {
+    var n = base.length, verts = [], faces = [];
+    base.forEach(function (p) { verts.push(standing ? [p[0], -length / 2, p[1]] : [p[0], p[1], -length / 2]); });
+    base.forEach(function (p) { verts.push(standing ? [p[0], length / 2, p[1]] : [p[0], p[1], length / 2]); });
+    for (var i = 0; i < n; i++) { var j = (i + 1) % n; faces.push({ v: [i, j, n + j, n + i], kind: "side" }); }
+    faces.push({ v: base.map(function (p, i) { return i; }), kind: "base" });
+    faces.push({ v: base.map(function (p, i) { return n + i; }), kind: "base" });
+    var solid = { verts: verts, faces: faces };
+    finish(solid); // works out which way each face points
+    // Unfold from the bottom face: the bottom base when standing, else the side underneath.
+    var low = 0;
+    faces.forEach(function (f, i) { if (f.n[1] < faces[low].n[1]) low = i; });
+    solid.root = low; solid.parent = null;
+    return finish(solid);
+  }
+
+  function pyramid(base, height) {
+    var n = base.length, verts = base.map(function (p) { return [p[0], -height / 3, p[1]]; }), faces = [];
+    verts.push([0, height * 2 / 3, 0]);
+    for (var i = 0; i < n; i++) faces.push({ v: [i, (i + 1) % n, n], kind: "side" });
+    faces.push({ v: base.map(function (p, i) { return i; }), kind: "base" });
+    return finish({ verts: verts, faces: faces, root: n });
+  }
+
+  function regular(n, r, turn) {
+    var pts = [];
+    for (var i = 0; i < n; i++) { var a = (turn || 0) + 2 * Math.PI * i / n; pts.push([r * Math.cos(a), r * Math.sin(a)]); }
+    return pts;
+  }
+
+  var SEG = 28, MID = SEG / 2; // thin pieces in a curved surface
+  // Which piece a curved side unrolls from: the middle piece from the base (face SEG), the rest from the piece next to them.
+  function chain(i) { return i === MID ? SEG : i > MID ? i - 1 : i + 1; }
+  function cylinder(r, h) {
+    var verts = [], faces = [], parent = [];
+    for (var i = 0; i < SEG; i++) { var a = 2 * Math.PI * i / SEG; verts.push([r * Math.cos(a), -h / 2, r * Math.sin(a)]); }
+    for (i = 0; i < SEG; i++) { a = 2 * Math.PI * i / SEG; verts.push([r * Math.cos(a), h / 2, r * Math.sin(a)]); }
+    // The side unrolls into one rectangle.
+    // The middle strip swings from the bottom circle; the strips on each side swing from their neighbor.
+    for (i = 0; i < SEG; i++) { var j = (i + 1) % SEG; faces.push({ v: [i, j, SEG + j, SEG + i], kind: "curved", smooth: true }); parent.push(chain(i)); }
+    faces.push({ v: seq(0, SEG), kind: "base" }); parent.push(-1);
+    faces.push({ v: seq(SEG, SEG), kind: "base" }); parent.push(MID);
+    return finish({ verts: verts, faces: faces, parent: parent, root: SEG });
+  }
+
+  function cone(r, h) {
+    var verts = [], faces = [], parent = [];
+    for (var i = 0; i < SEG; i++) { var a = 2 * Math.PI * i / SEG; verts.push([r * Math.cos(a), -h / 3, r * Math.sin(a)]); }
+    verts.push([0, h * 2 / 3, 0]);
+    // The side unrolls into a fan shape (a sector of a circle).
+    for (i = 0; i < SEG; i++) { faces.push({ v: [i, (i + 1) % SEG, SEG], kind: "curved", smooth: true }); parent.push(chain(i)); }
+    faces.push({ v: seq(0, SEG), kind: "base" }); parent.push(-1);
+    return finish({ verts: verts, faces: faces, parent: parent, root: SEG });
+  }
+
+  function sphere(r) {
+    var verts = [], faces = [], ROWS = 12, COLS = 24;
+    for (var i = 0; i <= ROWS; i++) for (var j = 0; j < COLS; j++) {
+      var lat = Math.PI * i / ROWS, lon = 2 * Math.PI * j / COLS;
+      verts.push([r * Math.sin(lat) * Math.cos(lon), r * Math.cos(lat), r * Math.sin(lat) * Math.sin(lon)]);
+    }
+    for (i = 0; i < ROWS; i++) for (j = 0; j < COLS; j++) {
+      var a = i * COLS + j, b = i * COLS + (j + 1) % COLS, c = (i + 1) * COLS + (j + 1) % COLS, d = (i + 1) * COLS + j;
+      faces.push({ v: i === 0 ? [a, c, d] : i === ROWS - 1 ? [a, b, d] : [a, b, c, d], kind: "curved", smooth: true, band: j % 6 < 3 });
+    }
+    var s = finish({ verts: verts, faces: faces, root: 0, parent: faces.map(function () { return -1; }) });
+    s.noNet = true;
+    return s;
+  }
+  function seq(start, n) { var a = []; for (var i = 0; i < n; i++) a.push(start + i); return a; }
+
+  // Name the faces A, B, C ... : side faces first, then the bases.
+  function letter(solid) {
+    var k = 0;
+    ["side", "base"].forEach(function (kind) {
+      solid.faces.forEach(function (f) { if (f.kind === kind) f.label = String.fromCharCode(65 + k++); });
+    });
+    return solid;
+  }
+
+  var shapes = {
+    cube: function () { return letter(prism(regular(4, Math.SQRT2, Math.PI / 4), 2, true)); },
+    rectangularPrism: function () { return letter(prism([[-1.5, -0.8], [1.5, -0.8], [1.5, 0.8], [-1.5, 0.8]], 1.8, true)); },
+    triangularPrism: function () { return letter(prism([[-1.1, -0.7], [1.1, -0.7], [0, 0.9]], 2.6, false)); },
+    hexagonalPrism: function () { return letter(prism(regular(6, 1.05), 2.2, true)); },
+    squarePyramid: function () { return letter(pyramid(regular(4, 1.5, Math.PI / 4), 2.1)); },
+    triangularPyramid: function () { return letter(pyramid(regular(3, 1.35, Math.PI / 2), 2)); },
+    pentagonalPyramid: function () { return letter(pyramid(regular(5, 1.3, Math.PI / 2), 2.1)); },
+    cylinder: function () { return cylinder(1, 2.2); },
+    cone: function () { return cone(1.15, 2.4); },
+    sphere: function () { return sphere(1.4); }
+  };
+
+  // Colors for faces A, B, C ... (the same colors are used in the fact cards).
+  var HUES = [205, 135, 40, 350, 270, 175, 20, 300, 90, 230];
+  function faceColor(i, light) { return "hsl(" + HUES[i % HUES.length] + ", 70%, " + (light === undefined ? 72 : light) + "%)"; }
+
+  // ---------- The viewer ----------
+  function create(holder, solid, opts) {
+    opts = opts || {};
+    var W = 400, H = 320;
+    var svg = S("svg", { viewBox: "0 0 " + W + " " + H, class: "s3d", tabindex: 0, role: "img" });
+    var layer = S("g", {}); svg.appendChild(layer);
+    holder.appendChild(svg);
+    var view = tidy(mul(rot([1, 0, 0], -0.45), rot([0, 1, 0], 0.6)));
+    var HOME = view;
+    var open = 0, raf = 0, spinV = [0, 0], dragging = false, xray = false, anim = null, touched = false;
+    var fitFolded = 1, fitFlat = 1;
+
+    // Where every face is when the net is opened by s (0 = folded, 1 = flat).
+    function placeFaces(s) {
+      var moves = [];
+      solid.order.forEach(function (i) {
+        var f = solid.faces[i], p = solid.parent[i];
+        moves[i] = p < 0 ? STILL : moveThen(moves[p], hinge(f.hinge.a, f.hinge.u, s * f.hinge.angle));
+      });
+      return moves;
+    }
+    function radius(s) {
+      var moves = placeFaces(s), pts = [], mid = [0, 0, 0];
+      solid.faces.forEach(function (f, i) { f.v.forEach(function (k) { var p = add(apply(moves[i].R, solid.verts[k]), moves[i].t); pts.push(p); mid = add(mid, p); }); });
+      mid = scale(mid, 1 / pts.length);
+      return Math.max.apply(null, pts.map(function (p) { return len(sub(p, mid)); }));
+    }
+    function setShape(next) {
+      solid = next; open = 0;
+      fitFolded = 118 / radius(0);
+      fitFlat = solid.noNet ? fitFolded : 150 / radius(1);
+      svg.setAttribute("aria-label", (opts.name || "A 3D shape") + ". Drag or use the arrow keys to turn it.");
+      draw();
+    }
+
+    function draw() {
+      var s = open, moves = placeFaces(s), k = fitFolded + (fitFlat - fitFolded) * s;
+      var world = [], mid = [0, 0, 0], count = 0;
+      solid.faces.forEach(function (f, i) {
+        world[i] = f.v.map(function (v) { var p = add(apply(moves[i].R, solid.verts[v]), moves[i].t); mid = add(mid, p); count++; return p; });
+      });
+      mid = scale(mid, 1 / count);
+      var items = solid.faces.map(function (f, i) {
+        var pts = world[i].map(function (p) {
+          var q = apply(view, sub(p, mid)), persp = 9 / (9 + q[2] * 0.5);
+          return [W / 2 + q[0] * k * persp, H / 2 - q[1] * k * persp, q[2]];
+        });
+        var n = apply(view, apply(moves[i].R, f.n));
+        var z = pts.reduce(function (a, p) { return a + p[2]; }, 0) / pts.length;
+        return { f: f, i: i, pts: pts, z: z, nz: n[2] };
+      });
+      items.sort(function (a, b) { return b.z - a.z; });
+      while (layer.firstChild) layer.removeChild(layer.firstChild);
+      var letters = [];
+      items.forEach(function (it) {
+        var f = it.f, front = it.nz < 0, lit = 0.45 + 0.55 * Math.abs(it.nz);
+        var idx = f.label ? f.label.charCodeAt(0) - 65 : (f.kind === "base" ? 1 : 0);
+        var light = f.smooth ? 40 + 34 * lit : 46 + 30 * lit;
+        var fill = faceColor(solid.noNet && !f.band ? 2 : idx, Math.round(light)); // a striped ball, so you can see it turn
+        var pts = it.pts.map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" ");
+        var poly = S("polygon", { points: pts, fill: fill });
+        if (f.smooth) { poly.setAttribute("stroke", fill); poly.setAttribute("stroke-width", "0.8"); }
+        else { poly.setAttribute("class", "s3d-face"); }
+        if (xray) { poly.setAttribute("fill-opacity", "0.35"); if (!front && !f.smooth) poly.setAttribute("stroke-dasharray", "4 3"); }
+        layer.appendChild(poly);
+        if (f.label && (front || xray || s > 0.05)) {
+          var cx = 0, cy = 0;
+          it.pts.forEach(function (p) { cx += p[0]; cy += p[1]; });
+          letters.push({ x: cx / it.pts.length, y: cy / it.pts.length, t: f.label, back: !front });
+        }
+      });
+      letters.forEach(function (l) {
+        var t = S("text", { x: l.x.toFixed(1), y: (l.y + 6).toFixed(1), class: "s3d-label" + (l.back ? " back" : "") });
+        t.textContent = l.t; layer.appendChild(t);
+      });
+    }
+
+    // ---------- Turning it ----------
+    function turn(dx, dy) { // screen pixels of drag
+      view = tidy(mul(rot([0, 1, 0], -dx * 0.012), mul(rot([1, 0, 0], -dy * 0.012), view)));
+    }
+    function loop() {
+      raf = 0;
+      var busy = false;
+      if (anim) {
+        var t = Math.min(1, (performance.now() - anim.t0) / anim.ms), e = t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t);
+        open = anim.from + (anim.to - anim.from) * e;
+        // While opening, turn to look straight at the net; it finishes face-on.
+        if (anim.to === 1) faceNet(anim.prev >= 1 ? 1 : (e - anim.prev) / (1 - anim.prev));
+        anim.prev = e;
+        if (opts.onOpen) opts.onOpen(open);
+        if (t >= 1) anim = null; else busy = true;
+      }
+      if (!dragging && (Math.abs(spinV[0]) > 0.05 || Math.abs(spinV[1]) > 0.05)) {
+        turn(spinV[0], spinV[1]); spinV = [spinV[0] * 0.94, spinV[1] * 0.94]; busy = true;
+      }
+      if (!touched && !anim && open === 0 && opts.idleSpin !== false) { turn(0.35, 0); busy = true; }
+      draw();
+      if (busy) raf = requestAnimationFrame(loop);
+    }
+    function kick() { if (!raf) raf = requestAnimationFrame(loop); }
+    // Turn part of the way (k of the remaining angle) toward looking straight at the flat net.
+    function faceNet(k) {
+      var n = apply(view, solid.faces[solid.root].n), want = [0, 0, -1];
+      var axis = cross(n, want), sin = len(axis), cos = dot(n, want);
+      if (sin > 1e-4) view = tidy(mul(rot(unit(axis), Math.atan2(sin, cos) * k), view));
+      // ...and turn it flat on the screen so the root face's first edge runs straight across.
+      var f = solid.faces[solid.root], e = apply(view, sub(solid.verts[f.v[1]], solid.verts[f.v[0]]));
+      var tilt = Math.atan2(e[1], e[0]);
+      if (Math.abs(tilt) > Math.PI / 2) tilt -= tilt > 0 ? Math.PI : -Math.PI;
+      view = tidy(mul(rot([0, 0, 1], -tilt * k), view));
+    }
+
+    var last = null, lastMove = [0, 0];
+    function stopIdle() { touched = true; }
+    svg.addEventListener("pointerdown", function (e) {
+      stopIdle(); dragging = true; spinV = [0, 0]; last = [e.clientX, e.clientY]; lastMove = [0, 0];
+      try { svg.setPointerCapture(e.pointerId); } catch (err) {}
+      e.preventDefault();
+    });
+    svg.addEventListener("pointermove", function (e) {
+      if (!dragging) return;
+      var r = svg.getBoundingClientRect(), k = W / (r.width || W);
+      var dx = (e.clientX - last[0]) * k, dy = (e.clientY - last[1]) * k;
+      last = [e.clientX, e.clientY]; lastMove = [dx, dy];
+      turn(dx, dy); draw();
+    });
+    function release() { if (!dragging) return; dragging = false; spinV = lastMove.slice(); kick(); }
+    svg.addEventListener("pointerup", release);
+    svg.addEventListener("pointercancel", release);
+    svg.addEventListener("keydown", function (e) {
+      var d = { ArrowLeft: [-14, 0], ArrowRight: [14, 0], ArrowUp: [0, -14], ArrowDown: [0, 14] }[e.key];
+      if (!d) return;
+      e.preventDefault(); stopIdle(); spinV = [0, 0]; turn(d[0], d[1]); draw();
+    });
+
+    setShape(solid);
+    kick();
+    return {
+      el: svg,
+      setShape: function (next, name) { if (name) opts.name = name; anim = null; spinV = [0, 0]; view = HOME; touched = false; setShape(next); kick(); }, // a new shape starts at the usual view
+      unfold: function (to) { if (solid.noNet) return; stopIdle(); anim = { from: open, to: to, t0: performance.now(), ms: 1600, prev: 0 }; kick(); },
+      setOpen: function (s) { if (solid.noNet) return; stopIdle(); anim = null; open = s; draw(); },
+      isOpen: function () { return open; },
+      xray: function (on) { xray = on; draw(); },
+      reset: function () { view = HOME; spinV = [0, 0]; touched = false; draw(); kick(); },
+      destroy: function () { if (raf) cancelAnimationFrame(raf); raf = 0; anim = null; spinV = [0, 0]; touched = true; }
+    };
+  }
+
+  // Counts for a polyhedron, worked out from the shape itself.
+  function counts(solid) {
+    return { faces: solid.faces.length, edges: solid.edgeCount, vertices: solid.verts.length };
+  }
+
+  window.Solid3D = { create: create, shapes: shapes, faceColor: faceColor, counts: counts, prism: prism, pyramid: pyramid, letter: letter };
+})();
