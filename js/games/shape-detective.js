@@ -1,10 +1,10 @@
 // Shape Detective: read the riddle clues and find the mystery 3D shape in the lineup.
-// Clues come one at a time, from vague to specific; students can guess whenever they
-// are sure. A wrong guess crosses that shape off, says which clue it breaks, and shows
-// the next clue. Every riddle is checked so that all its clues together fit only one shape.
-//   Easy      - clues about face shapes, bases, points, rolling, and real-world examples
-//   Medium    - adds counts of faces, edges and vertices
-//   Challenge - counts, nets, and comparisons (more vertices than faces?) only
+// Every clue fits only one shape, all by itself. The first clue is the hardest for the
+// level; "Another clue" gives an easier one. A wrong guess crosses that shape off and
+// says which clue it breaks.
+//   Easy      - face shapes, bases, points, and real-world look-alikes
+//   Medium    - counts of faces, edges and vertices first, then Easy clues
+//   Challenge - nets, sums and comparisons first (flat-faced solids), then easier clues
 // A round is 6 cases; solving 4 on the first guess wins.
 (function () {
   var el = PuzzleLab.el;
@@ -26,78 +26,124 @@
   };
   var ORDER = ["cube", "rectangularPrism", "triangularPrism", "hexagonalPrism", "squarePyramid", "triangularPyramid", "pentagonalPyramid", "cylinder", "cone", "sphere"];
   var TARGETS = { easy: ORDER, medium: ORDER, challenge: ORDER.slice(0, 7) };
-  var PLURAL = { square: "squares", rectangle: "rectangles", triangle: "triangles", hexagon: "hexagons", pentagon: "pentagons", circle: "circles" };
-  function a(word) { return /^[aeiou]/.test(word) ? "an " + word : "a " + word; }
   function flatSolid(s) { return s.kind !== "curved"; }
+  function sum(s) { return flatSolid(s) ? s.faces + s.edges + s.verts : -1; }
+  function is(key) { return function (s) { return s === SHAPES[key]; }; }
+  function count(field, n) { return function (s) { return flatSolid(s) && s[field] === n; }; }
 
-  // Every clue that is true for shape t, at a level. Each clue: text, and test(s) for any shape.
-  function cluesFor(key, level) {
-    var t = SHAPES[key], out = [];
-    function add(levels, text, test, late) { if (levels.indexOf(level) !== -1) out.push({ text: text, test: test, late: !!late }); }
-    var E = ["easy"], EM = ["easy", "medium"], M = ["medium"], MC = ["medium", "challenge"], C = ["challenge"];
+  // Every clue fits exactly ONE shape in the lineup, all by itself (checked when the page
+  // loads). More clues are just more ways to see the same answer.
+  // Each: [level, clue, test]. Hardest clues are Challenge, then Medium, then Easy.
+  var CLUES = {
+    cube: [
+      ["easy", "All 6 of my faces are squares.", function (s) { return flatSolid(s) && s.faces === 6 && s.shapes.join() === "square"; }],
+      ["easy", "I am a box where every face is the very same square.", is("cube")],
+      ["easy", "I am shaped like a number cube (a game die).", is("cube")],
+      ["medium", "I have 12 edges, and every edge is the same length.", is("cube")],
+      ["medium", "I have 6 faces, and all of them are the same size.", is("cube")],
+      ["challenge", "My net is 6 squares.", function (s) { return s.net === "6 squares"; }],
+      ["challenge", "I am a prism, and my base is the same shape and size as every other face.", is("cube")]
+    ],
+    rectangularPrism: [
+      ["easy", "All my faces are rectangles, but they are not all the same size.", is("rectangularPrism")],
+      ["easy", "I am shaped like a cereal box.", is("rectangularPrism")],
+      ["medium", "I have 6 faces that come in 3 matching pairs, and not all the pairs match.", is("rectangularPrism")],
+      ["medium", "I have 8 vertices, but my edges are not all the same length.", function (s) { return count("verts", 8)(s) && s !== SHAPES.cube; }],
+      ["challenge", "My net is 6 rectangles in 3 matching pairs.", function (s) { return s.net === "6 rectangles in 3 matching pairs"; }],
+      ["challenge", "I have 12 edges in 3 groups of 4: one group for my length, one for my width, one for my height.", is("rectangularPrism")]
+    ],
+    triangularPrism: [
+      ["easy", "My 2 bases are triangles, joined by 3 rectangles.", is("triangularPrism")],
+      ["easy", "I am shaped like a camping tent.", is("triangularPrism")],
+      ["medium", "I have 9 edges.", count("edges", 9)],
+      ["medium", "I have 5 faces: 2 triangles and 3 rectangles.", is("triangularPrism")],
+      ["challenge", "I have 5 faces and 6 vertices.", function (s) { return count("faces", 5)(s) && s.verts === 6; }],
+      ["challenge", "My faces, edges and vertices add up to 20.", function (s) { return sum(s) === 20; }]
+    ],
+    hexagonalPrism: [
+      ["easy", "My 2 bases are hexagons (6-sided shapes).", function (s) { return s.base === "hexagon"; }],
+      ["easy", "I am shaped like an unsharpened pencil.", is("hexagonalPrism")],
+      ["medium", "I have 8 faces.", count("faces", 8)],
+      ["medium", "I have 18 edges.", count("edges", 18)],
+      ["medium", "I have 12 vertices.", count("verts", 12)],
+      ["challenge", "I have 6 more edges than vertices.", function (s) { return flatSolid(s) && s.edges - s.verts === 6; }],
+      ["challenge", "My faces, edges and vertices add up to 38.", function (s) { return sum(s) === 38; }]
+    ],
+    squarePyramid: [
+      ["easy", "My base is a square, and my 4 triangle sides meet at a point.", is("squarePyramid")],
+      ["easy", "I am shaped like the Great Pyramids of Egypt.", is("squarePyramid")],
+      ["medium", "I have 8 edges.", count("edges", 8)],
+      ["medium", "I have 5 faces and 5 vertices.", function (s) { return count("faces", 5)(s) && s.verts === 5; }],
+      ["challenge", "My net is 1 square and 4 triangles.", function (s) { return s.net === "1 square and 4 triangles"; }],
+      ["challenge", "My faces, edges and vertices add up to 18.", function (s) { return sum(s) === 18; }]
+    ],
+    triangularPyramid: [
+      ["easy", "All 4 of my faces are triangles.", function (s) { return flatSolid(s) && s.shapes.join() === "triangle"; }],
+      ["easy", "I am shaped like a 4-sided game die.", is("triangularPyramid")],
+      ["medium", "I have 4 faces.", count("faces", 4)],
+      ["medium", "I have 6 edges.", count("edges", 6)],
+      ["medium", "I have 4 vertices.", count("verts", 4)],
+      ["challenge", "I have the fewest faces that any solid with only flat faces can have.", is("triangularPyramid")],
+      ["challenge", "My faces, edges and vertices add up to 14.", function (s) { return sum(s) === 14; }]
+    ],
+    pentagonalPyramid: [
+      ["easy", "My base is a pentagon (5 sides), and my triangle sides meet at a point.", function (s) { return s.base === "pentagon"; }],
+      ["easy", "I have 1 pentagon face and 5 triangle faces.", function (s) { return s.net === "1 pentagon and 5 triangles"; }],
+      ["medium", "I have 10 edges.", count("edges", 10)],
+      ["medium", "I have 6 faces and 6 vertices.", function (s) { return count("faces", 6)(s) && s.verts === 6; }],
+      ["challenge", "My net is 1 pentagon and 5 triangles.", function (s) { return s.net === "1 pentagon and 5 triangles"; }],
+      ["challenge", "My faces, edges and vertices add up to 22.", function (s) { return sum(s) === 22; }]
+    ],
+    cylinder: [
+      ["easy", "I have 2 flat circles for bases and a curved side.", is("cylinder")],
+      ["easy", "I am shaped like a soup can.", is("cylinder")],
+      ["medium", "I can roll, and I have exactly 2 flat faces.", function (s) { return s.rolls && s.flat === 2; }],
+      ["medium", "My net is 2 circles and 1 rectangle.", function (s) { return s.net === "2 circles and 1 rectangle"; }]
+    ],
+    cone: [
+      ["easy", "I have 1 circle for a base, and my curved side comes to a point.", is("cone")],
+      ["easy", "I am shaped like an ice cream cone.", is("cone")],
+      ["medium", "I can roll, and I have exactly 1 flat face.", function (s) { return s.rolls && s.flat === 1; }],
+      ["medium", "My net is 1 circle and 1 fan shape.", function (s) { return s.net === "1 circle and 1 fan shape"; }]
+    ],
+    sphere: [
+      ["easy", "I am perfectly round, like a ball.", is("sphere")],
+      ["easy", "I have no flat faces at all.", function (s) { return s.flat === 0; }],
+      ["medium", "I have no faces, no edges and no vertices.", function (s) { return s.flat === 0; }],
+      ["medium", "Every point on my outside is the same distance from my center.", is("sphere")]
+    ]
+  };
+  var RANK = { challenge: 0, medium: 1, easy: 2 };
 
-    if (t.kind === "prism") add(EM, "I am a prism: two matching bases joined by rectangles.", function (s) { return s.kind === "prism"; });
-    if (t.kind === "pyramid") add(EM, "I am a pyramid: one base, with triangle sides that meet at a point.", function (s) { return s.kind === "pyramid"; });
-    if (t.kind === "curved") add(EM, "Part of my outside is curved.", function (s) { return s.kind === "curved"; });
-    if (flatSolid(t)) add(EM, "Every one of my faces is flat.", function (s) { return flatSolid(s); });
-    if (t.flat === 0) add(EM, "I have no flat faces, no edges and no corners.", function (s) { return s.flat === 0; });
-    if (t.rolls) add(E, "I can roll.", function (s) { return s.rolls; });
-    if (t.apex) add(EM, "I come to a point at the top.", function (s) { return s.apex; });
-    if (!t.apex) add(E, "I do not come to a point.", function (s) { return !s.apex; });
-    if (t.shapes.length === 1 && flatSolid(t)) add(EM, "All of my faces are " + PLURAL[t.shapes[0]] + ".", function (s) { return flatSolid(s) && s.shapes.length === 1 && s.shapes[0] === t.shapes[0]; });
-    t.shapes.forEach(function (sh) {
-      var text = t.kind !== "curved" ? "At least one of my faces is " + a(sh) + "." : t.flat === 1 ? "My flat face is " + a(sh) + "." : "My flat faces are " + PLURAL[sh] + ".";
-      add(EM, text, function (s) { return s.shapes.indexOf(sh) !== -1; });
-    });
-    if (t.shapes.length && t.shapes.indexOf("triangle") === -1) add(E, "None of my faces are triangles.", function (s) { return s.shapes.length > 0 && s.shapes.indexOf("triangle") === -1; });
-    if (t.bases === 2) add(EM, "My 2 bases are " + PLURAL[t.base] + " that match and face each other.", function (s) { return s.bases === 2 && s.base === t.base; });
-    if (t.bases === 1) add(EM, "My one base is " + a(t.base) + ".", function (s) { return s.bases === 1 && s.base === t.base; });
-    add(E, "You might see me as " + PuzzleLab.pick(t.examples) + ".", function (s) { return s === t; }, true);
-
-    if (flatSolid(t)) {
-      add(MC, "I have " + t.faces + " faces.", function (s) { return flatSolid(s) && s.faces === t.faces; });
-      add(MC, "I have " + t.edges + " edges.", function (s) { return flatSolid(s) && s.edges === t.edges; });
-      add(MC, "I have " + t.verts + " vertices (corners).", function (s) { return flatSolid(s) && s.verts === t.verts; });
-      if (t.faces === t.verts) add(C, "I have the same number of faces as vertices.", function (s) { return flatSolid(s) && s.faces === s.verts; });
-      if (t.verts > t.faces) add(C, "I have more vertices than faces.", function (s) { return flatSolid(s) && s.verts > s.faces; });
-      add(C, t.kind === "pyramid" ? "I have twice as many edges as my base has sides." : "I have 3 times as many edges as one base has sides.", function (s) { return flatSolid(s) && s.kind === t.kind; });
-      add(C, t.bases === 1 ? "I have exactly one base." : "I have two bases.", function (s) { return s.bases === t.bases; });
-      add(C, "My net is " + t.net + ".", function (s) { return s.net === t.net; }, true);
-      if (key === "cube") add(MC, "All of my faces are the same size.", function (s) { return s === SHAPES.cube; }, true);
-      if (key === "rectangularPrism") add(MC, "My faces come in 3 matching pairs, but they are not all the same size.", function (s) { return s === SHAPES.rectangularPrism; }, true);
-    }
-    if (t.kind === "curved") add(M, t.flat === 0 ? "I have 0 flat faces." : "I have exactly " + t.flat + " flat face" + (t.flat > 1 ? "s" : "") + ".", function (s) { return (flatSolid(s) ? s.faces : s.flat) === t.flat; });
-    return out;
-  }
-
-  // Order the clues from vague to specific, keeping only ones that rule something out,
-  // until exactly one shape fits.
+  // The clues for a case: the level's own clues first, then easier ones as extra help.
   function makeCase(key, level) {
-    var t = SHAPES[key], lineup = ORDER.map(function (k) { return SHAPES[k]; });
-    var pool = PuzzleLab.shuffle(cluesFor(key, level)), chosen = [], left = lineup.slice();
-    while (left.length > 1) {
-      var best = null, bestKeep = -Infinity;
-      pool.forEach(function (c) {
-        if (chosen.indexOf(c) !== -1) return;
-        var keep = left.filter(c.test).length;
-        if (keep === left.length) return; // rules nothing out
-        var score = keep - (c.late ? 100 : 0); // vaguest first; examples and nets last
-        if (score > bestKeep) { best = c; bestKeep = score; }
-      });
-      if (!best) break;
-      chosen.push(best);
-      left = left.filter(best.test);
-    }
-    if (left.length !== 1 || left[0] !== t) return null;
-    // On Easy, finish with a real-world example (it fits only this shape anyway).
-    if (level === "easy") pool.forEach(function (c) { if (c.late && chosen.indexOf(c) === -1 && chosen.length < 6 && /^You might/.test(c.text)) chosen.push(c); });
-    return { key: key, shape: t, clues: chosen };
+    var mine = CLUES[key].filter(function (c) { return RANK[c[0]] >= RANK[level]; });
+    var clues = [];
+    ["challenge", "medium", "easy"].forEach(function (lv) {
+      if (RANK[lv] < RANK[level]) return;
+      // Within a level, real-world look-alikes ("I am shaped like…") come last: they give it away.
+      var group = PuzzleLab.shuffle(mine.filter(function (c) { return c[0] === lv; }));
+      group.sort(function (x, y) { return /shaped like/.test(x[1]) - /shaped like/.test(y[1]); });
+      group.forEach(function (c) { clues.push({ text: c[1], test: c[2] }); });
+    });
+    return { key: key, shape: SHAPES[key], clues: clues };
   }
+
+  // Check: each clue fits its own shape and no other.
+  function badClues() {
+    var bad = [];
+    Object.keys(CLUES).forEach(function (k) {
+      CLUES[k].forEach(function (c) {
+        var fits = ORDER.filter(function (j) { return c[2](SHAPES[j]); });
+        if (fits.length !== 1 || fits[0] !== k) bad.push(k + ": " + c[1] + " (fits " + fits.join(", ") + ")");
+      });
+    });
+    return bad;
+  }
+  if (badClues().length) console.warn("Shape Detective: clues that fit more than one shape", badClues());
 
   function makeRound(level) {
-    var keys = PuzzleLab.shuffle(TARGETS[level] || ORDER).slice(0, ROUND), cases = [];
-    keys.forEach(function (k) { var c = makeCase(k, level); if (c) cases.push(c); });
-    return cases;
+    return PuzzleLab.shuffle(TARGETS[level] || ORDER).slice(0, ROUND).map(function (k) { return makeCase(k, level); });
   }
 
   function mount(root, pack, levelInfo) {
@@ -145,7 +191,7 @@
       reveal3d.hidden = true; nextBtn.hidden = true; moreBtn.hidden = false;
       progress.textContent = "Case " + (index + 1) + " of " + cases.length + " · Solved on the first guess: " + firstTry;
       setMessage("");
-      reveal(); if (c.clues.length >= 4) reveal();
+      reveal();
     }
     function reveal() {
       var c = cases[index];
@@ -180,7 +226,7 @@
       var broken = null;
       for (var i = 0; i < shown; i++) if (!c.clues[i].test(s)) { broken = c.clues[i]; break; }
       if (broken) setMessage("Not the " + s.name + ". It doesn't fit this clue: “" + broken.text + "”", "bad");
-      else { setMessage("The " + s.name + " fits the clues so far, but it isn't the one. Here is another clue.", "bad"); reveal(); }
+      else setMessage("Not the " + s.name + ". Read the clue again.", "bad");
     }
     function next() {
       if (index >= cases.length) return newRound();
@@ -210,5 +256,5 @@
     mount: mount
   });
 
-  window.ShapeDetective = { makeCase: makeCase, makeRound: makeRound, cluesFor: cluesFor, SHAPES: SHAPES };
+  window.ShapeDetective = { makeCase: makeCase, makeRound: makeRound, badClues: badClues, CLUES: CLUES, SHAPES: SHAPES };
 })();
