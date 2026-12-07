@@ -15,6 +15,7 @@ Simple puzzle games for the classroom. They run in one Chrome tab, with no login
 10. **Fraction Mobiles**: balance a mobile with fractions. Three kinds of puzzle: *Missing fraction* (3/4 = ?/8), *Fraction shapes* (the mobile weighs 1; what fraction is each shape?), and *Fraction pieces* (hang 1/2, 1/4 ... pieces until they balance a shaded fraction).
 11. **Cipher Lab**: crack secret messages in Caesar, Atbash or Pigpen code with a turning code wheel, or make a code for a partner.
 12. **Energy into Motion** (4th grade energy, 4-PS3): three activities. *More energy, more speed* (wind-up subs race, with 4 levels: Easy, Medium, Intermediate, Challenge), *Where did the energy go?* (something coasts and slows; pick where its energy went), and *Bump!* (a blue ball rolls down a ramp, or gets a push on the flat floor, and passes its energy to a red ball).
+13. **3D Shape Field Guide** (6th grade 3D shapes and surface area): a reference page for 10 solids (cube, rectangular, triangular and hexagonal prisms; square, triangular and pentagonal pyramids; cylinder, cone, sphere). Students drag a shape to spin it like they are holding it (arrow keys work too), press **Unfold** to open it into its net with faces labeled A, B, C…, and read its faces, edges, vertices, base, real-world examples and how to find its surface area. *See-through* shows the hidden edges.
 
 All words and categories come from a **Teacher Content Pack** you can edit.
 
