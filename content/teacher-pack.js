@@ -183,6 +183,7 @@ window.TEACHER_PACK = {
     "fractionMobiles": { "level": "", "lockLevel": false },
     "cipherLab":       { "level": "", "lockLevel": false },
     "energyMotion":    { "level": "", "lockLevel": false },
-    "chainReaction":   { "level": "", "lockLevel": false }
+    "chainReaction":   { "level": "", "lockLevel": false },
+    "surfaceArea":     { "level": "", "lockLevel": false }
   }
 };

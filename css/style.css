@@ -1010,3 +1010,31 @@ html[data-present="on"] #present-toggle { background: var(--primary); color: var
 .sg-words { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; }
 .sg-words dt { font-weight: 700; }
 .sg-words dd { margin: 0; }
+.s3d-hl { stroke: #d97706; stroke-width: 4; }
+.s3d-dash { stroke: #1f2933; stroke-width: 1.5; stroke-dasharray: 5 4; }
+.s3d-dim { font: 700 14px var(--font); fill: var(--text); text-anchor: middle; paint-order: stroke; stroke: var(--surface); stroke-width: 4px; pointer-events: none; }
+
+/* ---------- Surface Area Workshop ---------- */
+.sa-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 1000px; margin: 0 auto; align-items: start; }
+@media (min-width: 820px) { .sa-main { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.sa-viewer { display: flex; flex-direction: column; gap: 6px; }
+.sa-tools { display: flex; justify-content: center; gap: 8px; }
+.sa-work { background: var(--surface); border-radius: var(--radius); padding: 12px 14px; }
+.sa-prompt { margin: 0 0 10px; font-size: 1.05rem; line-height: 1.4; }
+.sa-faces { display: flex; flex-direction: column; gap: 6px; }
+.sa-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 2px 4px; border-radius: 6px; }
+.sa-row:focus-within { background: var(--surface-2); }
+.sa-row.off { opacity: 0.45; }
+.sa-row.off .sa-input { visibility: hidden; }
+.sa-count { width: 20px; height: 20px; accent-color: var(--primary); }
+.sa-shape { min-width: 72px; font-size: 0.9rem; color: var(--text-soft); }
+.sa-formula { font-variant-numeric: tabular-nums; flex: 1; text-align: right; white-space: nowrap; }
+.sa-input { width: 84px; font: inherit; font-size: 1rem; padding: 4px 8px; border: 2px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text); }
+.sa-input.good { border-color: var(--good); }
+.sa-input.bad { border-color: var(--bad); }
+.sa-unit { font-size: 0.9rem; color: var(--text-soft); }
+.sa-mark { font-weight: 800; width: 1em; }
+.sa-mark.good { color: var(--good); }
+.sa-mark.bad { color: var(--bad); }
+.sa-total { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 12px 0 8px; padding-top: 10px; border-top: 2px solid var(--surface-2); font-weight: 700; }
+.sa-total-in { width: 110px; }

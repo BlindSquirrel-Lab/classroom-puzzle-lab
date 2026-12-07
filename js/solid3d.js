@@ -204,9 +204,10 @@
     var svg = S("svg", { viewBox: "0 0 " + W + " " + H, class: "s3d", tabindex: 0, role: "img" });
     var layer = S("g", {}); svg.appendChild(layer);
     holder.appendChild(svg);
-    var view = tidy(mul(rot([1, 0, 0], -0.45), rot([0, 1, 0], 0.6)));
+    var tilt = opts.tilt || [-0.45, 0.6]; // how far it leans toward you, and how far it is turned
+    var view = tidy(mul(rot([1, 0, 0], tilt[0]), rot([0, 1, 0], tilt[1])));
     var HOME = view;
-    var open = 0, raf = 0, spinV = [0, 0], dragging = false, xray = false, anim = null, touched = false;
+    var hl = -1, open = 0, raf = 0, spinV = [0, 0], dragging = false, xray = false, anim = null, touched = false;
     var fitFolded = 1, fitFlat = 1;
 
     // Where every face is when the net is opened by s (0 = folded, 1 = flat).
@@ -239,11 +240,9 @@
         world[i] = f.v.map(function (v) { var p = add(apply(moves[i].R, solid.verts[v]), moves[i].t); mid = add(mid, p); count++; return p; });
       });
       mid = scale(mid, 1 / count);
+      function proj(p) { var q = apply(view, sub(p, mid)), persp = 9 / (9 + q[2] * 0.5); return [W / 2 + q[0] * k * persp, H / 2 - q[1] * k * persp, q[2]]; }
       var items = solid.faces.map(function (f, i) {
-        var pts = world[i].map(function (p) {
-          var q = apply(view, sub(p, mid)), persp = 9 / (9 + q[2] * 0.5);
-          return [W / 2 + q[0] * k * persp, H / 2 - q[1] * k * persp, q[2]];
-        });
+        var pts = world[i].map(proj);
         var n = apply(view, apply(moves[i].R, f.n));
         var z = pts.reduce(function (a, p) { return a + p[2]; }, 0) / pts.length;
         return { f: f, i: i, pts: pts, z: z, nz: n[2] };
@@ -261,6 +260,7 @@
         if (f.smooth) { poly.setAttribute("stroke", fill); poly.setAttribute("stroke-width", "0.8"); }
         else { poly.setAttribute("class", "s3d-face"); }
         if (xray) { poly.setAttribute("fill-opacity", "0.35"); if (!front && !f.smooth) poly.setAttribute("stroke-dasharray", "4 3"); }
+        if (it.i === hl) poly.setAttribute("class", "s3d-face s3d-hl");
         layer.appendChild(poly);
         if (f.label && (front || xray || s > 0.05)) {
           var cx = 0, cy = 0;
@@ -271,6 +271,20 @@
       letters.forEach(function (l) {
         var t = S("text", { x: l.x.toFixed(1), y: (l.y + 6).toFixed(1), class: "s3d-label" + (l.back ? " back" : "") });
         t.textContent = l.t; layer.appendChild(t);
+      });
+      // Measurements (only while the shape is folded): a label beside an edge, pushed away
+      // from the middle, or a dashed line (like a slant height) with its label.
+      if (s < 0.05 && solid.marks) solid.marks.forEach(function (m) {
+        var a = proj(m.a), b = proj(m.b), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx, dy;
+        if (m.line) {
+          layer.appendChild(S("line", { x1: a[0].toFixed(1), y1: a[1].toFixed(1), x2: b[0].toFixed(1), y2: b[1].toFixed(1), class: "s3d-dash" }));
+          var ex = b[0] - a[0], ey = b[1] - a[1], el = Math.hypot(ex, ey) || 1;
+          dx = -ey / el; dy = ex / el; if (dx < 0) { dx = -dx; dy = -dy; } // to the right of the line
+        } else {
+          dx = mx - W / 2; dy = my - H / 2; var d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
+        }
+        var t = S("text", { x: (mx + dx * 16).toFixed(1), y: (my + dy * 14 + 5).toFixed(1), class: "s3d-dim" });
+        t.textContent = m.text; layer.appendChild(t);
       });
     }
 
@@ -342,6 +356,7 @@
       setOpen: function (s) { if (solid.noNet) return; stopIdle(); anim = null; open = s; draw(); },
       isOpen: function () { return open; },
       xray: function (on) { xray = on; draw(); },
+      highlight: function (i) { hl = i; draw(); }, // outline face i (-1 for none)
       reset: function () { view = HOME; spinV = [0, 0]; touched = false; draw(); kick(); },
       destroy: function () { if (raf) cancelAnimationFrame(raf); raf = 0; anim = null; spinV = [0, 0]; touched = true; }
     };
