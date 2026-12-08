@@ -1130,3 +1130,16 @@ html[data-present="on"] #present-toggle { background: var(--primary); color: var
 body.one-game .back-link, body.one-game .teacher-link, body.one-game .skip-link { display: none; }
 .only-label { font-weight: 400; align-items: flex-start; }
 .only-label input { flex: none; margin-top: 2px; }
+
+/* Phones: compact game cards (picture beside the name), about half the scrolling.
+   Melissa chose this "Option B" on 2026-12-08. Chromebooks and computers are unchanged. */
+@media (max-width: 560px) {
+  .game-grid { gap: 10px; }
+  .game-card { display: grid; grid-template-columns: 112px 1fr; grid-template-areas: "pic title" "pic desc" "tags tags";
+    column-gap: 12px; row-gap: 4px; padding: 12px 14px; min-height: 0; border-top-width: 6px; }
+  .game-card .card-pic { grid-area: pic; align-self: start; }
+  .game-card-title { grid-area: title; font-size: 1.1rem; line-height: 1.2; }
+  .game-card-desc { grid-area: desc; font-size: 0.85rem; line-height: 1.35; }
+  .game-card-tags { grid-area: tags; margin-top: 4px; }
+  .game-card .tag { font-size: 0.72rem; padding: 1px 8px; }
+}
