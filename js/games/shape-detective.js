@@ -211,7 +211,9 @@
         while (shown < c.clues.length) reveal();
         moreBtn.hidden = true;
         var facts = s.kind === "curved" ? "" : " It has " + s.faces + " faces, " + s.edges + " edges and " + s.verts + " vertices.";
-        setMessage("Case closed! It's the " + s.name + "." + facts + (missed ? "" : " First guess!"), "good");
+        setMessage("", "good sd-correct");
+        message.appendChild(el("strong", { class: "sd-correct-head", text: "✓ Correct! Case closed!" }));
+        message.appendChild(el("span", { text: "It's the " + s.name + "." + facts + (missed ? "" : " First guess!") }));
         reveal3d.hidden = false;
         if (!viewer) viewer = Solid3D.create(reveal3d, Solid3D.shapes[k](), { name: "The " + s.name });
         else viewer.setShape(Solid3D.shapes[k](), "The " + s.name);
