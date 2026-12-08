@@ -173,6 +173,7 @@ main:focus { outline: none; }
 .game-card:hover { border-color: var(--border); }
 .game-card.accent-2 { border-top-color: var(--accent-2); }
 .game-card.accent-3 { border-top-color: var(--accent-3); }
+.card-pic { display: block; width: 100%; height: auto; background: #fff; border-radius: 8px; border: 1px solid var(--surface-2); }
 .game-card-title { font-size: 1.35rem; font-weight: 800; }
 .game-card-desc { color: var(--text-soft); font-size: 0.95rem; }
 

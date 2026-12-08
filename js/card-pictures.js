@@ -1,0 +1,87 @@
+// Pictures for the game cards on the home page: one small drawing per game,
+// so a first-time visitor can see what each game is like. Drawn as SVG in code
+// (no image files). The style for each card was picked by Melissa on 2026-12-08.
+//   CardPictures.svg("word-guess") returns the picture, or "" for a game without one.
+(function () {
+  const INK='#1f2328',SOFT='#6b7280',LINE='#c9ced6',PAPER='#eceff3';
+  const A={1:'#1b7a3a',2:'#7a3fc4',3:'#c2410c',4:'#0e7490'};
+  const PALE={1:'#d7f0dc',2:'#e6dbf7',3:'#fde3d2',4:'#d3eef4'};
+  const GN='#2e9e4f',YL='#e3b341',GY='#9aa1ab',G=['#f7d65c','#9bd88f','#9cc4f5','#cdb2f2'];
+  const BL='#9cc4f5',OR='#ffb27a',GR='#9bd88f';
+  const CUBE=['#9cc4f5','#d4e6fb','#6fa0e0'],BOX=['#ffd1ad','#ffe6d1','#f4ae7a'];
+  
+  const R=(x,y,w,h,f,s,rx,sw,dash)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx??3}" fill="${f||'none'}" stroke="${s||'none'}" stroke-width="${sw||1.5}"${dash?` stroke-dasharray="${dash}"`:''}/>`;
+  const T=(x,y,t,sz,f,a,w)=>`<text x="${x}" y="${y}" font-size="${sz||13}" fill="${f||INK}" text-anchor="${a||'middle'}" font-weight="${w||700}" dominant-baseline="central" font-family="system-ui,Arial,sans-serif">${t}</text>`;
+  const C=(x,y,r,f,s,sw)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f||'none'}" stroke="${s||'none'}" stroke-width="${sw||1.5}"/>`;
+  const E=(x,y,rx,ry,f,s)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" stroke="${s||INK}" stroke-width="1.5"/>`;
+  const L=(x1,y1,x2,y2,s,sw,dash)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${s||INK}" stroke-width="${sw||1.5}" stroke-linecap="round"${dash?` stroke-dasharray="${dash}"`:''}/>`;
+  const P=(pts,f,s,sw)=>`<polygon points="${pts.map(p=>p.join(',')).join(' ')}" fill="${f||'none'}" stroke="${s||'none'}" stroke-width="${sw||1.5}" stroke-linejoin="round"/>`;
+  const PA=(d,f,s,sw)=>`<path d="${d}" fill="${f||'none'}" stroke="${s||'none'}" stroke-width="${sw||1.5}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const arrow=(x1,x2,y,c)=>L(x1,y,x2-7,y,c||SOFT,3)+P([[x2,y],[x2-9,y-6],[x2-9,y+6]],c||SOFT);
+  const check=(x,y,r)=>{r=r||12;return C(x,y,r,GN)+PA(`M${x-r*.45} ${y} L${x-r*.1} ${y+r*.38} L${x+r*.5} ${y-r*.35}`,'none','#fff',3)};
+  const hand=(x,y,c)=>C(x,y,15,'none',c||'#e3b341',3)+P([[0,0],[0,22],[5,17],[9,26],[13,24],[9,15],[16,15]].map(p=>[x+9+p[0],y+9+p[1]]),'#fff',INK,1.5);
+  const cap=t=>T(120,121,t,11,SOFT,'middle',600);
+  const tiles=(x,y,s,sz,gap,fills)=>[...s].map((ch,i)=>{const f=fills[i]||'W',X=x+i*(sz+gap);return f==='W'?R(X,y,sz,sz,'#fff',LINE)+(ch.trim()?T(X+sz/2,y+sz/2,ch,sz*.55):''):R(X,y,sz,sz,f,'none')+T(X+sz/2,y+sz/2,ch,sz*.55,'#fff')}).join('');
+  const grid=(x,y,cols,rows,sz,fn)=>{let o='';for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const d=(fn&&fn(c,r))||{};const X=x+c*sz,Y=y+r*sz;o+=R(X,Y,sz,sz,d.f||'#fff',LINE,0,1);if(d.t!==undefined&&d.t!=='')o+=T(X+sz/2,Y+sz/2,d.t,d.s||sz*.55,d.c||INK,'middle',d.w||700);if(d.n)o+=T(X+3,Y+5,d.n,7,INK,'start',600)}return o};
+  const frac=(x,y,n,d,sz,c)=>{sz=sz||18;return T(x,y-sz*.62,n,sz,c)+L(x-sz*.5,y,x+sz*.5,y,c||INK,2)+T(x,y+sz*.62,d,sz,c)};
+  function box(x,y,w,h,d,c){c=c||CUBE;const dx=d*.6,dy=-d*.45;return P([[x,y],[x+dx,y+dy],[x+w+dx,y+dy],[x+w,y]],c[1],INK)+P([[x+w,y],[x+w+dx,y+dy],[x+w+dx,y+h+dy],[x+w,y+h]],c[2],INK)+R(x,y,w,h,c[0],INK,0)}
+  const cube=(x,y,s,c)=>box(x,y,s,s,s,c);
+  function pyr(cx,by,w,h){const ox=w*.35,oy=-w*.28,A=[cx-w/2,by],B=[cx+w/2,by],Cb=[B[0]+ox,by+oy],D=[A[0]+ox,by+oy],ap=[cx+ox/2,by+oy/2-h];return L(D[0],D[1],A[0],A[1],SOFT,1,'3 3')+L(D[0],D[1],Cb[0],Cb[1],SOFT,1,'3 3')+L(D[0],D[1],ap[0],ap[1],SOFT,1,'3 3')+P([B,Cb,ap],'#f29b5c',INK)+P([A,B,ap],'#ffc79e',INK)}
+  function tri(x,by,w,h,len){const o=[len*.6,-len*.4],p1=[x,by],p2=[x+w,by],p3=[x+w/2,by-h];const m=p=>[p[0]+o[0],p[1]+o[1]];return P([p2,p3,m(p3),m(p2)],'#8ccc7f',INK)+P([p1,p2,p3],'#b9e3b0',INK)}
+  const CROSS=[[1,0],[0,1],[1,1],[2,1],[3,1],[1,2]];
+  const net=(x,y,sz,f,cells)=>(cells||CROSS).map(([c,r])=>R(x+c*sz,y+r*sz,sz,sz,f,INK,0)).join('');
+  const plus=(x,y,sz,c)=>R(x+2,y+2,sz-4,sz-4,'#fff',c,3,1.5,'4 3')+T(x+sz/2,y+sz/2,'+',sz*.6,c);
+  function shp(t,x,y,r,col,lab){let o='';if(t==='c')o=C(x,y,r,col,INK);else if(t==='s')o=R(x-r,y-r,2*r,2*r,col,INK,2);else if(t==='t')o=P([[x,y-r],[x+r*1.1,y+r*.85],[x-r*1.1,y+r*.85]],col,INK);else o=R(x-19,y-12,38,24,col,INK,6);return o+(lab?T(x,t==='t'?y+4:y,lab,t==='f'?11:12):'')}
+  function hang(x,y,items){let o='',yy=y;items.forEach(it=>{const half=it[0]==='f'?12:14;o+=L(x,yy,x,yy+8);const cy=yy+8+half;o+=shp(it[0],x,cy,14,it[1],it[2]);yy=cy+half});return o}
+  const mob=(cx,top,bw,l,r)=>L(cx,top,cx,top+10)+L(cx-bw/2,top+10,cx+bw/2,top+10,INK,3)+hang(cx-bw/2,top+10,l)+hang(cx+bw/2,top+10,r);
+  const ball=(x,y)=>C(x,y,9,'#ef6b5b',INK);
+  const ramp=(x,y)=>P([[x-15,y+11],[x+15,y+11],[x-15,y-11]],'#f7d65c',INK);
+  const domino=(x,y)=>R(x-5,y-14,10,28,INK,'none',2)+C(x,y-6,1.6,'#fff')+C(x,y+6,1.6,'#fff');
+  const bell=(x,y,s)=>{s=s||1;return PA(`M${x-13*s} ${y+10*s} Q${x-13*s} ${y-13*s} ${x} ${y-13*s} Q${x+13*s} ${y-13*s} ${x+13*s} ${y+10*s} Z`,'#f7d65c',INK)+C(x,y+12*s,3*s,INK)+R(x-2*s,y-17*s,4*s,4*s,INK,'none',1)};
+  const sub=(x,y,c)=>R(x-4,y-17,12,9,c,INK,2)+E(x,y,26,11,c)+C(x+12,y-1,3,'#fff',INK,1)+L(x-26,y,x-33,y-6)+L(x-26,y,x-33,y+6);
+  const flag=x=>L(x,30,x,92,INK,2)+P([[x,30],[x+18,36],[x,42]],'#ef6b5b',INK);
+  const wheel=(x,y)=>{let o=C(x,y,48,'#e6dbf7',INK)+C(x,y,30,'#fff',INK);'ABCDEFGH'.split('').forEach((ch,i)=>{const a=i*Math.PI/4-Math.PI/2;o+=T(x+39*Math.cos(a),y+39*Math.sin(a),ch,11);o+=T(x+20*Math.cos(a),y+20*Math.sin(a),'DEFGHIJK'[i],9,'#7a3fc4')});return o};
+  const lens=(x,y,r)=>C(x,y,r,'rgba(14,116,144,.12)',INK,4)+L(x+r*.7,y+r*.7,x+r*1.55,y+r*1.55,INK,7);
+  const svg=b=>`<svg viewBox="0 0 240 130" role="img">${b}</svg>`;
+  
+  const WS=['QSTARBLKP','ZWEMOONTF','HSUNXRAVC','PLANETGJD','KYCOMETRW'];
+  const wsGrid=(x,y,sz)=>grid(x,y,9,5,sz,(c,r)=>({t:WS[r][c],s:10,w:600}));
+  const pill=(x,y,sz,r,c0,n,col)=>R(x+c0*sz+1,y+r*sz+1,n*sz-2,sz-2,col||'rgba(14,116,144,.25)','#0e7490',8,1.5);
+  const CM=['red','oak','May','cat','pine','blue','fox','June','elm','gold','March','owl','dog','maple','green','April'];
+  const NL=[[1,2,3,4],[3,4,1,2],[2,1,4,3],[4,3,2,1]];
+  const XW=['1....#2','.##.#..','3...4..','.#.#.##','5....##'];
+  const XN=['1.#2.','..#..','#3...','4..#.'];
+  const bar=(x,y,w,h,n,k,f)=>{let o='';for(let i=0;i<n;i++)o+=R(x+i*w/n,y,w/n,h,i<k?f:'#fff',INK,0);return o};
+  const keyRow=(y,n,x0)=>{let o='';for(let i=0;i<n;i++)o+=R(x0+i*17,y,14,10,'#e5e7eb','none',2);return o};
+  const slot=(x,y,dash)=>R(x,y,44,44,'#fff',dash?SOFT:LINE,6,1.5,dash?'4 3':0);
+  const SA_NET=(x,y,k,sz)=>{const ws=[4,8,4,8],ar=['20','40','20','40'];let o='',xx=x;ws.forEach((w,i)=>{o+=R(xx,y+4*k,w*k,5*k,'#ffd1ad',INK,0)+T(xx+w*k/2,y+6.5*k,ar[i],sz);xx+=w*k});o+=R(x+4*k,y,8*k,4*k,'#ffe6d1',INK,0)+T(x+8*k,y+2*k,'32',sz)+R(x+4*k,y+9*k,8*k,4*k,'#ffe6d1',INK,0)+T(x+8*k,y+11*k,'32',sz);return o};
+
+  var PICS = {
+      "word-guess": ()=>tiles(62,6,'STARE',20,4,[GY,YL,GY,GY,GN])+tiles(62,30,'SHINE',20,4,[GN,GY,GY,GY,GN])+tiles(62,54,'     ',20,4,[])+keyRow(84,10,36)+keyRow(97,9,45)+keyRow(110,7,60),
+      "category-match": ()=>[['COLORS','red, blue, green, gold'],['TREES','oak, pine, elm, maple'],['MONTHS','May, June, March, April'],['ANIMALS','cat, fox, owl, dog']].map((g,i)=>R(10,8+i*29,220,25,G[i],'none',5)+T(120,15+i*29,g[0],9)+T(120,26+i*29,g[1],10,INK,'middle',600)).join(''),
+      "number-logic": ()=>grid(30,10,4,4,24,(c,r)=>({t:[[1,0,0,4],[0,4,1,0],[2,0,0,3],[0,3,0,0]][r][c]||''}))+[1,2,3,4].map((n,i)=>R(146+(i%2)*36,30+Math.floor(i/2)*36,30,30,PAPER,'none',5)+T(161+(i%2)*36,45+Math.floor(i/2)*36,n,14)).join(''),
+      "fraction-lab": ()=>C(120,62,44,'#fff',INK,2)+PA('M120 62 L120 18 A44 44 0 1 1 76 62 Z','#5fb3c6',INK,2)+L(120,18,120,106,INK,2)+L(76,62,164,62,INK,2),
+      "crossword": ()=>grid(8,14,7,5,17,(c,r)=>{const ch=XW[r][c];return ch==='#'?{f:INK}:{n:/\d/.test(ch)?ch:''}})+T(138,22,'Across',11,INK,'start')+[90,70,80].map((w,i)=>R(138,32+i*12,w,6,LINE,'none',2)).join('')+T(138,76,'Down',11,INK,'start')+[86,64].map((w,i)=>R(138,86+i*12,w,6,LINE,'none',2)).join(''),
+      "word-search": ()=>wsGrid(39,14,18)+pill(39,14,18,1,3,4)+pill(39,14,18,3,0,6)+check(222,104),
+      "cross-number": ()=>grid(12,14,5,4,20,(c,r)=>{const ch=XN[r][c];if(ch==='#')return{f:INK};const dg={'0,0':'4','1,0':'2','0,1':'8'}[c+','+r];return{n:/\d/.test(ch)?ch:'',t:dg||''}})+T(130,22,'Across',11,INK,'start')+T(130,38,'1.  6 × 7',11,INK,'start',600)+T(130,54,'3.  9 × 9',11,INK,'start',600)+T(130,76,'Down',11,INK,'start')+T(130,92,'1.  6 × 8',11,INK,'start',600),
+      "factor-drop": ()=>R(70,6,100,112,PAPER,INK,4)+[0,1,2,4,5,6,7,8,9].map(c=>R(70+c*10,108,10,10,'#cdb2f2',INK,0,1)).join('')+[0,1,6,7,8].map(c=>R(70+c*10,98,10,10,'#cdb2f2',INK,0,1)).join('')+R(104,24,32,20,A[2],'none',4)+T(120,34,'12',12,'#fff'),
+      "balance-mobiles": ()=>mob(120,6,130,[['c',BL,'?'],['s',OR,'?']],[['t',GR,'6']])+T(205,100,'Total 12',11,SOFT,'middle',600),
+      "fraction-mobiles": ()=>mob(120,6,140,[['f',GR,'1/2']],[['f',GR,'1/4'],['f',GR,'?']]),
+      "cipher-lab": ()=>wheel(96,60)+PA('M156 34 A62 62 0 0 1 156 88','none',A[2],3)+P([[150,84],[162,84],[156,95]],A[2])+hand(160,28)+cap('Turn the wheel to decode'),
+      "energy-motion": ()=>R(10,30,220,62,'#cfe8f5','none',4)+L(10,61,230,61,'#fff',2,'6 5')+sub(60,48,'#f7d65c')+sub(100,78,'#ffb27a')+flag(212)+R(10,102,220,12,'#fff',INK,6)+R(10,102,150,12,'#f29b5c','none',6),
+      "shape-guide": ()=>cube(24,48,50)+T(124,40,'6 faces',14,INK,'start')+T(124,64,'12 edges',14,INK,'start')+T(124,88,'8 vertices',14,INK,'start'),
+      "chain-reaction": ()=>[0,1,2,3].map(i=>slot(14+i*56,26)).join('')+ball(36,48)+ramp(92,48)+domino(148,48)+bell(204,48)+[58,114,170].map(x=>arrow(x,x+12,48,A[4])).join('')+R(14,92,212,10,'#fff',INK,5)+R(14,92,120,10,'#5fb3c6','none',5),
+      "surface-area": ()=>box(44,48,80,50,40,BOX)+T(84,108,'8 cm',11)+T(40,73,'5 cm',11,INK,'end')+T(152,40,'4 cm',11,INK,'start')+T(150,86,'SA =',14,INK,'start')+R(186,74,44,24,'#fff',INK,4),
+      "net-or-not": ()=>net(20,24,20,'#d3eef4')+R(130,28,90,28,A[4],'none',6)+T(175,42,'Net',13,'#fff')+R(130,66,90,28,'#fff',A[4],6,2)+T(175,80,'Not a net',13,A[4]),
+      "build-the-net": ()=>net(60,16,24,'#d7f0dc',[[1,0],[0,1],[1,1]])+plus(108,40,24,A[1])+plus(84,64,24,A[1])+plus(108,16,24,A[1]),
+      "shape-detective": ()=>R(10,6,220,40,PAPER,'none',6)+T(120,18,'Clue 1: I have 5 faces.',11)+T(120,34,'Clue 2: One face is a square.',11,SOFT,'middle',600)+cube(22,76,30)+pyr(112,112,44,44)+tri(166,112,36,32,26)
+  };
+
+  window.CardPictures = {
+    svg: function (id) {
+      var draw = PICS[id];
+      if (!draw) return "";
+      return '<svg class="card-pic" viewBox="0 0 240 130" aria-hidden="true" focusable="false">' + draw() + "</svg>";
+    }
+  };
+})();
