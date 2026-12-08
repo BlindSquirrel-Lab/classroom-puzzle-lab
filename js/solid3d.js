@@ -277,7 +277,7 @@
       // Same gentle perspective for every shape, whatever units it was built in (a 14 m prism
       // and a 2-unit cube look equally "deep").
       depth = 9 * radius(0);
-      fitFlat = solid.noNet ? fitFolded : 150 / radius(1);
+      fitFlat = solid.noNet ? fitFolded : (solid.marks ? 128 : 150) / radius(1); // room for numbers around a net
       svg.setAttribute("aria-label", (opts.name || "A 3D shape") + ". Drag or use the arrow keys to turn it.");
       draw();
     }
@@ -363,7 +363,50 @@
       // same direction, like the 4 matching edges of a box). If there is none, and no other
       // label already gives that length, it shows faded.
       var shownMarks = [], V = solid.verts;
-      if (s < 0.05 && solid.marks) {
+      if (s >= 0.02 && solid.marks) {
+        // Opening or opened: each measurement rides along on an edge of the net. On an outside
+        // edge the number sits just outside the net; where two faces stay joined, it sits
+        // inside the bigger face. A dashed height stays on its own face.
+        var P = solid.parent, faceEdges = [];
+        solid.faces.forEach(function (f, fi) {
+          f.v.forEach(function (i, k) {
+            var j = f.v[(k + 1) % f.v.length], other = -1;
+            solid.faces.forEach(function (g, gi) { if (gi !== fi && g.v.indexOf(i) !== -1 && g.v.indexOf(j) !== -1) other = gi; });
+            faceEdges.push({ face: fi, a: V[i], b: V[j], outside: !(other >= 0 && (P[fi] === other || P[other] === fi)) });
+          });
+        });
+        var used = [];
+        var faceArea = function (fi) {
+          var f = solid.faces[fi], c = [0, 0, 0];
+          f.v.forEach(function (i, k) { c = add(c, cross(V[i], V[f.v[(k + 1) % f.v.length]])); });
+          return len(c) / 2;
+        };
+        solid.marks.forEach(function (m) {
+          var d = sub(m.b, m.a), L = len(d), pick = null, rank = -1;
+          faceEdges.forEach(function (e, ei) {
+            var o = V[solid.faces[e.face].v[0]], n = solid.faces[e.face].n;
+            if (m.line) {
+              if (Math.abs(dot(n, sub(m.a, o))) > 1e-4 || Math.abs(dot(n, sub(m.b, o))) > 1e-4 || pick) return;
+              pick = { face: e.face, a: m.a, b: m.b };
+              return;
+            }
+            if (used.indexOf(ei) !== -1) return;
+            var de = sub(e.b, e.a), same = (e.a === m.a && e.b === m.b) || (e.a === m.b && e.b === m.a);
+            if (Math.abs(len(de) - L) > 1e-4 || len(cross(de, d)) > 1e-4 * L * L) return;
+            // Best: an outside edge of the net (its own edge first, else the matching edge on the
+            // opposite identical piece); otherwise its own edge, on the bigger face.
+            if (!same && !e.outside) return;
+            var r = (e.outside ? 4 : 0) + (same ? 2 : 0) + faceArea(e.face) / 1e6;
+
+            if (r > rank) { rank = r; pick = { face: e.face, a: e.a, b: e.b, outside: e.outside, ei: ei }; }
+          });
+          if (!pick) return;
+          if (pick.ei !== undefined) used.push(pick.ei);
+          var mv = moves[pick.face];
+          shownMarks.push({ a: add(apply(mv.R, pick.a), mv.t), b: add(apply(mv.R, pick.b), mv.t), text: m.text, line: m.line, host: pick.face, outside: pick.outside && s > 0.6 });
+        });
+      }
+      if (s < 0.02 && solid.marks) {
         var edgesSeen = [];
         solid.faces.forEach(function (f) { f.v.forEach(function (i, k) { var j = f.v[(k + 1) % f.v.length]; if (i < j) edgesSeen.push([V[i], V[j]]); }); });
         var visibleMarks = solid.marks.filter(seen);
@@ -381,28 +424,53 @@
           else if (!visibleMarks.some(function (o) { return o.text === m.text; })) shownMarks.push({ a: m.a, b: m.b, text: m.text, line: m.line, faded: true });
         });
       }
+      // Each number lies along its edge (turned the same way, never upside down), just beside
+      // it, and turns with the edge as the shape turns or unfolds. If it would land on another
+      // number, it slides along its edge or a little further out.
       var placed = [];
-      shownMarks.forEach(function (m) {
-        var a = proj(m.a), b = proj(m.b), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx, dy;
-        if (m.line) {
-          layer.appendChild(S("line", { x1: a[0].toFixed(1), y1: a[1].toFixed(1), x2: b[0].toFixed(1), y2: b[1].toFixed(1), class: "s3d-dash" + (m.faded ? " faded" : "") }));
-          var ex = b[0] - a[0], ey = b[1] - a[1], el = Math.hypot(ex, ey) || 1;
-          dx = -ey / el; dy = ex / el; if (dx < 0) { dx = -dx; dy = -dy; } // to the right of the line
-        } else {
-          dx = mx - W / 2; dy = my - H / 2; var d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
-        }
-        // Keep labels from landing on each other: try spots along the edge and further out.
-        var w = m.text.length * 8 + 6, h = 18, spot = null;
-        var ax = b[0] - a[0], ay = b[1] - a[1], al = Math.hypot(ax, ay) || 1;
-        [[16, 0], [16, 0.25], [16, -0.25], [28, 0], [28, 0.3], [28, -0.3], [40, 0], [16, 0.4], [16, -0.4], [52, 0]].some(function (o) {
-          var x = mx + dx * o[0] + ax * o[1], y = my + dy * o[0] * 0.9 + ay * o[1] + 5;
-          var clash = placed.some(function (q) { return Math.abs(q.x - x) < (q.w + w) / 2 && Math.abs(q.y - y) < h; });
-          if (!clash) { spot = { x: x, y: y, w: w }; return true; }
-          return false;
+      function clash(p, q) { // two turned label boxes overlap?
+        var axes = [p.u, [-p.u[1], p.u[0]], q.u, [-q.u[1], q.u[0]]];
+        return axes.every(function (ax) {
+          function reach(r) { return Math.abs(dot2(r.u, ax)) * r.w / 2 + Math.abs(dot2([-r.u[1], r.u[0]], ax)) * r.h / 2; }
+          return Math.abs(dot2([q.x - p.x, q.y - p.y], ax)) < reach(p) + reach(q);
         });
-        if (!spot) spot = { x: mx + dx * 16, y: my + dy * 14 + 5, w: w };
+      }
+      function dot2(a, b) { return a[0] * b[0] + a[1] * b[1]; }
+      shownMarks.forEach(function (m) {
+        var a = proj(m.a), b = proj(m.b), ex = b[0] - a[0], ey = b[1] - a[1], el = Math.hypot(ex, ey) || 1;
+        var u = [ex / el, ey / el], nrm = [-u[1], u[0]];
+        if (m.line) layer.appendChild(S("line", { x1: a[0].toFixed(1), y1: a[1].toFixed(1), x2: b[0].toFixed(1), y2: b[1].toFixed(1), class: "s3d-dash" + (m.faded ? " faded" : "") }));
+        // Which side of the edge: outside its face (folded shape, or the net's outer edge),
+        // inside its face (an edge where two faces of the net stay joined).
+        var ref = [W / 2, H / 2], inward = false;
+        if (m.host !== undefined) items.forEach(function (it) {
+          if (it.i !== m.host) return;
+          var cx = 0, cy = 0;
+          it.pts.forEach(function (p) { cx += p[0]; cy += p[1]; });
+          ref = [cx / it.pts.length, cy / it.pts.length];
+          inward = !m.outside;
+        });
+        var mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], toRef = dot2([ref[0] - mid[0], ref[1] - mid[1]], nrm);
+        var side = m.line ? (nrm[0] >= 0 ? 1 : -1) : (toRef > 0) === inward ? 1 : -1;
+        var ang = Math.atan2(u[1], u[0]) * 180 / Math.PI;
+        // Never upside down; an upright edge's number always reads bottom to top.
+        if (ang > 85) ang -= 180; else if (ang <= -95) ang += 180;
+        var ua = [Math.cos(ang * Math.PI / 180), Math.sin(ang * Math.PI / 180)];
+        var w = m.text.length * 7.6 + 4, spot = null;
+        var ts = m.line ? [0.32, 0.5, 0.2, 0.65] : [0.5, 0.3, 0.7, 0.18, 0.82];
+        [10, 20, 30].some(function (off) {
+          return ts.some(function (t) {
+            var c = { x: a[0] + ex * t + nrm[0] * side * off, y: a[1] + ey * t + nrm[1] * side * off, u: ua, w: w, h: 15 };
+            if (placed.some(function (q) { return clash(c, q); })) return false;
+            spot = c; return true;
+          });
+        });
+        if (!spot) spot = { x: mid[0] + nrm[0] * side * 10, y: mid[1] + nrm[1] * side * 10, u: ua, w: w, h: 15 };
+        // Never past the picture's edge.
+        var rx = Math.abs(spot.u[0]) * w / 2 + Math.abs(spot.u[1]) * 8, ry = Math.abs(spot.u[1]) * w / 2 + Math.abs(spot.u[0]) * 8;
+        spot.x = Math.min(W - rx - 2, Math.max(rx + 2, spot.x)); spot.y = Math.min(H - ry - 2, Math.max(ry + 2, spot.y));
         placed.push(spot);
-        var t = S("text", { x: spot.x.toFixed(1), y: spot.y.toFixed(1), class: "s3d-dim" + (m.faded ? " faded" : "") });
+        var t = S("text", { x: 0, y: 0, dy: "0.35em", transform: "translate(" + spot.x.toFixed(1) + " " + spot.y.toFixed(1) + ") rotate(" + ang.toFixed(1) + ")", class: "s3d-dim" + (m.faded ? " faded" : "") });
         t.textContent = m.text; layer.appendChild(t);
       });
     }
