@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Teacher Guide · Classroom Puzzle Lab</title>
-  <link rel="stylesheet" href="css/style.css?v=2026-12-08e">
-  <script src="js/theme.js?v=2026-12-08e"></script>
+  <link rel="stylesheet" href="css/style.css?v=2026-12-08f">
+  <script src="js/theme.js?v=2026-12-08f"></script>
   <style>
     .guide { max-width: 760px; margin: 0 auto; }
     .guide ol, .guide ul { padding-left: 1.4em; }
@@ -44,7 +44,7 @@
         <li><strong>Find a game.</strong> On the <a href="index.html">puzzles home page</a>, type in the search box (for example <em>fractions</em>, <em>energy</em> or <em>nets</em>), or pick a grade and a subject. Each card shows its subject and grades.</li>
         <li><strong>See how it works.</strong> Open a game and press <strong>▶ Watch a demo</strong>. The game plays itself, slowly, with captions. Press <strong>Play it myself</strong> to try it.</li>
         <li><strong>Pick a level.</strong> Each game has Easy, Medium and Challenge buttons at the top. After 3 wins in a row, the game offers the next level.</li>
-        <li><strong>Share it with students.</strong> Open the <a href="teacher.html">Teacher page</a>, scroll to <strong>Level links</strong>, and click <strong>Copy</strong> next to the game and level you want. To keep students in just that game, tick <strong>This game only</strong> first. Paste the link into Google Classroom, an email or a slide. Students click it and play. No accounts, no codes.</li>
+        <li><strong>Share it with students.</strong> Open the <a href="teacher.html">Teacher page</a> and press <strong>Share a game</strong>. Pick the game and the level, then click <strong>Copy</strong>. To keep students in just that game, tick <strong>This game only</strong> first. Paste the link into Google Classroom, an email or a slide. Students click it and play. No accounts, no codes.</li>
         <li><strong>Play together.</strong> Press <strong>Present</strong> at the top of the puzzles for bigger text and answer buttons on the projector. Stars are not counted.</li>
         <li><strong>Shared Chromebooks.</strong> At the bottom of the home page, <strong>Start fresh on this computer</strong> clears saved levels and stars for the next student.</li>
       </ol>
@@ -64,28 +64,28 @@
       <h2>Build a pack</h2>
       <ol>
         <li>Open the <a href="teacher.html">Teacher page</a> (the <strong>Teacher</strong> button at the top right of the puzzles).</li>
-        <li>Scroll to <strong>Try a new pack on this computer</strong>.</li>
-        <li>Click <strong>Copy the current pack into the box</strong>. The box fills with the words in use now.</li>
-        <li>Change the words in the box. Keep the quote marks, commas and brackets as they are. For example, change
-          <code>{ "word": "moon", "hint": "It shines in the night sky." }</code> to
-          <code>{ "word": "river", "hint": "Water that flows to the sea." }</code></li>
-        <li>Click <strong>Check pack</strong>. It lists any mistakes in plain words, such as a Word Guess word that is too long.</li>
-        <li>When the check is clear, click <strong>Use this pack</strong>. The games on <em>this computer</em> now use your words.</li>
-        <li>Open the puzzles and play a round to see your words.</li>
+        <li>Press <strong>Use my own words</strong>. The boxes start with the words in use now.</li>
+        <li>Give the pack a name, for example <em>Room 12 Plants</em>.</li>
+        <li>Open a game's section (Word Guess, Category Match, Crossword, Word Search, Cipher Lab) and type your words. Use <strong>+ Add</strong> for a new row and <strong>✕</strong> to remove one. Empty rows are skipped.</li>
+        <li>The <strong>Check</strong> list under the boxes tells you, in plain words, about anything that will be skipped, such as a Word Guess word that is too long.</li>
+        <li>Click <strong>Make a class link</strong> to send your words to students (see <a href="#students">Get games to students</a>).</li>
       </ol>
       <p><strong>Word rules:</strong> Word Guess words are 4, 5 or 6 letters. Each Category Match puzzle needs 4 groups of 4.
-        Crossword and Word Search words are 3 to 12 letters, letters only. Cipher Lab messages use letters, spaces and . , ! ? ' - only, up to 160 characters. Add <code>"level": "easy"</code> (or <code>"medium"</code>, <code>"challenge"</code>) to show a word at one level only.</p>
-      <p>To undo, click <strong>Go back to the built-in pack</strong> at the top of the Teacher page.</p>
+        Crossword and Word Search words are 3 to 12 letters, letters only. Cipher Lab messages use letters, spaces and . , ! ? ' - only, up to 160 characters.
+        The level menu next to a word shows it at one level only; <strong>Any level</strong> shows it at every level.</p>
+      <p>The page keeps your changes on this computer, even if you close it. To throw them away, click <strong>Start over with the website's words</strong>.
+        Fraction Lab problems are not in the boxes yet; add them in a pack file (see the README).</p>
     </section>
 
     <section class="panel" id="save">
       <h2>Save it for later</h2>
       <ol>
-        <li>On the Teacher page, at the top, click <strong>Download this pack</strong>. A file ending in <code>.json</code> goes to your Downloads folder.</li>
+        <li>Under <strong>Use my own words</strong>, click <strong>Download pack file</strong>. A file ending in <code>.json</code> goes to your Downloads folder.</li>
         <li>Rename it so you can find it again, for example <code>unit-3-plants.json</code>, and keep it in Google Drive or a folder.</li>
-        <li>Next time, open the Teacher page, go to <strong>Try a new pack on this computer</strong>, click <strong>Open a file</strong>, choose your <code>.json</code> file, then <strong>Use this pack</strong>.</li>
+        <li>Next time, open the Teacher page, press <strong>Pack files</strong>, click <strong>Open a file</strong> and choose your <code>.json</code> file.
+          Then click <strong>Edit these words</strong> to change them or make a class link.</li>
       </ol>
-      <p>You can keep one file per unit and switch between them.</p>
+      <p>You can keep one file per unit and switch between them. A class link you saved works too: paste it into the box under <strong>Pack files</strong>.</p>
     </section>
 
     <section class="panel" id="settings">
@@ -99,40 +99,49 @@
         <li>Which Cipher Lab codes students see (Caesar, Atbash, Pigpen).</li>
         <li>Which Energy into Motion activities students see (More energy, more speed; Where did the energy go?; Bump!).</li>
       </ul>
-      <p><strong>Use on this computer only</strong> saves the settings in this browser. <strong>Download teacher-pack.js</strong> makes the file the website needs (see the next section).</p>
+      <p><strong>Make a class link</strong> sends these settings to students with the link, together with your words. <strong>Use on this computer only</strong> saves them in this browser.
+        <strong>Download teacher-pack.js (for the website)</strong> makes the file the person who runs the website needs to change the settings for everyone.</p>
     </section>
 
     <section class="panel" id="students">
       <h2>Get games to students</h2>
-      <h3>Send one game, or all of them</h3>
-      <p>You share <strong>links</strong>. Students click a link and play. There is nothing to sign in to and no code to type.</p>
+      <p>You share <strong>links</strong>. Students click a link and play. There is nothing to sign in to and no code to type.
+        On the Teacher page, press <strong>Share a game</strong>.</p>
       <ul>
-        <li><strong>All the games:</strong> share the main puzzles link. Students pick a game from the home screen.</li>
-        <li><strong>One game at a time:</strong> on the Teacher page, under <strong>Level links</strong>, click <strong>Copy</strong> next to the game and level you want,
-          then paste the link into Google Classroom (or email, or a slide). That link opens straight into that game at that level.
-          You can post a different link for each group.</li>
-        <li><strong>Keep students in that one game:</strong> tick <strong>This game only</strong> above the Level links before you copy.
+        <li><strong>All the games:</strong> leave <strong>Game</strong> on <em>All games (the home page)</em>. Students pick a game from the home screen.</li>
+        <li><strong>One game:</strong> pick the game and the level, click <strong>Copy</strong>, and paste the link into Google Classroom (or an email, or a slide).
+          That link opens straight into that game at that level. You can post a different link for each group. <strong>Try it</strong> opens the link so you can see what students will see.</li>
+        <li><strong>Keep students in that one game:</strong> tick <strong>This game only</strong> before you copy.
           Students who open that link don't see the "All puzzles" or Teacher buttons, and the home page sends them back to the game.
           It lasts until they close that browser tab. (A student who edits the web address by hand can still get out. It's a nudge, not a lock.)</li>
       </ul>
-      <h3>Getting your words onto students' Chromebooks</h3>
-      <p>Links open the games, but your <em>words</em> come from the pack on the website. Two ways:</p>
-      <ol>
-        <li><strong>For every student (the website's pack):</strong> click <strong>Download teacher-pack.js</strong> on the Teacher page.
-          The person who runs the website replaces the file <code>content/teacher-pack.js</code> on the website with yours.
-          After that, every student who opens any link gets your words and settings. One website has one pack at a time.</li>
-        <li><strong>On one Chromebook:</strong> open the Teacher page on that Chromebook and load your <code>.json</code> file with <strong>Use this pack</strong>.
-          This works for a classroom set or a center, but it has to be done on each device.</li>
-      </ol>
-      <p class="note">Coming later, if wanted: a "pack link" that carries your words inside the link itself, so students' Chromebooks load your pack when they click it, with no file swap.</p>
+      <h3>Send your words with the link (a class link)</h3>
+      <p>Tick <strong>Send my words and settings with the link</strong>. The page tells you what the link includes, for example
+        "your Word Guess words, class settings". Students who click a class link get your words and settings in that browser tab. Nothing on the website has to change,
+        and nothing is sent to the website: the words ride inside the link.</p>
+      <ul>
+        <li>Only the parts you changed go into the link, so it stays short. Very long word lists make a very long link; the page warns you if a link gets too long for some email programs.</li>
+        <li>If you change your words, make a new class link and post it again. Old links keep the old words.</li>
+        <li>A locked level in your class settings wins over the level in the link.</li>
+      </ul>
+      <h3>Share your words with another teacher</h3>
+      <ul>
+        <li><strong>Easiest:</strong> email them a class link. They can post it for their class as it is.</li>
+        <li><strong>To let them change the words:</strong> they open the class link, then press <strong>Teacher</strong> (or paste the link into the box under <strong>Pack files</strong>).
+          The Teacher page fills with your words. They change what they like and make their own class link.</li>
+        <li>Or email a pack file: <strong>Download pack file</strong>, and they open it under <strong>Pack files</strong>.</li>
+      </ul>
+      <h3>Change the words for everyone (the website's pack)</h3>
+      <p>Under <strong>Class settings</strong>, click <strong>Download teacher-pack.js (for the website)</strong>.
+        The person who runs the website replaces <code>content/teacher-pack.js</code> with it. After that, every link without its own words uses that pack.</p>
     </section>
 
     <section class="panel" id="faq">
       <h2>Questions</h2>
       <p><strong>Do students need an account or a code?</strong> No. They click a link and play. Nothing about them is saved anywhere except the stars on their own Chromebook.</p>
       <p><strong>Can I see students' scores?</strong> No. The app keeps no records. Ask students to show you their screen, or use Present mode on the projector to play together.</p>
-      <p><strong>My words did not show up.</strong> Check that you clicked <strong>Use this pack</strong> on the same Chromebook, or that the website's <code>teacher-pack.js</code> was replaced. A school filter can also block the site.</p>
-      <p><strong>Can two teachers use different packs?</strong> Yes, on different devices (load each pack on its own Chromebooks), or on two copies of the website.</p>
+      <p><strong>My words did not show up.</strong> Check that students used the class link (the bottom of the puzzles page says "from your teacher's link"), and that you made the link after your last change. A school filter can also block the site.</p>
+      <p><strong>Can two teachers use different words?</strong> Yes. Each teacher makes their own class link.</p>
     </section>
   </main>
 </body>

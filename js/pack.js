@@ -1,8 +1,10 @@
 // Loads and checks the Teacher Content Pack.
-// Order: a pack saved on this computer from the Teacher page wins;
+// Order: words from a teacher's class link (kept for this browser tab) win;
+// then a pack saved on this computer from the Teacher page;
 // otherwise the built-in content/teacher-pack.js is used.
 (function () {
   var STORAGE_KEY = "puzzleLab.customPack";
+  var LINK_KEY = "puzzleLab.linkPack"; // sessionStorage: words from a class link, this tab only
   var MIN_LEN = 4, MAX_LEN = 6;
 
   function safeGet(key) {
@@ -311,7 +313,71 @@
     return { pack: pack, errors: errors, warnings: warnings };
   }
 
+  // A class link carries only the parts a teacher changed; the rest comes from the built-in pack.
+  function linkRaw() {
+    var t = null;
+    try { t = window.sessionStorage.getItem(LINK_KEY); } catch (e) {}
+    if (!t) return null;
+    try { return Object.assign({}, window.TEACHER_PACK || {}, JSON.parse(t)); } catch (e) { return null; }
+  }
+
+  // The pack as written (before checking), from the same place load() uses.
+  function currentRaw() {
+    var l = linkRaw();
+    if (l) return l;
+    var saved = safeGet(STORAGE_KEY);
+    if (saved) { try { return JSON.parse(saved); } catch (e) {} }
+    return window.TEACHER_PACK || {};
+  }
+
+  // ---- Class links: the pack squeezed into text that fits in a web address ----
+  // "z" + base64url of deflate-compressed JSON, or "j" + base64url of plain JSON
+  // in a browser that cannot compress.
+  function toB64(bytes) {
+    var bin = "";
+    for (var i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function fromB64(text) {
+    var b = atob(text.replace(/-/g, "+").replace(/_/g, "/"));
+    var out = new Uint8Array(b.length);
+    for (var i = 0; i < b.length; i++) out[i] = b.charCodeAt(i);
+    return out;
+  }
+  function squeeze(bytes, Kind) {
+    var stream = new Blob([bytes]).stream().pipeThrough(new Kind("deflate-raw"));
+    return new Response(stream).arrayBuffer().then(function (b) { return new Uint8Array(b); });
+  }
+  function encodeLink(obj) {
+    var bytes = new TextEncoder().encode(JSON.stringify(obj));
+    if (!window.CompressionStream) return Promise.resolve("j" + toB64(bytes));
+    return squeeze(bytes, CompressionStream).then(function (z) { return "z" + toB64(z); });
+  }
+  function decodeLink(text) {
+    return Promise.resolve().then(function () {
+      var kind = text.charAt(0), bytes = fromB64(text.slice(1));
+      if (kind === "j") return bytes;
+      if (kind !== "z") throw new Error("not a class link");
+      if (!window.DecompressionStream) throw new Error("This browser is too old to open class links.");
+      return squeeze(bytes, DecompressionStream);
+    }).then(function (bytes) {
+      var obj = JSON.parse(new TextDecoder().decode(bytes));
+      if (!obj || typeof obj !== "object" || Array.isArray(obj)) throw new Error("not a pack");
+      return obj;
+    });
+  }
+  function useLinkPack(obj) {
+    try { window.sessionStorage.setItem(LINK_KEY, JSON.stringify(obj)); return true; } catch (e) { return false; }
+  }
+  function clearLinkPack() { try { window.sessionStorage.removeItem(LINK_KEY); } catch (e) {} }
+
   function load() {
+    var fromLink = linkRaw();
+    if (fromLink) {
+      var r0 = validate(fromLink);
+      r0.source = "link";
+      return r0;
+    }
     var saved = safeGet(STORAGE_KEY);
     if (saved) {
       try {
@@ -329,6 +395,12 @@
   window.PackLoader = {
     load: load,
     validate: validate,
+    currentRaw: currentRaw,
+    encodeLink: encodeLink,
+    decodeLink: decodeLink,
+    useLinkPack: useLinkPack,
+    clearLinkPack: clearLinkPack,
+    hasLinkPack: function () { return !!linkRaw(); },
     LEVELS: LEVELS,
     GAME_KEYS: GAME_KEYS,
     saveCustom: function (rawObj) { return safeSet(STORAGE_KEY, JSON.stringify(rawObj)); },

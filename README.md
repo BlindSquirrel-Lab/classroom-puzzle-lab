@@ -284,11 +284,10 @@ Add `"level"` to a word or a category puzzle. Then it only shows at that level. 
 
 ### Set levels for your class ahead of time
 
-**Easiest:** open the **Teacher** page and find **Class settings: levels**.
+**Easiest:** open the **Teacher** page and press **Class settings**.
 1. For each game, choose a starting level, or **Students choose**.
 2. Check **Lock** if students should not be able to change it. They will see "set by your teacher" instead of the level buttons.
-3. Click **Download teacher-pack.js**.
-4. Move the downloaded file into the `content` folder, replacing the old `teacher-pack.js`.
+3. Click **Make a class link** to send the settings to students with a link, or **Download teacher-pack.js (for the website)** and move the file into the `content` folder, replacing the old `teacher-pack.js`, to change them for everyone.
 
 Or type it into `content/teacher-pack.js` yourself, at the bottom:
 
@@ -302,9 +301,13 @@ Or type it into `content/teacher-pack.js` yourself, at the bottom:
 
 `"level": ""` means students choose. Each Chromebook remembers the last level a student picked.
 
-### Level links
+### Sharing links and class links
 
-The **Teacher** page lists a link for every game and level, for example `.../index.html#word-guess?level=easy`. Post different links in Google Classroom for different groups. A link only sets the starting level: students can still switch unless the level is locked. A locked level wins over a link.
+On the **Teacher** page, **Share a game** makes one link: pick a game and a level, then **Copy**. For example `.../index.html#word-guess?level=easy`. A link only sets the starting level: students can still switch unless the level is locked. A locked level wins over a link.
+
+- **This game only** adds `&only=1`: students stay in that game for that browser tab (the All puzzles and Teacher buttons are hidden; the home page sends them back). `only=0` or closing the tab ends it.
+- **Send my words and settings with the link** adds `&pack=...`: a *class link*. It carries the parts of the teacher's pack that differ from the website's `teacher-pack.js`, compressed (deflate, then base64url). It sits after the `#`, so it is never sent to the web server. When a student opens it, the words are kept for that browser tab (sessionStorage) and the `pack=` part is taken out of the address. A class link wins over a pack saved on the computer and over the built-in pack.
+- Teachers fill in their words under **Use my own words** (`js/teacher-words.js`), with no JSON typing. The page keeps a draft in the browser until they press **Start over**.
 
 ### Mastery: moving up and down
 

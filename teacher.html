@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Teacher Page · Classroom Puzzle Lab</title>
-  <link rel="stylesheet" href="css/style.css?v=2026-12-08e">
-  <script src="js/theme.js?v=2026-12-08e"></script>
+  <link rel="stylesheet" href="css/style.css?v=2026-12-08f">
+  <script src="js/theme.js?v=2026-12-08f"></script>
 </head>
 <body>
   <header class="topbar">
@@ -18,23 +18,66 @@
 
   <main id="teacher">
     <h1 class="page-title">Teacher page</h1>
-    <p class="how-to" style="text-align:left;margin-left:0">New here? Read the <a href="teacher-guide.html">Teacher guide</a>: how to build a pack, save it for later, and send games to students.</p>
+    <p class="how-to" style="text-align:left;margin-left:0">New here? Read the <a href="teacher-guide.html">Teacher guide</a>.</p>
+    <p class="message" id="link-note" hidden></p>
 
-    <section class="panel">
-      <h2>Words in use right now</h2>
-      <ul class="stat-list" id="current-stats"></ul>
-      <ul class="check-list" id="current-checks"></ul>
+    <div class="task-tabs" role="group" aria-label="What do you want to do?">
+      <button type="button" class="btn task-tab" data-panel="share" aria-pressed="true"><span class="task-big">Share a game</span><span class="task-small">One link for students</span></button>
+      <button type="button" class="btn task-tab" data-panel="words" aria-pressed="false"><span class="task-big">Use my own words</span><span class="task-small">Fill in words and clues</span></button>
+      <button type="button" class="btn task-tab" data-panel="settings" aria-pressed="false"><span class="task-big">Class settings</span><span class="task-small">Levels, sounds, codes</span></button>
+      <button type="button" class="btn task-tab" data-panel="files" aria-pressed="false"><span class="task-big">Pack files</span><span class="task-small">Open, save, swap</span></button>
+    </div>
+
+    <section class="panel task-panel" id="panel-share" aria-labelledby="share-h">
+      <h2 id="share-h">Share a game</h2>
+      <p>Pick a game and a level, then copy the link. Paste it into Google Classroom, an email or a slide. Students click it and play.</p>
+      <div class="settings-row">
+        <label class="label settings-name" for="share-game">Game</label>
+        <select id="share-game"></select>
+      </div>
+      <div class="settings-row">
+        <label class="label settings-name" for="share-level">Level</label>
+        <select id="share-level"></select>
+      </div>
+      <p class="settings-row"><label class="lock-label only-label" for="links-only"><input type="checkbox" id="links-only">
+        <span><strong>This game only:</strong> students who open the link stay in that one game. The "All puzzles" button and the
+        Teacher button are hidden, and the home page sends them back to the game. It lasts until they close that browser tab.</span></label></p>
+      <p class="settings-row"><label class="lock-label only-label" for="share-pack"><input type="checkbox" id="share-pack">
+        <span><strong>Send my words and settings with the link</strong> (a class link): students get your words and class settings just by
+        clicking. Nothing on the website has to change. You can also email a class link to another teacher to share your words.</span></label></p>
+      <p class="how-to share-what" id="share-what"></p>
+      <div class="link-row">
+        <input type="text" id="share-url" readonly aria-label="Link to share">
+        <button type="button" class="btn btn-primary" id="share-copy">Copy</button>
+        <a class="btn" id="share-try" target="_blank" rel="noopener">Try it</a>
+      </div>
+      <div class="message" id="share-message" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="panel task-panel" id="panel-words" aria-labelledby="words-h" hidden>
+      <h2 id="words-h">Use my own words</h2>
+      <p>Fill in the boxes. Empty rows are skipped. When you're done, click <strong>Make a class link</strong> to send your words to students,
+        or <strong>Download pack file</strong> to keep a copy or send it to another teacher.</p>
+      <div class="settings-row">
+        <label class="label settings-name" for="pack-name">Name for this pack</label>
+        <input type="text" id="pack-name" class="text-in" placeholder="For example: Room 12 Science Words">
+      </div>
+      <div id="word-forms"></div>
+      <h3>Check</h3>
+      <div class="message" id="words-message" role="status" aria-live="polite"></div>
+      <ul class="check-list" id="words-checks"></ul>
       <div class="button-row" style="justify-content:flex-start">
-        <button type="button" class="btn" id="download-current">Download this pack</button>
-        <button type="button" class="btn" id="use-builtin">Go back to the built-in pack</button>
+        <button type="button" class="btn btn-primary" id="words-link">Make a class link</button>
+        <button type="button" class="btn" id="words-download">Download pack file</button>
+        <button type="button" class="btn" id="words-local">Use on this computer only</button>
+        <button type="button" class="btn" id="words-reset">Start over with the website's words</button>
       </div>
     </section>
 
-    <section class="panel">
-      <h2>Class settings: levels</h2>
+    <section class="panel task-panel" id="panel-settings" aria-labelledby="settings-h" hidden>
+      <h2 id="settings-h">Class settings</h2>
       <p>Choose where each game starts. Check <strong>Lock</strong> to stop students from changing the level.
-        Then click <strong>Download teacher-pack.js</strong> and put that file in the <code>content</code> folder in place of the old one,
-        so every student gets these settings.</p>
+        To send these settings to students, use <strong>Share a game</strong> and tick <strong>Send my words and settings with the link</strong>.</p>
       <div id="settings-rows"></div>
       <div class="settings-row">
         <label class="label settings-name" for="nl-medium-ops">Number Logic Medium uses</label>
@@ -67,33 +110,32 @@
       </div>
       <p class="how-to" style="text-align:left;margin:0">Mastery is off for any game whose level is locked. Stars are saved on each Chromebook, not for each student.</p>
       <div class="button-row" style="justify-content:flex-start">
-        <button type="button" class="btn btn-primary" id="download-js">Download teacher-pack.js</button>
+        <button type="button" class="btn btn-primary" id="settings-link">Make a class link</button>
         <button type="button" class="btn" id="settings-local">Use on this computer only</button>
+        <button type="button" class="btn" id="download-js">Download teacher-pack.js (for the website)</button>
       </div>
       <div class="message" id="settings-message" role="status" aria-live="polite"></div>
     </section>
 
-    <section class="panel">
-      <h2>Level links</h2>
-      <p>Each link opens a game at that level. Post them in Google Classroom, for example one link per reading group.
-        Students can still change the level unless it is locked above. These links work once the app is on a website.
-        On this Mac they point to the files on this Mac.</p>
-      <p class="settings-row"><label class="lock-label only-label" for="links-only"><input type="checkbox" id="links-only">
-        <span><strong>This game only:</strong> students who open the link stay in that one game. The "All puzzles" button and the
-        Teacher button are hidden, and the home page sends them back to the game. It lasts until they close that browser tab.</span></label></p>
-      <div id="level-links"></div>
-    </section>
-
-    <section class="panel">
-      <h2>Try a new pack on this computer</h2>
-      <p>Paste a pack below (or open a <code>.json</code> file), press <strong>Check pack</strong>, then <strong>Use this pack</strong>.
-        It is saved only in this Chrome browser on this computer. To change the pack for every student, edit
-        <code>content/teacher-pack.js</code> instead (see the README).</p>
+    <section class="panel task-panel" id="panel-files" aria-labelledby="files-h" hidden>
+      <h2 id="files-h">Pack files</h2>
+      <h3>Words in use right now</h3>
+      <ul class="stat-list" id="current-stats"></ul>
+      <ul class="check-list" id="current-checks"></ul>
+      <div class="button-row" style="justify-content:flex-start">
+        <button type="button" class="btn" id="download-current">Download this pack</button>
+        <button type="button" class="btn" id="use-builtin">Go back to the built-in pack</button>
+      </div>
+      <h3>Open a pack from another teacher</h3>
+      <p>Open a pack file (<code>.json</code>), or paste a pack or a class link into the box. Press <strong>Check pack</strong>.
+        Then <strong>Edit these words</strong> to change them, or <strong>Use this pack</strong> to use it in this Chrome browser.
+        To change the words for every student, make a class link, or have the website's <code>content/teacher-pack.js</code> replaced (see the README).</p>
       <p><label class="label" for="file-input">Open a file:</label> <input type="file" id="file-input" accept=".json,.js,.txt,application/json"></p>
-      <textarea id="pack-text" spellcheck="false" aria-label="Pack text"></textarea>
+      <textarea id="pack-text" spellcheck="false" aria-label="Pack text or class link"></textarea>
       <div class="button-row" style="justify-content:flex-start">
         <button type="button" class="btn" id="check-btn">Check pack</button>
-        <button type="button" class="btn btn-primary" id="use-btn" disabled>Use this pack</button>
+        <button type="button" class="btn btn-primary" id="edit-btn" disabled>Edit these words</button>
+        <button type="button" class="btn" id="use-btn" disabled>Use this pack</button>
         <button type="button" class="btn" id="load-current">Copy the current pack into the box</button>
       </div>
       <div class="message" id="check-message" role="status" aria-live="polite"></div>
@@ -101,9 +143,10 @@
     </section>
   </main>
 
-  <script src="content/teacher-pack.js?v=2026-12-08e"></script>
-  <script src="js/fraction-math.js?v=2026-12-08e"></script>
-  <script src="js/pack.js?v=2026-12-08e"></script>
-  <script src="js/teacher.js?v=2026-12-08e"></script>
+  <script src="content/teacher-pack.js?v=2026-12-08f"></script>
+  <script src="js/fraction-math.js?v=2026-12-08f"></script>
+  <script src="js/pack.js?v=2026-12-08f"></script>
+  <script src="js/teacher.js?v=2026-12-08f"></script>
+  <script src="js/teacher-words.js?v=2026-12-08f"></script>
 </body>
 </html>
