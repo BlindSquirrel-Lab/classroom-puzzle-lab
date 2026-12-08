@@ -396,6 +396,7 @@
     var app = document.getElementById("app");
     app.innerHTML = "";
     var where = parseHash();
+    if (where.params.pack) return openClassLink(app, where);
     var game = games.filter(function (g) { return g.id === where.id; })[0];
     var only = oneGame(where, game);
     if (only && (!game || game.id !== only.id)) {
@@ -407,11 +408,37 @@
     window.scrollTo(0, 0);
   }
 
+  // A class link: "#word-guess?level=easy&pack=z...". The words are kept for this browser
+  // tab, then the pack is taken out of the address so it stays short.
+  function hashWithout(where, name) {
+    var keep = Object.keys(where.params).filter(function (k) { return k !== name; })
+      .map(function (k) { return encodeURIComponent(k) + "=" + encodeURIComponent(where.params[k]); });
+    return "#" + where.id + (keep.length ? "?" + keep.join("&") : "");
+  }
+  function openClassLink(app, where) {
+    var plain = hashWithout(where, "pack");
+    app.appendChild(el("p", { class: "how-to", text: "Getting your teacher's words..." }));
+    window.PackLoader.decodeLink(where.params.pack).then(function (obj) {
+      window.PackLoader.useLinkPack(obj);
+      packResult = window.PackLoader.load();
+      renderFooter();
+      location.replace(plain);
+    }, function () {
+      app.innerHTML = "";
+      app.appendChild(el("div", { class: "panel" }, [
+        el("h1", { class: "page-title", text: "This link didn't work" }),
+        el("p", { text: "Part of the link may be missing. Ask your teacher to send it again, or play with the usual words for now." }),
+        el("a", { class: "btn btn-primary", href: plain, text: "Play with the usual words" })
+      ]));
+    });
+  }
+
   function renderFooter() {
     var f = document.getElementById("footer");
     if (!f) return;
     var text = "Words from: " + packResult.pack.packName;
     if (packResult.source === "saved") text += " (saved on this computer)";
+    if (packResult.source === "link") text += " (from your teacher's link)";
     f.textContent = text;
   }
 
