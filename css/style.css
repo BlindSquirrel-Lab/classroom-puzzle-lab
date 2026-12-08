@@ -1084,3 +1084,19 @@ html[data-present="on"] #present-toggle { background: var(--primary); color: var
 .sd-scratch { position: absolute; left: -9999px; width: 400px; }
 .s3d-dim.faded, .s3d-dash.faded { opacity: 0.4; }
 .s3d-hl-back { fill: none; stroke: #d97706; stroke-width: 2; stroke-dasharray: 6 4; stroke-linejoin: round; }
+
+/* ---------- Puzzle index (home page search and filters) ---------- */
+.home-filters { background: var(--surface); border: 2px solid var(--surface-2); border-radius: 14px; padding: 14px 16px; margin: 0 0 18px; display: grid; gap: 10px; }
+.home-filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.home-label { font-weight: 700; }
+.home-search { flex: 1 1 240px; min-width: 0; font-size: 1rem; padding: 10px 12px; border: 2px solid var(--border); border-radius: 10px; background: var(--bg, #fff); color: var(--text); }
+.home-grade { font-size: 1rem; padding: 9px 10px; border: 2px solid var(--border); border-radius: 10px; background: var(--bg, #fff); color: var(--text); }
+.home-chip { padding: 8px 14px; }
+.home-check { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; min-height: 44px; }
+.home-check input { width: 20px; height: 20px; accent-color: var(--primary); }
+.home-count { margin: 0 0 0 auto; color: var(--text-soft); font-weight: 600; }
+.home-empty { text-align: center; padding: 24px; color: var(--text-soft); }
+.game-card[hidden], .home-empty[hidden] { display: none; }
+.game-card-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 4px; }
+.tag { font-size: 0.8rem; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: var(--surface-2); color: var(--text); }
+.tag-think { background: transparent; border: 1.5px solid var(--border); }

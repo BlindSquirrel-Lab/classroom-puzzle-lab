@@ -210,17 +210,107 @@
     return items.filter(function (x) { return !x.level || x.level === level; });
   }
 
+  // ---------- Puzzle index: search and filters on the home page ----------
+  // Tags come from js/catalog.js. The choices are kept for this browser tab,
+  // so they are still there after playing a game and coming back.
+  var SUBJECTS = ["Math", "Language", "Science", "Logic"];
+  var FILTER_KEY = "puzzleLab.homeFilters";
+  function loadFilters() {
+    try { var f = JSON.parse(sessionStorage.getItem(FILTER_KEY) || "null"); if (f) return f; } catch (e) {}
+    return { text: "", subject: "", grade: "", thinking: false };
+  }
+  function saveFilters(f) { try { sessionStorage.setItem(FILTER_KEY, JSON.stringify(f)); } catch (e) {} }
+  function tagsFor(g) {
+    var t = (window.PuzzleCatalog || {})[g.id] || {};
+    return { subjects: t.subjects || [], grades: t.grades || null, thinking: !!t.thinking, words: t.words || "" };
+  }
+  function gradeText(gr) { return !gr ? "" : gr[0] === gr[1] ? "Grade " + gr[0] : "Grades " + gr[0] + "–" + gr[1]; }
+
+  function renderIndex(app) {
+    var f = loadFilters();
+    var search = el("input", { type: "search", id: "home-search", class: "home-search", autocomplete: "off", placeholder: "Try fractions, energy, nets, spelling…", "aria-describedby": "home-count" });
+    search.value = f.text;
+    var subjectBtns = [""].concat(SUBJECTS).map(function (s) {
+      return el("button", { type: "button", class: "btn home-chip", "data-subject": s, text: s || "All subjects", onclick: function () { f.subject = s; update(); } });
+    });
+    var gradeSel = el("select", { id: "home-grade", class: "home-grade" }, [el("option", { value: "", text: "Any grade" })].concat(
+      [3, 4, 5, 6, 7, 8].map(function (n) { return el("option", { value: String(n), text: "Grade " + n }); })));
+    gradeSel.value = f.grade;
+    var thinkBox = el("input", { type: "checkbox", id: "home-thinking" });
+    thinkBox.checked = !!f.thinking;
+    var count = el("p", { class: "home-count", id: "home-count", role: "status", "aria-live": "polite" });
+    var clearBtn = el("button", { type: "button", class: "btn btn-quiet", text: "Clear filters", onclick: function () {
+      f = { text: "", subject: "", grade: "", thinking: false };
+      search.value = ""; gradeSel.value = ""; thinkBox.checked = false; update(); search.focus();
+    } });
+    app.appendChild(el("section", { class: "home-filters", "aria-label": "Find a puzzle" }, [
+      el("div", { class: "home-filter-row" }, [
+        el("label", { for: "home-search", class: "home-label", text: "Search" }), search
+      ]),
+      el("div", { class: "home-filter-row" }, [
+        el("label", { for: "home-grade", class: "sr-only", text: "Grade" }), gradeSel,
+        el("span", { class: "home-filter-row home-subjects", role: "group", "aria-label": "Subject" }, subjectBtns)
+      ]),
+      el("div", { class: "home-filter-row" }, [
+        el("label", { class: "home-check", for: "home-thinking" }, [thinkBox, " Critical thinking and problem solving"]),
+        count, clearBtn
+      ])
+    ]));
+
+    var grid = el("div", { class: "game-grid" });
+    var cards = games.map(function (g) {
+      var t = tagsFor(g);
+      var tags = el("span", { class: "game-card-tags" }, t.subjects.map(function (s) { return el("span", { class: "tag", text: s }); })
+        .concat(t.grades ? [el("span", { class: "tag tag-grade", text: gradeText(t.grades) })] : [])
+        .concat(t.thinking ? [el("span", { class: "tag tag-think", text: "Problem solving" })] : []));
+      var card = el("a", { class: "game-card accent-" + g.accent, href: "#" + g.id }, [
+        el("span", { class: "game-card-title", text: g.title }),
+        el("span", { class: "game-card-desc", text: g.description }),
+        tags
+      ]);
+      grid.appendChild(card);
+      var hay = [g.title, g.description, g.tagline || "", t.subjects.join(" "), t.words, gradeText(t.grades), t.thinking ? "critical thinking problem solving" : ""].join(" ").toLowerCase();
+      return { g: g, t: t, card: card, hay: hay };
+    });
+    var empty = el("div", { class: "home-empty", hidden: true }, [
+      el("p", { text: "No puzzles match those choices." }),
+      el("button", { type: "button", class: "btn", text: "Clear filters", onclick: function () { clearBtn.click(); } })
+    ]);
+    app.appendChild(grid);
+    app.appendChild(empty);
+
+    function update() {
+      f.text = search.value; f.grade = gradeSel.value; f.thinking = thinkBox.checked;
+      var words = f.text.toLowerCase().split(/[\s,]+/).filter(Boolean), grade = f.grade ? parseInt(f.grade, 10) : 0, shown = 0;
+      cards.forEach(function (c) {
+        var ok = words.every(function (w) { return c.hay.indexOf(w) !== -1 || c.hay.indexOf(w.replace(/s$/, "")) !== -1; });
+        if (ok && f.subject) ok = c.t.subjects.indexOf(f.subject) !== -1;
+        if (ok && grade) ok = !!c.t.grades && grade >= c.t.grades[0] && grade <= c.t.grades[1];
+        if (ok && f.thinking) ok = c.t.thinking;
+        c.card.hidden = !ok;
+        if (ok) shown++;
+      });
+      subjectBtns.forEach(function (b) {
+        var on = b.getAttribute("data-subject") === f.subject;
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+        b.classList.toggle("btn-primary", on);
+      });
+      var filtering = !!(words.length || f.subject || grade || f.thinking);
+      count.textContent = filtering ? "Showing " + shown + " of " + cards.length + " puzzles" : cards.length + " puzzles";
+      clearBtn.hidden = !filtering;
+      empty.hidden = shown > 0;
+      saveFilters(f);
+    }
+    search.addEventListener("input", update);
+    gradeSel.addEventListener("change", update);
+    thinkBox.addEventListener("change", update);
+    update();
+  }
+
   function renderHome(app) {
     document.title = "Classroom Puzzle Lab";
     app.appendChild(el("h1", { class: "page-title", text: "Pick a puzzle" }));
-    var grid = el("div", { class: "game-grid" });
-    games.forEach(function (g) {
-      grid.appendChild(el("a", { class: "game-card accent-" + g.accent, href: "#" + g.id }, [
-        el("span", { class: "game-card-title", text: g.title }),
-        el("span", { class: "game-card-desc", text: g.description })
-      ]));
-    });
-    app.appendChild(grid);
+    renderIndex(app);
     var done = el("span", { class: "sr-only", role: "status" });
     app.appendChild(el("div", { class: "home-actions" }, [
       el("button", {
