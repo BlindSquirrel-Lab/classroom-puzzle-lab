@@ -240,6 +240,7 @@
     }
 
     newProblem();
+    if (levelInfo.demo) levelInfo.demo.peek = function () { return { p: p }; };
     return function () { if (viewer) viewer.destroy(); };
   }
 
