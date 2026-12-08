@@ -311,18 +311,24 @@
   // ---------- Level links ----------
   function buildLinks() {
     var base = location.href.split("#")[0].replace(/teacher\.html.*$/, "index.html");
-    var wrap = $("level-links");
+    var wrap = $("level-links"), allLinks = [];
+    var onlyBox = $("links-only");
+    onlyBox.addEventListener("change", function () {
+      allLinks.forEach(function (l) { l.input.value = l.base + (onlyBox.checked ? "&only=1" : ""); });
+    });
     GAMES.forEach(function (g) {
       wrap.appendChild(make("h3", { class: "links-game" }, g.name));
       levelsOf(g).forEach(function (k) {
         var url = base + "#" + g.id + "?level=" + k;
+        allLinks.push({ base: url });
         var row = make("div", { class: "link-row" });
         var input = make("input", { type: "text", readonly: "readonly", value: url, "aria-label": g.name + " " + LEVEL_NAMES[k] + " link" });
+        allLinks[allLinks.length - 1].input = input;
         var btn = make("button", { type: "button", class: "btn" }, "Copy");
         btn.addEventListener("click", function () {
           input.select();
           var done = function () { btn.textContent = "Copied!"; setTimeout(function () { btn.textContent = "Copy"; }, 1500); };
-          if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(done, function () { document.execCommand("copy"); done(); });
+          if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(input.value).then(done, function () { document.execCommand("copy"); done(); });
           else { document.execCommand("copy"); done(); }
         });
         row.appendChild(make("span", { class: "link-level" }, levelLabel(g, k)));

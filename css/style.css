@@ -1100,3 +1100,8 @@ html[data-present="on"] #present-toggle { background: var(--primary); color: var
 .game-card-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 4px; }
 .tag { font-size: 0.8rem; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: var(--surface-2); color: var(--text); }
 .tag-think { background: transparent; border: 1.5px solid var(--border); }
+
+/* "This game only" links: no way back to the other games. */
+body.one-game .back-link, body.one-game .teacher-link, body.one-game .skip-link { display: none; }
+.only-label { font-weight: 400; align-items: flex-start; }
+.only-label input { flex: none; margin-top: 2px; }
