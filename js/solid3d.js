@@ -231,7 +231,7 @@
     var view = tidy(mul(rot([1, 0, 0], tilt[0]), rot([0, 1, 0], tilt[1])));
     var HOME = view;
     var hl = -1, open = 0, raf = 0, spinV = [0, 0], dragging = false, xray = false, anim = null, touched = false;
-    var fitFolded = 1, fitFlat = 1;
+    var fitFolded = 1, fitFlat = 1, depth = 18; // depth: how far away the eye is, scaled to the shape
 
     function placeFaces(s) { return placeAll(solid, s); }
     function radius(s) {
@@ -274,6 +274,9 @@
       solid = next; open = 0;
       HOME = view = startView();
       fitFolded = 118 / radius(0);
+      // Same gentle perspective for every shape, whatever units it was built in (a 14 m prism
+      // and a 2-unit cube look equally "deep").
+      depth = 9 * radius(0);
       fitFlat = solid.noNet ? fitFolded : 150 / radius(1);
       svg.setAttribute("aria-label", (opts.name || "A 3D shape") + ". Drag or use the arrow keys to turn it.");
       draw();
@@ -286,12 +289,17 @@
         world[i] = f.v.map(function (v) { var p = add(apply(moves[i].R, solid.verts[v]), moves[i].t); mid = add(mid, p); count++; return p; });
       });
       mid = scale(mid, 1 / count);
-      function proj(p) { var q = apply(view, sub(p, mid)), persp = 9 / (9 + q[2] * 0.5); return [W / 2 + q[0] * k * persp, H / 2 - q[1] * k * persp, q[2]]; }
+      function proj(p) { var q = apply(view, sub(p, mid)), persp = depth / (depth + q[2]); return [W / 2 + q[0] * k * persp, H / 2 - q[1] * k * persp, q[2]]; }
       var items = solid.faces.map(function (f, i) {
         var pts = world[i].map(proj);
         var n = apply(view, apply(moves[i].R, f.n));
         var z = pts.reduce(function (a, p) { return a + p[2]; }, 0) / pts.length;
-        return { f: f, i: i, pts: pts, z: z, nz: n[2], n: n };
+        // Turned toward you? Judge it from the drawn outline's winding (right even with
+        // perspective): the face's corner order vs. its outward direction, then on screen.
+        var V0 = solid.verts[f.v[0]], o = dot(cross(sub(solid.verts[f.v[1]], V0), sub(solid.verts[f.v[2]], V0)), f.n);
+        var area = 0;
+        pts.forEach(function (p, j) { var q = pts[(j + 1) % pts.length]; area += p[0] * q[1] - q[0] * p[1]; });
+        return { f: f, i: i, pts: pts, z: z, nz: n[2], n: n, front: area * o > 0 };
       });
       items.sort(function (a, b) { return b.z - a.z; });
       while (layer.firstChild) layer.removeChild(layer.firstChild);
@@ -314,8 +322,8 @@
       // can put a back face over a front face on a long, thin shape.)
       var cull = solid.closed && s < 0.02 && !xray;
       items.forEach(function (it) {
-        if (cull && it.nz >= 0) return;
-        var f = it.f, front = it.nz < 0, lit = 0.45 + 0.55 * Math.abs(it.nz);
+        if (cull && !it.front) return;
+        var f = it.f, front = it.front, lit = 0.45 + 0.55 * Math.abs(it.nz);
         var idx = f.label ? f.label.charCodeAt(0) - 65 : (f.kind === "base" ? 1 : 0);
         var light = f.smooth ? 40 + 34 * lit : 46 + 30 * lit;
         if (f.color !== undefined) idx = f.color;
@@ -339,14 +347,14 @@
       // from the middle, or a dashed line (like a slant height) with its label.
       // The face being worked on, if it is on the hidden side: a dashed outline.
       if (cull && hl >= 0) items.forEach(function (it) {
-        if (it.i !== hl || it.nz < 0) return;
+        if (it.i !== hl || it.front) return;
         layer.appendChild(S("polygon", { points: it.pts.map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" "), class: "s3d-hl-back" }));
       });
       // A measurement shows only when its edge (or line) is on a face turned toward you.
       function seen(m) {
         if (xray || !solid.closed) return true;
         return items.some(function (it) {
-          if (it.nz >= 0) return false;
+          if (!it.front) return false;
           var f = it.f, o = solid.verts[f.v[0]];
           return Math.abs(dot(f.n, sub(m.a, o))) < 1e-4 && Math.abs(dot(f.n, sub(m.b, o))) < 1e-4;
         });
