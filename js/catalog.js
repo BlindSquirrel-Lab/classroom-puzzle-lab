@@ -1,0 +1,24 @@
+// Puzzle index: subject, grades and search words for each game's card on the home page.
+// To change a game's tags, edit its line here. Subjects: Math, Language, Science, Logic.
+// grades: [lowest, highest]. thinking: true puts it under "Critical thinking and problem solving".
+// words: extra words that search should find (skills, topics).
+window.PuzzleCatalog = {
+  "word-guess":       { subjects: ["Language"],          grades: [3, 8], thinking: true,  words: "spelling, vocabulary, word clues, letters" },
+  "category-match":   { subjects: ["Language", "Logic"], grades: [3, 8], thinking: true,  words: "vocabulary, sorting, categories, connections, groups" },
+  "number-logic":     { subjects: ["Math", "Logic"],     grades: [4, 8], thinking: true,  words: "number grid, no repeats, cages, adding, subtracting, multiplying, dividing" },
+  "fraction-lab":     { subjects: ["Math"],              grades: [4, 6], thinking: false, words: "fractions, equivalent fractions, simplifying, comparing, common denominators, adding and subtracting fractions, mixed numbers" },
+  "crossword":        { subjects: ["Language"],          grades: [3, 8], thinking: false, words: "vocabulary, spelling, clues" },
+  "word-search":      { subjects: ["Language"],          grades: [3, 8], thinking: false, words: "spelling, vocabulary, word hunt" },
+  "cross-number":     { subjects: ["Math"],              grades: [3, 6], thinking: false, words: "math facts, adding, subtracting, multiplication, division, place value" },
+  "factor-drop":      { subjects: ["Math"],              grades: [4, 6], thinking: false, words: "factors, factor pairs, multiplication, arrays, area, falling blocks" },
+  "balance-mobiles":  { subjects: ["Math", "Logic"],     grades: [4, 8], thinking: true,  words: "algebra, equations, balance, unknowns, weights, pre-algebra" },
+  "fraction-mobiles": { subjects: ["Math"],              grades: [4, 6], thinking: true,  words: "fractions, equivalent fractions, balance, adding fractions, fraction pieces" },
+  "cipher-lab":       { subjects: ["Language", "Logic"], grades: [4, 8], thinking: true,  words: "codes, ciphers, Caesar, Atbash, Pigpen, secret messages, letter patterns" },
+  "energy-motion":    { subjects: ["Science"],           grades: [4, 4], thinking: false, words: "energy, motion, speed, collisions, energy transfer, wind-up sub, heat, sound" },
+  "shape-guide":      { subjects: ["Math"],              grades: [6, 6], thinking: false, words: "3D shapes, geometry, solids, faces, edges, vertices, nets, prisms, pyramids" },
+  "chain-reaction":   { subjects: ["Science"],           grades: [4, 4], thinking: true,  words: "energy transfer, chain reaction machines, cause and effect, energy budget" },
+  "surface-area":     { subjects: ["Math"],              grades: [6, 6], thinking: false, words: "surface area, area of rectangles, area of triangles, nets, geometry, 3D shapes" },
+  "net-or-not":       { subjects: ["Math"],              grades: [6, 6], thinking: true,  words: "nets, 3D shapes, geometry, folding, spatial reasoning" },
+  "build-the-net":    { subjects: ["Math"],              grades: [6, 6], thinking: true,  words: "nets, 3D shapes, geometry, folding, spatial reasoning" },
+  "shape-detective":  { subjects: ["Math"],              grades: [6, 6], thinking: true,  words: "3D shapes, faces, edges, vertices, riddles, clues, geometry vocabulary" }
+};

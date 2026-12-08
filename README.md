@@ -352,6 +352,7 @@ Classroom-Puzzle-Lab/
 ├── css/style.css           Colors, sizes, light and dark mode
 └── js/
     ├── app.js              Home screen and switching between games
+    ├── catalog.js          Puzzle index tags: subject, grades, search words
     ├── pack.js             Reads and checks the content pack
     ├── theme.js            Light/dark mode button
     ├── teacher.js          Teacher page
@@ -375,7 +376,7 @@ Classroom-Puzzle-Lab/
         └── chain-reaction.js   Chain Reaction Machine (row of slots)
 ```
 
-**Adding a game later:** make a new file in `js/games/`, have it call `PuzzleLab.registerGame({...})` like the others, and add one `<script>` line for it in `index.html`. It shows up on the home screen automatically, and on the website's home page too (`home/index.html` reads the game list from the app). Give it a short `tagline` (a few words) for its home-page card; without one, the card shows its `description`.
+**Adding a game later:** make a new file in `js/games/`, have it call `PuzzleLab.registerGame({...})` like the others, and add one `<script>` line for it in `index.html`. It shows up on the home screen automatically, and on the website's home page too (`home/index.html` reads the game list from the app). Give it a short `tagline` (a few words) for its home-page card; without one, the card shows its `description`. Also add a line for it in `js/catalog.js` (subjects, grades, problem solving yes/no, and search words) so the puzzle index on the home page can find it.
 
 ## Why the words are in a `.js` file and not `.json`
 
