@@ -255,11 +255,25 @@
         var pts = world[i].map(proj);
         var n = apply(view, apply(moves[i].R, f.n));
         var z = pts.reduce(function (a, p) { return a + p[2]; }, 0) / pts.length;
-        return { f: f, i: i, pts: pts, z: z, nz: n[2] };
+        return { f: f, i: i, pts: pts, z: z, nz: n[2], n: n };
       });
       items.sort(function (a, b) { return b.z - a.z; });
       while (layer.firstChild) layer.removeChild(layer.firstChild);
-      var letters = [];
+      // An SVG transform that lays flat text (1 unit = 1 pixel when seen face-on) onto a face,
+      // centered on it, upright and reading left to right.
+      function onFace(pts3, nv) {
+        var c = [0, 0, 0];
+        pts3.forEach(function (p) { c = add(c, p); });
+        c = scale(c, 1 / pts3.length);
+        var ex = sub([1, 0, 0], scale(nv, nv[0]));
+        if (len(ex) < 1e-3) ex = sub([0, 1, 0], scale(nv, nv[1]));
+        ex = unit(ex);
+        var ey = cross(nv, ex);
+        if (ey[1] > 0) ey = scale(ey, -1); // screen y points down
+        var back = [[view[0][0], view[1][0], view[2][0]], [view[0][1], view[1][1], view[2][1]], [view[0][2], view[1][2], view[2][2]]];
+        var o = proj(c), px = proj(add(c, scale(apply(back, ex), 1 / k))), py = proj(add(c, scale(apply(back, ey), 1 / k)));
+        return "matrix(" + [px[0] - o[0], px[1] - o[1], py[0] - o[0], py[1] - o[1], o[0], o[1]].map(function (v) { return v.toFixed(3); }).join(" ") + ")";
+      }
       items.forEach(function (it) {
         var f = it.f, front = it.nz < 0, lit = 0.45 + 0.55 * Math.abs(it.nz);
         var idx = f.label ? f.label.charCodeAt(0) - 65 : (f.kind === "base" ? 1 : 0);
@@ -274,15 +288,12 @@
         if (xray) { poly.setAttribute("fill-opacity", "0.35"); if (!front && !f.smooth) poly.setAttribute("stroke-dasharray", "4 3"); }
         if (it.i === hl) poly.setAttribute("class", "s3d-face s3d-hl");
         layer.appendChild(poly);
-        if (f.label && (front || xray || s > 0.05)) {
-          var cx = 0, cy = 0;
-          it.pts.forEach(function (p) { cx += p[0]; cy += p[1]; });
-          letters.push({ x: cx / it.pts.length, y: cy / it.pts.length, t: f.label, back: !front });
+        // The face's letter is painted onto the face itself: it tilts and turns with the face,
+        // and faces in front of it cover it. It fades out as the face turns edge-on.
+        if (f.label && (front || xray || s > 0.05) && Math.abs(it.nz) > 0.12) {
+          var t = S("text", { x: 0, y: 6, class: "s3d-label" + (front ? "" : " back"), transform: onFace(world[it.i], it.n) });
+          t.textContent = f.label; layer.appendChild(t);
         }
-      });
-      letters.forEach(function (l) {
-        var t = S("text", { x: l.x.toFixed(1), y: (l.y + 6).toFixed(1), class: "s3d-label" + (l.back ? " back" : "") });
-        t.textContent = l.t; layer.appendChild(t);
       });
       // Measurements (only while the shape is folded): a label beside an edge, pushed away
       // from the middle, or a dashed line (like a slant height) with its label.
