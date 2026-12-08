@@ -372,6 +372,24 @@
     return { id: id, params: params };
   }
 
+  // "This game only": a teacher's link with &only=1 keeps students in that one game
+  // (in this browser tab). The home page and other games send them back to it.
+  // A link with only=0, or closing the tab, ends it.
+  var ONLY_KEY = "puzzleLab.only";
+  function readOnly() { try { return JSON.parse(sessionStorage.getItem(ONLY_KEY) || "null"); } catch (e) { return null; } }
+  function oneGame(where, game) {
+    try {
+      if (where.params.only === "1" && game) sessionStorage.setItem(ONLY_KEY, JSON.stringify({ id: game.id, level: where.params.level || "" }));
+      else if (where.params.only === "0") sessionStorage.removeItem(ONLY_KEY);
+    } catch (e) {}
+    var only = readOnly();
+    if (only && !games.some(function (g) { return g.id === only.id; })) only = null;
+    document.body.classList.toggle("one-game", !!only);
+    var brand = document.querySelector(".brand");
+    if (brand) brand.setAttribute("href", only ? "#" + only.id : "#");
+    return only;
+  }
+
   function route() {
     if (typeof cleanup === "function") cleanup();
     cleanup = null;
@@ -379,6 +397,12 @@
     app.innerHTML = "";
     var where = parseHash();
     var game = games.filter(function (g) { return g.id === where.id; })[0];
+    var only = oneGame(where, game);
+    if (only && (!game || game.id !== only.id)) {
+      location.replace("#" + only.id + (only.level ? "?level=" + only.level : ""));
+      return;
+    }
+    if (only && only.level && !where.params.level && !where.params.demo) where.params.level = only.level;
     if (game) renderGame(app, game, where.params); else renderHome(app);
     window.scrollTo(0, 0);
   }
