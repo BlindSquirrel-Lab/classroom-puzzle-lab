@@ -215,7 +215,7 @@
       var bits = [];
       if (result.dupes.length) bits.push("two faces land in the same spot (red)");
       if (result.missing.length) bits.push(result.missing.length === 1 ? "there is a hole where one face is missing" : "there are holes where " + result.missing.length + " faces are missing");
-      setMessage("Not yet: " + bits.join(", and ") + ". A " + name + " needs " + result.need + " faces, each in its own spot. Drag to look, then go back and fix your net.", "bad");
+      setMessage("Not quite: " + bits.join(", and ") + ". A " + name + " needs " + result.need + " faces, each in its own spot. Drag to look, then go back and fix your net.", "bad");
       backBtn.textContent = "Back to building";
       backBtn.focus();
     }
@@ -228,6 +228,7 @@
     }
 
     newShape();
+    if (levelInfo.demo) levelInfo.demo.peek = function () { return { spots: openSpots(puzzle), pieces: puzzle.pieces }; };
     return function () { if (viewer) viewer.destroy(); };
   }
 

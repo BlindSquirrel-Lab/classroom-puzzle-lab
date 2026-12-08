@@ -242,6 +242,7 @@
     }
 
     newRound();
+    if (levelInfo.demo) levelInfo.demo.peek = function () { return { c: cases[index], shapes: SHAPES, order: ORDER }; };
     return function () { if (viewer) viewer.destroy(); };
   }
 

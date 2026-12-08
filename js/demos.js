@@ -371,4 +371,133 @@
     await d.say("On Medium, order matters: each part needs a roll or a push, and every hand-off loses 1 energy to heat and sound.", d.button("New machine"));
     return "That's Chain Reaction Machine! Challenge adds a time goal and a sneaky sponge.";
   });
+
+  // ---------- 6th-grade 3D shapes ----------
+  // Turn a 3D viewer with arrow-key presses, a little at a time.
+  async function spin(d, svg, key, n) {
+    for (var i = 0; i < n && svg; i++) {
+      svg.dispatchEvent(new KeyboardEvent("keydown", { key: key, bubbles: true, cancelable: true }));
+      await d.wait(60);
+    }
+  }
+  // Tap a part of a drawing (an SVG shape has no .click()).
+  async function tap(d, target) {
+    if (!target) return;
+    await d.point(target);
+    target.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    await d.wait(450);
+  }
+  function msgText(d, sel) { var m = d.$(sel); return m ? m.textContent : ""; }
+  function areaText(a) { return String(Math.round(a * 100) / 100); }
+
+  // 3D Shape Field Guide: pick, spin, unfold, see-through, read the card.
+  Demo.register("shape-guide", async function (d) {
+    var stageSvg = function () { return d.$(".sg-stage svg"); };
+    await d.say("The Field Guide lets you hold 3D shapes. Pick a shape with these buttons.", d.$(".sg-picker"));
+    await d.click(d.button("Square pyramid"));
+    await d.say("Drag the shape to spin it, like turning it in your hand. The arrow keys work too.", d.$(".sg-stage"));
+    await spin(d, stageSvg(), "ArrowRight", 6);
+    await spin(d, stageSvg(), "ArrowDown", 2);
+    await d.say("Every face has a letter. The card counts the faces, edges and vertices.", d.$(".sg-tiles"));
+    await d.click(d.button("Unfold"));
+    await d.wait(2200);
+    await d.say("Unfold opens the shape into its net: the flat pattern that folds up into the shape.", d.$(".sg-stage"));
+    var slider = d.$("#sg-open");
+    await d.say("Slide this to fold it back up slowly and watch where each face goes.", d.$(".sg-open-row"));
+    for (var v = 100; v >= 0 && slider; v -= 4) {
+      slider.value = v; slider.dispatchEvent(new Event("input", { bubbles: true }));
+      await d.wait(90);
+    }
+    await d.click(d.$("#sg-xray"));
+    await d.say("See-through shows the edges hiding at the back, so you can count every one.", d.$(".sg-stage"));
+    await d.click(d.$("#sg-xray"));
+    await d.say("The card also tells you the base, how to spot the shape, real-world examples, and how to find its surface area.", d.$(".sg-card"));
+    return "That's the Field Guide! Try every shape, and compare prisms and pyramids at the bottom of the page.";
+  });
+
+  // Surface Area Workshop, Easy: turn it, unfold it, find each face, add them up.
+  Demo.register("surface-area", async function (d) {
+    var p = d.peek().p;
+    await d.say("Surface area is the area of every face of a shape, added up.", d.$(".sa-prompt"));
+    await d.say("Drag the shape to turn it. Each face has a letter, and the measurements sit on its edges.", d.$(".sa-stage"));
+    await spin(d, d.$(".sa-stage svg"), "ArrowRight", 5);
+    await d.click(d.button("Unfold"));
+    await d.wait(2200);
+    await d.say("Unfold it to see every face at once. This flat pattern is the shape's net.", d.$(".sa-stage"));
+    await d.say("Each row is one face. On Easy, the formula is shown for you: base × height.", d.$(".sa-row"));
+    var inputs = d.$$(".sa-faces .sa-input");
+    for (var i = 0; i < inputs.length && i < p.faces.length; i++) {
+      inputs[i].focus();
+      await d.typeInto(inputs[i], areaText(p.faces[i].area));
+      if (i === 0) await d.say("While you work on a face, it lights up on the shape.", d.$(".sa-stage"));
+      if (i === 1) await d.say("Faces come in matching pairs: top and bottom, front and back, left and right.", d.$(".sa-faces"));
+    }
+    var total = p.faces.reduce(function (a, f, j) { return a + (p.counts[j] ? f.area : 0); }, 0);
+    await d.say("Now add all the faces together.", d.$(".sa-total"));
+    await d.typeInto(d.$("#sa-total"), areaText(total));
+    await d.click(d.button("Check"));
+    await d.say(msgText(d, ".sa-work .message") || "Every face is checked.", d.$(".sa-work .message"));
+    return "That's Surface Area Workshop! Medium adds triangular prisms. Challenge adds pyramids and word problems.";
+  });
+
+  // Net or Not?, Easy: decide, then watch it fold, two times.
+  Demo.register("net-or-not", async function (d) {
+    await d.say("Here is a flat pattern. Will it fold up into a cube?", d.$(".nn-question"));
+    await d.say("Count the faces first. A cube needs exactly 6 squares, and each one needs its own side.", d.$(".nn-stage"));
+    for (var j = 0; j < 2; j++) {
+      var folds = d.peek().kind === "net";
+      if (j === 1) await d.say("Your turn to think: will this one fold up?", d.$(".nn-stage"));
+      await d.click(folds ? d.$(".nn-yes") : d.$(".nn-no"));
+      await d.wait(2600);
+      await d.say("Watch it fold to check. " + msgText(d, ".nn-main .message"), d.$(".nn-stage"));
+      if (j === 0) await d.click(d.button("Next pattern"));
+    }
+    await d.say("Drag the folded shape to look all around it. Then press Next pattern.", d.$(".nn-stage"));
+    return "That's Net or Not? Get 5 of 6 right to win a round. Medium moves a face to the wrong spot, and Challenge uses prisms and pyramids.";
+  });
+
+  // Build the Net, Easy (cube): add faces with the + spots, then fold it.
+  Demo.register("build-the-net", async function (d) {
+    await d.say("Build a net for a cube, one face at a time. The first face is placed for you.", d.$(".bn-board"));
+    await d.say("Each + is a spot where a new face can attach.", d.$(".bn-plus"));
+    for (var n = 0; n < 8; n++) {
+      var st = d.peek(), used = st.pieces.map(function (q) { return q.face; });
+      if (st.pieces.length >= 6) break;
+      var pick = -1;
+      st.spots.forEach(function (s, i) { if (pick < 0 && s.parent === 0 && used.indexOf(s.face) === -1) pick = i; });
+      if (pick < 0) st.spots.forEach(function (s, i) { if (pick < 0 && used.indexOf(s.face) === -1) pick = i; });
+      if (pick < 0) break;
+      await tap(d, d.$$(".bn-plus")[pick]);
+      if (n === 0) await d.say("Tap a + to attach a face on that edge. Tap the last face on an arm to take it off again.", d.$(".bn-board"));
+    }
+    await d.say("6 faces, one for every side of the cube. Now press Fold it to test the net.", d.$(".bn-count"));
+    await d.click(d.button("Fold it"));
+    await d.wait(2800);
+    await d.say(msgText(d, ".bn-main .message"), d.$(".bn-fold"));
+    await d.say("If two faces land in the same spot, they turn red, and you can go back and fix your net.", d.button("Try a different net") || d.$(".bn-fold"));
+    return "That's Build the Net! A cube has 11 different nets. Can you find them all? Medium and Challenge use prisms and pyramids.";
+  });
+
+  // Shape Detective, Easy: read clues, cross one off, solve the case.
+  Demo.register("shape-detective", async function (d) {
+    var st = d.peek(), c = st.c;
+    var tile = function (k) { return d.$$(".sd-tile")[st.order.indexOf(k)]; };
+    await d.say("A mystery shape is hiding. Read the first clue on the card.", d.$(".sd-card"));
+    await d.say("The suspects are in the lineup.", d.$(".sd-lineup"));
+    await d.click(d.button("Another clue"));
+    await d.say("Not sure yet? Ask for another clue.", d.$(".sd-clues"));
+    var shown = c.clues.slice(0, 2);
+    var wrong = st.order.filter(function (k) { return k !== c.key && shown.some(function (cl) { return !cl.test(st.shapes[k]); }); })[0];
+    if (wrong) {
+      await d.say("Let's try a guess: the " + st.shapes[wrong].name + ".", tile(wrong));
+      await d.click(tile(wrong));
+      await d.say("Wrong guesses get crossed off, and the message tells you which clue they break.", d.$(".sd-main .message"));
+    }
+    await d.say("Which shape fits every clue?", d.$(".sd-clues"));
+    await d.click(tile(c.key));
+    await d.wait(800);
+    await d.say(msgText(d, ".sd-main .message"), d.$(".sd-main .message"));
+    await d.say("You can spin the shape to check the clues for yourself.", d.$(".sd-reveal"));
+    return "That's Shape Detective! Solve cases on your first guess to win a round. Medium and Challenge have harder clues.";
+  });
 })();

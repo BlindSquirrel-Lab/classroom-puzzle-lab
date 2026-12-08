@@ -159,6 +159,7 @@
     }
 
     newRound();
+    if (levelInfo.demo) levelInfo.demo.peek = function () { return { kind: p.kind }; };
     return function () { if (viewer) viewer.destroy(); };
   }
 
