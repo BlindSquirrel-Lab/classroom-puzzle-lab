@@ -268,6 +268,8 @@
         el("span", { class: "game-card-desc", text: g.description }),
         tags
       ]);
+      var pic = window.CardPictures ? window.CardPictures.svg(g.id) : "";
+      if (pic) card.insertAdjacentHTML("afterbegin", pic);
       grid.appendChild(card);
       var hay = [g.title, g.description, g.tagline || "", t.subjects.join(" "), t.words, gradeText(t.grades), t.thinking ? "critical thinking problem solving" : ""].join(" ").toLowerCase();
       return { g: g, t: t, card: card, hay: hay };
