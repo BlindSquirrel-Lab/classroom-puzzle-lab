@@ -1,6 +1,7 @@
 // Net or Not?: look at a flat pattern and decide if it folds up into the solid.
 // Then watch it fold. A real net closes up. A broken one leaves a hole, or two
-// faces land in the same spot (they turn red).
+// faces land in the same spot (they turn red). Once answered, each face shows its letter,
+// so students can see which letter is missing or doubled.
 //
 // Nets are made by unfolding the real solid along a random set of edges, so students
 // see many different correct nets. Broken ones have a face missing, an extra face, or
@@ -54,18 +55,19 @@
   function makePattern(shapeKey, kind) {
     for (var tries = 0; tries < 60; tries++) {
       var solid = Solid3D.shapes[shapeKey]();
-      solid.faces.forEach(function (f) { delete f.label; f.color = f.kind === "base" && shapeKey !== "cube" ? 1 : 0; });
+      solid.faces.forEach(function (f) { f.tag = f.label; delete f.label; f.color = f.kind === "base" && shapeKey !== "cube" ? 1 : 0; });
       var parent = randomTree(solid), F = solid.faces;
       var leaves = F.map(function (f, i) { return i; }).filter(function (i) { return i !== solid.root && parent.indexOf(i) === -1; });
-      var remove = -1, look = null;
-      if (kind === "missing" || kind === "moved") { remove = PuzzleLab.pick(leaves); look = F[remove].n.slice(); }
+      var remove = -1, look = null, gone = null, twice = null;
+      if (kind === "missing" || kind === "moved") { remove = PuzzleLab.pick(leaves); look = F[remove].n.slice(); gone = F[remove].tag; }
       if (kind === "extra" || kind === "moved") {
         // Copy a face (k) and hang the copy from a neighbor (j) of k that k doesn't hang from.
         var choices = [];
         F.forEach(function (fk, k) { if (k === remove) return; F.forEach(function (fj, j) { if (j !== k && j !== remove && parent[k] !== j && shares(fk, fj)) choices.push([k, j]); }); });
         if (!choices.length) continue;
         var c = PuzzleLab.pick(choices);
-        F.push({ v: F[c[0]].v.slice(), kind: F[c[0]].kind, color: F[c[0]].color, bad: true });
+        F.push({ v: F[c[0]].v.slice(), kind: F[c[0]].kind, color: F[c[0]].color, tag: F[c[0]].tag, bad: true });
+        twice = F[c[0]].tag;
         F[c[0]].bad = true; look = F[c[0]].n.slice();
         parent.push(c[1]);
       }
@@ -77,7 +79,7 @@
       solid.parent = parent;
       Solid3D.rebuild(solid);
       if (!flatOk(solid)) continue; // the flat pattern would overlap itself: try another
-      return { solid: solid, kind: kind, shape: shapeKey, faces: F.length, look: look };
+      return { solid: solid, kind: kind, shape: shapeKey, faces: F.length, look: look, gone: gone, twice: twice };
     }
     return makePattern(shapeKey, "net");
   }
@@ -95,9 +97,9 @@
   function reason(p) {
     var name = NAMES[p.shape], need = FACES[p.shape];
     if (p.kind === "net") return "It folds into a closed " + name + ". Every face has its own spot.";
-    if (p.kind === "missing") return "It has " + p.faces + " faces, but a " + name + " needs " + need + ". Folded up, it leaves a hole.";
-    if (p.kind === "extra") return "It has " + p.faces + " faces, but a " + name + " needs " + need + ". Two faces land in the same spot (red).";
-    return "It has the right number of faces, but two of them land in the same spot (red). That leaves a hole on another side. Drag to find it.";
+    if (p.kind === "missing") return "It has " + p.faces + " faces, but a " + name + " needs " + need + ". Folded up, it leaves a hole where face " + p.gone + " should be.";
+    if (p.kind === "extra") return "It has " + p.faces + " faces, but a " + name + " needs " + need + ". Two faces, both " + p.twice + ", land in the same spot (red).";
+    return "It has the right number of faces, but there are two " + p.twice + " faces and they land in the same spot (red). There is no face " + p.gone + ", so that side has a hole. Drag to find it.";
   }
 
   function mount(root, pack, levelInfo) {
@@ -143,6 +145,7 @@
       yesBtn.hidden = noBtn.hidden = true; foldBtn.hidden = nextBtn.hidden = false;
       nextBtn.textContent = index + 1 < ROUND ? "Next pattern" : "See my score";
       progress.textContent = "Pattern " + (index + 1) + " of " + ROUND + " · Right so far: " + right;
+      p.solid.faces.forEach(function (f) { f.label = f.tag; }); // now show each face's letter
       viewer.unfold(0, p.look);
       nextBtn.focus();
     }
