@@ -437,7 +437,8 @@ textarea { width: 100%; min-height: 260px; font-family: ui-monospace, Menlo, Con
 #fm-pieces { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .link-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 .link-row input { flex: 1; min-width: 0; font: inherit; font-size: 0.75rem; padding: 8px; min-height: 44px; border-radius: var(--radius); border: 2px solid var(--border); background: var(--bg); color: var(--text); }
-.task-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 10px 0 16px; }
+.task-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 10px 0 16px; }
+#teacher select { max-width: 100%; }
 .task-tab { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 14px 16px; text-align: left; min-height: 72px; }
 .task-big { font-size: 1.1rem; font-weight: 700; }
 .task-small { font-size: 0.85rem; font-weight: 400; opacity: 0.85; }
@@ -456,10 +457,10 @@ textarea { width: 100%; min-height: 260px; font-family: ui-monospace, Menlo, Con
 .msg-in { flex: 2; min-width: 220px; text-transform: uppercase; }
 .cm-title, .cw-title, .ws-title { flex: 1; min-width: 200px; }
 .group-in { width: 12em; font-weight: 700; }
-.cm-word { width: 8.5em; }
+.tw-cm-word { width: 8.5em; }
 .word-card { border: 2px solid var(--surface-2); border-radius: 10px; margin: 0 0 12px; padding: 10px 12px; }
 .word-card legend { font-weight: 700; padding: 0 6px; }
-.ws-words { min-height: 80px; font-family: inherit; font-size: 1rem; }
+.tw-ws-words { min-height: 80px; font-family: inherit; font-size: 1rem; }
 .btn-x { min-width: 44px; padding: 8px 12px; }
 .btn-add { margin-top: 4px; }
 .stat-list { list-style: none; padding: 0; margin: 0; }

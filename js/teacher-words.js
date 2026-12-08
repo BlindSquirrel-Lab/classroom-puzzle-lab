@@ -82,7 +82,7 @@
           box.appendChild(row([
             input(g.name, "Puzzle " + (i + 1) + " group " + (gi + 1) + " name", function (v) { g.name = v; }, { class: "text-in group-in", placeholder: "Group " + (gi + 1) + " name" })
           ].concat(g.words.map(function (wd, wi) {
-            return input(wd, "Puzzle " + (i + 1) + " group " + (gi + 1) + " word " + (wi + 1), function (v) { g.words[wi] = v; }, { class: "text-in cm-word", placeholder: "word" });
+            return input(wd, "Puzzle " + (i + 1) + " group " + (gi + 1) + " word " + (wi + 1), function (v) { g.words[wi] = v; }, { class: "text-in tw-cm-word", placeholder: "word" });
           })), "cm-row"));
         });
         return box;
@@ -125,7 +125,7 @@
           levelSelect(q.level, "Level for word search list " + (i + 1), function (v) { q.level = v; }),
           button("Remove list", "Remove word search list " + (i + 1), function () { ws.splice(i, 1); render(); })
         ]));
-        var ta = make("textarea", { class: "ws-words", "aria-label": "Words for word search list " + (i + 1), placeholder: "desk, pencil, ruler, eraser" });
+        var ta = make("textarea", { class: "tw-ws-words", "aria-label": "Words for word search list " + (i + 1), placeholder: "desk, pencil, ruler, eraser" });
         ta.value = q.words.join(", ");
         ta.addEventListener("input", function () { q.words = ta.value.split(/[,\n]/); T.changed(); });
         box.appendChild(ta);
