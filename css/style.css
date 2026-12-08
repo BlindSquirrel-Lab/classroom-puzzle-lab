@@ -1082,3 +1082,5 @@ html[data-present="on"] #present-toggle { background: var(--primary); color: var
 .sd-tile.sd-found { border-color: var(--good); box-shadow: 0 0 0 3px var(--good); }
 .sd-reveal { max-width: 420px; margin: 8px auto; }
 .sd-scratch { position: absolute; left: -9999px; width: 400px; }
+.s3d-dim.faded, .s3d-dash.faded { opacity: 0.4; }
+.s3d-hl-back { fill: none; stroke: #d97706; stroke-width: 2; stroke-dasharray: 6 4; stroke-linejoin: round; }
