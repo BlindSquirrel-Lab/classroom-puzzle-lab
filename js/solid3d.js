@@ -94,6 +94,11 @@
       });
     });
     solid.edgeCount = edges.length;
+    // Closed: every edge joins exactly 2 faces (no hole, no doubled face). Only then can
+    // faces turned away from you be skipped when the shape is folded.
+    var uses = {};
+    F.forEach(function (f) { f.v.forEach(function (a, k) { var b = f.v[(k + 1) % f.v.length], key = Math.min(a, b) + "-" + Math.max(a, b); uses[key] = (uses[key] || 0) + 1; }); });
+    solid.closed = Object.keys(uses).every(function (key) { return uses[key] === 2; });
     return solid;
   }
 
@@ -235,8 +240,39 @@
       mid = scale(mid, 1 / pts.length);
       return Math.max.apply(null, pts.map(function (p) { return len(sub(p, mid)); }));
     }
+    // Where to start: the usual angle, unless the shape has measurements and another angle
+    // shows more of them on faces turned toward you (for example, a triangular pyramid whose
+    // base height is on the bottom). Small turns from the usual angle are preferred.
+    function startView() {
+      var base = tidy(mul(rot([1, 0, 0], tilt[0]), rot([0, 1, 0], tilt[1])));
+      if (!solid.marks || !solid.closed) return base;
+      var V = solid.verts, best = base, bestScore = -Infinity;
+      [tilt[0], -0.25, -0.65, 0.3, 0.55].forEach(function (p, pi) {
+        for (var j = 0; j < 12; j++) {
+          var y = tilt[1] + (j < 6 ? j : j - 12) * Math.PI / 6;
+          var M = tidy(mul(rot([1, 0, 0], p), rot([0, 1, 0], y)));
+          // How squarely the best face holding a measurement faces you (0 = hidden). Moving
+          // away from the usual angle is only worth it to bring a hidden measurement into view.
+          var facing = function (a, b) {
+            var most = 0;
+            solid.faces.forEach(function (f) {
+              var o = V[f.v[0]], nz = apply(M, f.n)[2];
+              if (nz < 0 && Math.abs(dot(f.n, sub(a, o))) < 1e-4 && Math.abs(dot(f.n, sub(b, o))) < 1e-4) most = Math.max(most, -nz);
+            });
+            return most;
+          };
+          // Seeing at least 3 faces makes it look solid, not flat.
+          var score = solid.faces.filter(function (f) { return apply(M, f.n)[2] < -0.15; }).length >= 3 ? 0 : -2;
+          solid.marks.forEach(function (m) { var q = facing(m.a, m.b); score += q === 0 ? -10 : q < 0.3 ? -3 : 0.05 * Math.min(q, 0.5); });
+          score -= 0.3 * pi + 0.15 * Math.abs(j < 6 ? j : j - 12);
+          if (score > bestScore) { bestScore = score; best = M; }
+        }
+      });
+      return best;
+    }
     function setShape(next) {
       solid = next; open = 0;
+      HOME = view = startView();
       fitFolded = 118 / radius(0);
       fitFlat = solid.noNet ? fitFolded : 150 / radius(1);
       svg.setAttribute("aria-label", (opts.name || "A 3D shape") + ". Drag or use the arrow keys to turn it.");
@@ -274,7 +310,11 @@
         var o = proj(c), px = proj(add(c, scale(apply(back, ex), 1 / k))), py = proj(add(c, scale(apply(back, ey), 1 / k)));
         return "matrix(" + [px[0] - o[0], px[1] - o[1], py[0] - o[0], py[1] - o[1], o[0], o[1]].map(function (v) { return v.toFixed(3); }).join(" ") + ")";
       }
+      // A closed, folded shape: draw only the faces turned toward you. (Sorting by depth alone
+      // can put a back face over a front face on a long, thin shape.)
+      var cull = solid.closed && s < 0.02 && !xray;
       items.forEach(function (it) {
+        if (cull && it.nz >= 0) return;
         var f = it.f, front = it.nz < 0, lit = 0.45 + 0.55 * Math.abs(it.nz);
         var idx = f.label ? f.label.charCodeAt(0) - 65 : (f.kind === "base" ? 1 : 0);
         var light = f.smooth ? 40 + 34 * lit : 46 + 30 * lit;
@@ -297,16 +337,64 @@
       });
       // Measurements (only while the shape is folded): a label beside an edge, pushed away
       // from the middle, or a dashed line (like a slant height) with its label.
-      if (s < 0.05 && solid.marks) solid.marks.forEach(function (m) {
+      // The face being worked on, if it is on the hidden side: a dashed outline.
+      if (cull && hl >= 0) items.forEach(function (it) {
+        if (it.i !== hl || it.nz < 0) return;
+        layer.appendChild(S("polygon", { points: it.pts.map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" "), class: "s3d-hl-back" }));
+      });
+      // A measurement shows only when its edge (or line) is on a face turned toward you.
+      function seen(m) {
+        if (xray || !solid.closed) return true;
+        return items.some(function (it) {
+          if (it.nz >= 0) return false;
+          var f = it.f, o = solid.verts[f.v[0]];
+          return Math.abs(dot(f.n, sub(m.a, o))) < 1e-4 && Math.abs(dot(f.n, sub(m.b, o))) < 1e-4;
+        });
+      }
+      // A measurement on a hidden edge moves to a matching edge you can see (same length,
+      // same direction, like the 4 matching edges of a box). If there is none, and no other
+      // label already gives that length, it shows faded.
+      var shownMarks = [], V = solid.verts;
+      if (s < 0.05 && solid.marks) {
+        var edgesSeen = [];
+        solid.faces.forEach(function (f) { f.v.forEach(function (i, k) { var j = f.v[(k + 1) % f.v.length]; if (i < j) edgesSeen.push([V[i], V[j]]); }); });
+        var visibleMarks = solid.marks.filter(seen);
+        solid.marks.forEach(function (m) {
+          if (seen(m)) { shownMarks.push(m); return; }
+          var d = sub(m.b, m.a), L = len(d), best = null, bestD = Infinity;
+          if (!m.line) edgesSeen.forEach(function (e) {
+            var c = { a: e[0], b: e[1], text: m.text }, de = sub(e[1], e[0]);
+            if (Math.abs(len(de) - L) > 1e-4 || len(cross(de, d)) > 1e-4 * L * L || !seen(c)) return;
+            if (shownMarks.concat(visibleMarks).some(function (o) { return o.a === e[0] && o.b === e[1]; })) return;
+            var dist = len(sub(add(e[0], e[1]), add(m.a, m.b)));
+            if (dist < bestD) { best = c; bestD = dist; }
+          });
+          if (best) shownMarks.push(best);
+          else if (!visibleMarks.some(function (o) { return o.text === m.text; })) shownMarks.push({ a: m.a, b: m.b, text: m.text, line: m.line, faded: true });
+        });
+      }
+      var placed = [];
+      shownMarks.forEach(function (m) {
         var a = proj(m.a), b = proj(m.b), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, dx, dy;
         if (m.line) {
-          layer.appendChild(S("line", { x1: a[0].toFixed(1), y1: a[1].toFixed(1), x2: b[0].toFixed(1), y2: b[1].toFixed(1), class: "s3d-dash" }));
+          layer.appendChild(S("line", { x1: a[0].toFixed(1), y1: a[1].toFixed(1), x2: b[0].toFixed(1), y2: b[1].toFixed(1), class: "s3d-dash" + (m.faded ? " faded" : "") }));
           var ex = b[0] - a[0], ey = b[1] - a[1], el = Math.hypot(ex, ey) || 1;
           dx = -ey / el; dy = ex / el; if (dx < 0) { dx = -dx; dy = -dy; } // to the right of the line
         } else {
           dx = mx - W / 2; dy = my - H / 2; var d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
         }
-        var t = S("text", { x: (mx + dx * 16).toFixed(1), y: (my + dy * 14 + 5).toFixed(1), class: "s3d-dim" });
+        // Keep labels from landing on each other: try spots along the edge and further out.
+        var w = m.text.length * 8 + 6, h = 18, spot = null;
+        var ax = b[0] - a[0], ay = b[1] - a[1], al = Math.hypot(ax, ay) || 1;
+        [[16, 0], [16, 0.25], [16, -0.25], [28, 0], [28, 0.3], [28, -0.3], [40, 0], [16, 0.4], [16, -0.4], [52, 0]].some(function (o) {
+          var x = mx + dx * o[0] + ax * o[1], y = my + dy * o[0] * 0.9 + ay * o[1] + 5;
+          var clash = placed.some(function (q) { return Math.abs(q.x - x) < (q.w + w) / 2 && Math.abs(q.y - y) < h; });
+          if (!clash) { spot = { x: x, y: y, w: w }; return true; }
+          return false;
+        });
+        if (!spot) spot = { x: mx + dx * 16, y: my + dy * 14 + 5, w: w };
+        placed.push(spot);
+        var t = S("text", { x: spot.x.toFixed(1), y: spot.y.toFixed(1), class: "s3d-dim" + (m.faded ? " faded" : "") });
         t.textContent = m.text; layer.appendChild(t);
       });
     }
