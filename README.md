@@ -391,4 +391,6 @@ The folder is a plain static website. It can go on GitHub Pages or any simple we
 
 **After an update on a website with a cache (like Cloudflare on Bluehost):** the code and style addresses in `index.html` and `teacher.html` end in `?v=` and a date, for example `js/app.js?v=2026-12-04`. Change that date in both files (find and replace) each time you upload a new version, so browsers fetch the new code instead of an old saved copy.
 
+**Pages always check for a newer copy:** the `.htaccess` file tells browsers and Cloudflare to check with the website before reusing a saved copy of a page (`index.html`, `teacher.html`, `teacher-guide.html`). Keep it in the upload. Files whose names start with a dot can be hidden in cPanel File Manager; turn on Settings → Show Hidden Files to see it.
+
 **Uploading to melissaboyd.org (Bluehost):** run `sh tools/make-upload-zip.sh` to build `site-upload.zip`. It puts the app in a `puzzles/` folder and `home/index.html` at the top as the site's home page. In cPanel File Manager, upload the zip to `public_html`, Extract it there, then delete the zip.
