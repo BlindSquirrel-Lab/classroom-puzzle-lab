@@ -1,0 +1,9 @@
+# Classroom Puzzle Lab: ask browsers, Cloudflare and school filters to check
+# with the website for a newer copy of each page every time, so updates show
+# up right away. They may still keep a copy; they just ask first. Code and
+# style files don't need this: their ?v= date stamp changes with every update.
+<IfModule mod_headers.c>
+  <FilesMatch "\.html?$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
