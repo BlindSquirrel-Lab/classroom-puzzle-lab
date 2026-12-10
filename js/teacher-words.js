@@ -160,6 +160,12 @@
     var ssOnlyLabel = make("label", { for: "ss-only", class: "lock-label only-label" });
     ssOnlyLabel.appendChild(ssOnly);
     ssOnlyLabel.appendChild(make("span", {}, "Use only my stories (leave the built-in stories out)"));
+    var ssCheck = make("input", { type: "checkbox", id: "ss-check" });
+    ssCheck.checked = w.sillyStories.checkWords !== false;
+    ssCheck.addEventListener("change", function () { T.getWork().sillyStories.checkWords = ssCheck.checked; T.changed(); });
+    var ssCheckLabel = make("label", { for: "ss-check", class: "lock-label only-label" });
+    ssCheckLabel.appendChild(ssCheck);
+    ssCheckLabel.appendChild(make("span", {}, "\"Look again\" check: point out words that may be misspelled or the wrong kind of word (students can always keep their word)"));
     wrap.appendChild(section("ss", "Silly Stories", ss.length,
       "Write a short story and put each blank in square brackets, like [noun], [verb], [adjective], [plural noun], [place], [number], [verb ending in -ing], [adverb], [past-tense verb], [silly name] or [exclamation]. Students fill in every blank, then see the story. Up to 20 blanks.",
       ss.map(function (x, i) {
@@ -175,7 +181,7 @@
         ta.addEventListener("input", function () { x.story = ta.value; T.changed(); });
         box.appendChild(ta);
         return box;
-      }).concat([adder("+ Add a story", ss, function () { return { title: "", story: "", level: "" }; }, ".ss-title-in"), ssOnlyLabel])));
+      }).concat([adder("+ Add a story", ss, function () { return { title: "", story: "", level: "" }; }, ".ss-title-in"), ssOnlyLabel, ssCheckLabel])));
 
     wrap.appendChild(make("p", { class: "how-to word-help" },
       "Fraction Lab problems can still be added in a pack file (see Pack files and the Teacher guide)."));

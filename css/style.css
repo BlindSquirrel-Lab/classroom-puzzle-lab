@@ -1164,3 +1164,9 @@ body.one-game .back-link, body.one-game .teacher-link, body.one-game .skip-link 
 .ss-word { background: #fde68a; color: #1f2328; font-weight: 800; padding: 1px 6px; border-radius: 6px; }
 .ss-note { color: var(--text-soft); font-size: 0.85rem; text-align: center; margin: 10px 0 0; }
 .tw-ss-story { min-height: 140px; font-family: inherit; font-size: 1rem; }
+.ss-input.ss-flag { border-color: #b7791f; }
+.ss-issue { background: #fef3c7; color: #1f2328; border-radius: 8px; padding: 8px 10px; margin-top: 6px; }
+.ss-issue[hidden] { display: none; }
+.ss-issue-text { margin: 0 0 6px; font-size: 0.95rem; }
+.ss-issue-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.ss-issue .ss-chip { background: #fff; color: #1f2328; border-color: #b7791f; }

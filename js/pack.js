@@ -46,7 +46,7 @@
       fractionMobiles: { pieces: [2, 3, 4, 6, 8, 12] },
       cipherLab: { codes: ["caesar", "atbash", "pigpen"], messages: [], useOnlyMyMessages: false },
       energyMotion: { activities: ["race", "where", "bump"] },
-      sillyStories: { stories: [], useOnlyMyStories: false },
+      sillyStories: { stories: [], useOnlyMyStories: false, checkWords: true },
       settings: { mastery: true, sound: "on", wordGuess: { level: "", lockLevel: false }, categoryMatch: { level: "", lockLevel: false }, numberLogic: { level: "", lockLevel: false }, fractions: { level: "", lockLevel: false }, crossword: { level: "", lockLevel: false }, wordSearch: { level: "", lockLevel: false }, crossNumber: { level: "", lockLevel: false }, factorDrop: { level: "", lockLevel: false }, balanceMobiles: { level: "", lockLevel: false }, fractionMobiles: { level: "", lockLevel: false }, cipherLab: { level: "", lockLevel: false }, energyMotion: { level: "", lockLevel: false }, chainReaction: { level: "", lockLevel: false }, surfaceArea: { level: "", lockLevel: false }, netOrNot: { level: "", lockLevel: false }, buildTheNet: { level: "", lockLevel: false }, shapeDetective: { level: "", lockLevel: false }, sillyStories: { level: "", lockLevel: false } }
     };
 
@@ -294,6 +294,7 @@
       if (!ss || typeof ss !== "object" || Array.isArray(ss)) warnings.push("\"sillyStories\" should be in { curly brackets }; ignored.");
       else {
         pack.sillyStories.useOnlyMyStories = ss.useOnlyMyStories === true;
+        pack.sillyStories.checkWords = ss.checkWords !== false;
         if (ss.stories !== undefined && !Array.isArray(ss.stories)) errors.push("\"sillyStories\" → \"stories\" must be a list in [ square brackets ].");
         else (ss.stories || []).forEach(function (item, i) {
           var text = typeof item === "string" ? item : item && item.story;

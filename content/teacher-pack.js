@@ -30,6 +30,7 @@
 //     [place], [number], [verb ending in -ing], [adverb], [past-tense verb],
 //     [silly name], [exclamation]. Students fill in every blank you write.
 //     "useOnlyMyStories": true skips the built-in stories.
+//     "checkWords": false turns off the "Look again" spelling and word-type check.
 //   - "settings" at the bottom sets each game's starting level and lock.
 //     "level": "" means students choose. The Teacher page can fill this in.
 //     "mastery": true offers a level up after 3 wins in a row (false = off).
@@ -177,6 +178,7 @@ window.TEACHER_PACK = {
   //   { "title": "Field Day", "story": "On field day, I ran to the [noun] ...", "level": "" }
   "sillyStories": {
     "useOnlyMyStories": false,
+    "checkWords": true,
     "stories": []
   },
 

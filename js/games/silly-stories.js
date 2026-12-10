@@ -117,6 +117,7 @@
 
   function mount(root, pack, levelInfo) {
     var level = levelInfo.level, story = null, parts = [], asked = [], inputs = [], themeChoice = "", lastTitle = "";
+    var checking = !!window.WordCheck && pack.sillyStories.checkWords !== false;
     var speech = window.speechSynthesis && window.SpeechSynthesisUtterance && pack.settings.sound !== "never";
 
     root.appendChild(el("p", { class: "how-to", text: "Type a word for each blank. Don't peek at the story! When you're done, press Show my story to see what you made." }));
@@ -172,13 +173,16 @@
         var t = TYPES[b.type], id = "ss-word-" + i;
         var input = el("input", { type: "text", id: id, class: "text-in ss-input", maxlength: "30", autocomplete: "off", spellcheck: "true", "aria-describedby": t ? id + "-hint" : null });
         if (b.type === "number") input.setAttribute("inputmode", "text");
-        if (keep && keep[i]) input.value = keep[i];
-        input.addEventListener("input", function () { input.classList.remove("ss-missing"); });
+        if (keep && keep[i]) { input.value = keep[i]; input.kept = keep[i]; } // already accepted once
+        input.addEventListener("input", function () { input.classList.remove("ss-missing"); clearIssue(input); });
+        input.blank = b;
+        input.issue = el("div", { class: "ss-issue", hidden: true, "aria-live": "polite" });
         inputs.push(input);
         var item = el("li", { class: "ss-item" }, [
           el("label", { for: id, class: "ss-label", text: t ? t.name : cap(b.label) }),
           t ? el("span", { class: "ss-hint", id: id + "-hint", text: t.hint }) : null,
-          input
+          input,
+          input.issue
         ]);
         if (t && rule.bank !== "none") {
           var bank = el("div", { class: "ss-bank", role: "group", "aria-label": "Word bank for " + t.name, hidden: rule.bank === "button" });
@@ -224,9 +228,49 @@
         missing[0].focus();
         return;
       }
+      // "Look again": spelling and word-type nudges. Students can fix the word or keep it.
+      if (checking) {
+        var flagged = inputs.filter(function (i) { return i.kept !== i.value.trim() && showIssue(i); });
+        if (flagged.length) {
+          var fm = holder.querySelector(".ss-form").msg;
+          fm.textContent = flagged.length === 1 ? "Look again at the yellow box. Fix the word, or keep it." : "Look again at the " + flagged.length + " yellow boxes. Fix each word, or keep it.";
+          fm.className = "message";
+          flagged[0].focus();
+          return;
+        }
+      }
       var words = inputs.map(function (i) { return i.value.trim().replace(/\s+/g, " "); });
       showStory(words);
       levels.mastery.result(true);
+    }
+
+    function clearIssue(input) { input.issue.hidden = true; input.issue.innerHTML = ""; input.classList.remove("ss-flag"); }
+    // Shows a yellow note under a box if the word may be misspelled or the wrong type.
+    function showIssue(input) {
+      var value = input.value.trim(), r = window.WordCheck.check(value, input.blank.type || "");
+      clearIssue(input);
+      if (!r) return false;
+      var box = input.issue, fixed = null, text;
+      if (r.spell !== undefined) {
+        text = "Is \"" + r.bad + "\" spelled right?";
+        if (r.spell) fixed = value.replace(r.bad, r.bad.charAt(0) === r.bad.charAt(0).toUpperCase() && r.bad.charAt(0) !== r.bad.charAt(0).toLowerCase() ? r.spell.charAt(0).toUpperCase() + r.spell.slice(1) : r.spell);
+        if (fixed) text += " Did you mean \"" + fixed + "\"?";
+      } else {
+        text = r.nudge;
+        fixed = r.use || null;
+      }
+      box.appendChild(el("p", { class: "ss-issue-text", text: text }));
+      var row = el("div", { class: "ss-issue-row" });
+      if (fixed) row.appendChild(el("button", { type: "button", class: "btn ss-chip", text: "Use \"" + fixed + "\"", onclick: function () {
+        input.value = fixed; clearIssue(input); input.focus();
+      } }));
+      row.appendChild(el("button", { type: "button", class: "btn ss-chip", text: "Keep my word", onclick: function () {
+        input.kept = input.value.trim(); clearIssue(input); input.focus();
+      } }));
+      box.appendChild(row);
+      box.hidden = false;
+      input.classList.add("ss-flag");
+      return true;
     }
 
     // Builds the finished story: typed words highlighted, a/an fixed, capitals at the

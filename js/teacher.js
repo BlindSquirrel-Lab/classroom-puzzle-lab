@@ -41,7 +41,7 @@
   // Plain names for the parts of a pack, for "This link includes ...".
   var PART_NAMES = { packName: "pack name", wordGuess: "Word Guess words", categoryMatch: "Category Match puzzles", numberLogic: "Number Logic operations",
     crossword: "Crossword lists", wordSearch: "Word Search lists", crossNumber: "Cross-Number operations", fractions: "Fraction Lab problems and skills",
-    fractionMobiles: "Fraction Mobiles pieces", cipherLab: "Cipher Lab messages and codes", energyMotion: "Energy into Motion activities", sillyStories: "Silly Stories stories", settings: "class settings" };
+    fractionMobiles: "Fraction Mobiles pieces", cipherLab: "Cipher Lab messages and codes", energyMotion: "Energy into Motion activities", sillyStories: "Silly Stories stories and settings", settings: "class settings" };
 
   function clone(x) { return JSON.parse(JSON.stringify(x || {})); }
   function make(tag, attrs, text) {
@@ -89,6 +89,7 @@
     p.sillyStories = p.sillyStories || {};
     p.sillyStories.stories = (Array.isArray(p.sillyStories.stories) ? p.sillyStories.stories : []).map(function (s) { var o = obj(s, "story"); return { title: o.title || "", story: o.story || "", level: o.level || "" }; });
     p.sillyStories.useOnlyMyStories = p.sillyStories.useOnlyMyStories === true;
+    p.sillyStories.checkWords = p.sillyStories.checkWords !== false;
     return p;
   }
 
