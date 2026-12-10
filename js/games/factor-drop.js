@@ -11,6 +11,8 @@
 //         Challenge 12 wide, to 40, speeds up, no landing shadow, no shape list, 10 rows.
 //
 // When a row clears, it pours away as falling sand with a soft sand sound.
+// Optional switch "Show multiplication": the falling block shows its shape as a
+// multiplication (3 × 4) instead of the number, and it changes with the shape.
 // The sound has an on/off switch (saved on this device) and follows the
 // teacher's sound setting. The sand is skipped if the device asks for less motion.
 (function () {
@@ -162,7 +164,14 @@
       } });
       function showSound() { var on = soundOn(); soundBtn.textContent = on ? "Sand sound: on" : "Sand sound: off"; soundBtn.setAttribute("aria-pressed", on ? "true" : "false"); }
       showSound();
-      var soundRow = el("div", { class: "fd-sound-row", hidden: SOUND_SETTING === "never" }, [soundBtn]);
+      var MATH_KEY = "puzzleLab.factorDropMath";
+      var showMath = PackLoader.safeGet(MATH_KEY) === "on";
+      var mathBtn = el("button", { type: "button", class: "btn btn-small fd-math", onclick: function (e) {
+        showMath = !showMath; PackLoader.safeSet(MATH_KEY, showMath ? "on" : "off"); showMathBtn(); draw(); e.currentTarget.blur();
+      } });
+      function showMathBtn() { mathBtn.textContent = showMath ? "Show multiplication: on" : "Show multiplication: off"; mathBtn.setAttribute("aria-pressed", showMath ? "true" : "false"); }
+      showMathBtn();
+      var soundRow = el("div", { class: "fd-sound-row" }, [mathBtn, el("span", { hidden: SOUND_SETTING === "never" }, [soundBtn])]);
 
       var info = el("div", { class: "fd-info" }, [labelBox, chips, nextLine, stats]);
       var layout = el("div", { class: "fd-layout" }, [info, boardWrap, el("div", { class: "fd-controls" }, [pad, status, keysHelp, soundRow])]);
@@ -464,9 +473,10 @@
       function text(str, cx, cy, maxW, color) {
         var size = Math.min(cell * 0.62, 22);
         ctx.font = "800 " + size + "px system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
-        if (ctx.measureText(str).width > maxW - 6) return;
+        if (ctx.measureText(str).width > maxW - 6) return false;
         ctx.fillStyle = color; ctx.textAlign = "center"; ctx.textBaseline = "middle";
         ctx.fillText(str, cx, cy + 1);
+        return true;
       }
 
       function draw() {
@@ -512,7 +522,16 @@
         drawBlock(function (r, c) { return r >= 0 && c >= 0 && r < s.rows && c < s.cols; },
           s.rows, s.cols, piece.x, piece.y, C.primary, C.ptext, C.text, kind.part(s), piece.x);
         var midY = Math.max(piece.y + s.rows / 2, s.rows === 1 ? 0.5 : 1);
-        text(kind.pieceText(piece, s), (piece.x + s.cols / 2) * cell, midY * cell, s.cols * cell, C.ptext);
+        var tx = (piece.x + s.cols / 2) * cell, ty = midY * cell, tw = s.cols * cell;
+        // Multiplication on the block (if switched on): "3 × 4", or "3×4" if narrow, else the number.
+        var shown = showMath && (text(s.rows + " × " + s.cols, tx, ty, tw, C.ptext) || text(s.rows + "×" + s.cols, tx, ty, tw, C.ptext));
+        if (!shown && showMath && s.rows >= 3) {
+          // Tall and narrow: stack it, one part per square (5 / × / 1).
+          var top = Math.max(piece.y, 0) + (s.rows - 3) / 2;
+          [String(s.rows), "×", String(s.cols)].forEach(function (part, i) { text(part, tx, (top + i + 0.5) * cell, tw, C.ptext); });
+          shown = true;
+        }
+        if (!shown) text(kind.pieceText(piece, s), tx, ty, tw, C.ptext);
       }
 
       function drawInfo() {
