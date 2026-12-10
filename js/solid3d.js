@@ -187,6 +187,7 @@
 
   var shapes = {
     cube: function () { return letter(prism(regular(4, Math.SQRT2, Math.PI / 4), 2, true)); },
+    squarePrism: function () { return letter(prism(regular(4, Math.SQRT2, Math.PI / 4), 2.8, true)); },
     rectangularPrism: function () { return letter(prism([[-1.5, -0.8], [1.5, -0.8], [1.5, 0.8], [-1.5, 0.8]], 1.8, true)); },
     triangularPrism: function () { return letter(prism([[-1.1, -0.7], [1.1, -0.7], [0, 0.9]], 2.6, false)); },
     hexagonalPrism: function () { return letter(prism(regular(6, 1.05), 2.2, true)); },
