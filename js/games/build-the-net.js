@@ -11,13 +11,15 @@
   var NS = "http://www.w3.org/2000/svg";
   var LEVEL_SHAPES = {
     easy: ["cube"],
-    medium: ["rectangularPrism", "triangularPrism", "squarePyramid", "rectangularPyramid", "pentagonalPrism"],
-    challenge: ["triangularPyramid", "pentagonalPyramid", "hexagonalPyramid", "hexagonalPrism", "octagonalPrism"]
+    // Every pyramid has its matching prism at the same level.
+    medium: ["squarePrism", "squarePyramid", "rectangularPrism", "rectangularPyramid", "triangularPrism", "pentagonalPrism"],
+    challenge: ["triangularPrism", "triangularPyramid", "pentagonalPrism", "pentagonalPyramid", "hexagonalPrism", "hexagonalPyramid", "octagonalPrism"]
   };
-  var NAMES = { cube: "cube", rectangularPrism: "rectangular prism", triangularPrism: "triangular prism", squarePyramid: "square pyramid", triangularPyramid: "triangular pyramid", pentagonalPyramid: "pentagonal pyramid", hexagonalPrism: "hexagonal prism",
+  var NAMES = { cube: "cube", squarePrism: "square prism", rectangularPrism: "rectangular prism", triangularPrism: "triangular prism", squarePyramid: "square pyramid", triangularPyramid: "triangular pyramid", pentagonalPyramid: "pentagonal pyramid", hexagonalPrism: "hexagonal prism",
     rectangularPyramid: "rectangular pyramid", pentagonalPrism: "pentagonal prism", hexagonalPyramid: "hexagonal pyramid", octagonalPrism: "octagonal prism" };
   var TIPS = {
     cube: "6 squares, all the same size.",
+    squarePrism: "2 squares and 4 rectangles (the 4 rectangles all match).",
     rectangularPrism: "6 rectangles in 3 matching pairs (opposite faces match).",
     triangularPrism: "2 triangles and 3 rectangles.",
     squarePyramid: "1 square and 4 triangles.",
