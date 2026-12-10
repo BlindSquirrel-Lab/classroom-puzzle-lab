@@ -621,6 +621,7 @@ rect.mb-pc-grid { fill: none; }
 .mb-drag-ghost .mb-pc-icon.bars { width: 60px; height: 20px; }
 .mb-stage.mb-drop-hot { outline: 3px dashed var(--focus); outline-offset: -3px; }
 .mb-sound-row { display: flex; justify-content: flex-end; margin-top: 8px; }
+.fd-sound-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 @keyframes mb-sum-pop { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .mb-pc-sum-row { animation: none; } }
 .mb-pc-label { font: 800 22px var(--font); fill: var(--text); }
