@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Naming Compounds</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a serious, calm study tool for high school chemistry; lab notebook, not cartoon.
+   IDEA: periodic-table block colours as accents; prussian blue as the working colour.
+   PICTURE: the question card itself, front and centre.
+   COLOUR and TYPE: light or near-black ground, ink, prussian blue, coral/gold element tiles; IBM Plex Sans + Plex Mono for numbers and formulas.
+   LAYOUT: one 680px column; sticky top bar with progress; stacked cards. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f5f7,#0d1014);--card:light-dark(#ffffff,#161a20);--ink:light-dark(#12161c,#eef1f5);--soft:light-dark(#4c5563,#aab3c0);
+--line:light-dark(#d4d9e0,#2e353f);--blue:light-dark(#0b4f8a,#7fb6ee);--blueBg:light-dark(#e7f0f9,#14273a);--onBlue:light-dark(#ffffff,#0d1014);
+--s:light-dark(#e2725b,#f08f7a);--p:light-dark(#d9a21b,#f0c454);--d:light-dark(#5b8fd9,#8db4ec);
+--ok:light-dark(#18794e,#5fd49a);--okBg:light-dark(#e6f4ec,#12291e);--bad:light-dark(#c1121f,#ff8a8a);--badBg:light-dark(#fdecee,#33171a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.mono,input.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.topin{max-width:680px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:10px;font-size:14px;color:var(--soft)}
+.topin b{color:var(--ink)}.topin .sp{margin-left:auto}
+.prog{height:4px;background:var(--line)}.prog i{display:block;height:100%;background:var(--blue);transition:width .3s}
+main{max-width:680px;margin:0 auto;padding:18px 16px 60px}
+h1{font-size:clamp(30px,6vw,40px);line-height:1.05;margin:4px 0 6px;text-wrap:balance}
+h2{font-size:22px;margin:0 0 10px;line-height:1.2}
+.lead{color:var(--soft);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.btn{display:block;width:100%;min-height:48px;text-align:center;border-radius:12px;padding:10px 14px;font-weight:600;border:1px solid var(--line);background:var(--card);margin-top:10px}
+.btn.main{background:var(--blue);color:var(--onBlue);border-color:var(--blue)}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row .btn{flex:1 1 140px;width:auto}
+.link{white-space:nowrap;flex:none;background:none;border:0;color:var(--blue);font-weight:600;padding:8px 0;min-height:44px}
+.unit{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 2px;min-height:60px}
+.unit:last-child{border-bottom:0}
+.unit .nm{font-weight:600}.unit .nm small{display:block;font-weight:400;color:var(--soft);font-size:14px}
+.unit .pc{font-family:"IBM Plex Mono",monospace;color:var(--soft)}
+.meter{grid-column:1/-1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.meter i{display:block;height:100%;background:var(--blue)}
+.tag{display:inline-block;background:var(--blueBg);color:var(--blue);border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600;margin-bottom:10px}
+.q{font-size:18px;margin:0 0 14px}
+.q .big{display:block;font-size:30px;font-weight:700;margin-top:6px;line-height:1.25}
+input.ans{width:100%;font-size:18px;border:2px solid var(--line);border-radius:12px;padding:11px 12px;background:var(--bg);color:var(--ink)}
+input.ans.ok{border-color:var(--ok)}input.ans.bad{border-color:var(--bad)}
+.hint{font-size:13px;color:var(--soft);margin:6px 0 0}
+.preview{font-size:15px;color:var(--soft);margin-top:6px;min-height:1.4em}.preview b{color:var(--ink);font-size:18px}
+.multi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.multi label{font-size:14px;color:var(--soft)}
+.choices{display:grid;gap:8px}
+.ch{text-align:left;border:1.5px solid var(--line);border-radius:12px;padding:11px 14px;background:var(--card);min-height:48px;font-size:16px}
+.ch.right{border-color:var(--ok);background:var(--okBg);font-weight:600}.ch.wrong{border-color:var(--bad);background:var(--badBg);text-decoration:line-through}
+.ch:disabled{cursor:default;color:var(--ink)}
+.tray{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}
+.el{width:64px;height:64px;border-radius:10px;border:0;display:grid;place-items:center;font-weight:700;font-size:20px;color:#14161a;line-height:1.1}
+.el small{display:block;font-size:10px;font-weight:500}
+.el.s{background:var(--s)}.el.p{background:var(--p)}.el.d{background:var(--d)}
+.el.used{opacity:.25}
+.order{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:52px;border:2px dashed var(--line);border-radius:12px;padding:8px;font-size:18px;font-weight:600}
+.order .ph{color:var(--soft);font-weight:400;font-size:15px}
+.fb{border-radius:12px;padding:12px 14px;margin-top:12px;font-size:16px}
+.fb.ok{background:var(--okBg)}.fb.bad{background:var(--badBg)}.fb.info{background:var(--blueBg)}
+.fb .t{display:block;font-weight:700;margin-bottom:2px}.fb.ok .t{color:var(--ok)}.fb.bad .t{color:var(--bad)}.fb.info .t{color:var(--blue)}
+details.steps{margin-top:10px}
+details.steps summary{cursor:pointer;color:var(--blue);font-weight:600;min-height:40px;display:flex;align-items:center}
+ol.st{margin:4px 0 0;padding-left:22px}ol.st li{margin-bottom:6px}
+.dg{font-family:"IBM Plex Mono",monospace;font-size:22px;letter-spacing:.05em}
+.dg .n{color:var(--soft);opacity:.5}.dg .y{color:var(--blue);text-decoration:underline 3px;text-underline-offset:5px}.dg .r{color:var(--bad);font-weight:700}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{padding:6px 6px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}th{color:var(--soft);font-weight:500}
+.orb{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.sl{text-align:center;font-size:13px;color:var(--soft)}.sl .bx{display:flex}
+.box{width:34px;height:36px;border:2px solid var(--ink);margin-left:-2px;display:grid;place-items:center;font-size:18px;line-height:1;color:var(--ink)}
+.box:first-child{margin-left:0}
+.ladder{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:6px 0;font-size:13px;text-align:center}
+.ladder span{border:1px solid var(--line);border-radius:6px;padding:4px 0}.ladder .a{background:var(--blue);color:var(--onBlue);border-color:var(--blue)}.ladder .b{background:var(--ok);color:var(--onBlue);border-color:var(--ok)}
+.big2{font-size:52px;font-weight:700;line-height:1}
+.ubar{display:grid;grid-template-columns:4.5em minmax(0,1fr) 3.2em;gap:8px;align-items:center;font-size:14px;margin:7px 0}
+.ubar .t{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.ubar .t i{display:block;height:100%;background:var(--blue)}.ubar .t i.lo{background:var(--bad)}
+.ubar span:last-child{text-align:right;font-family:"IBM Plex Mono",monospace}
+.miss{border-top:1px solid var(--line);padding:10px 0}
+.miss summary{cursor:pointer;list-style:none;min-height:40px}.miss summary::-webkit-details-marker{display:none}
+.miss .u{font-size:13px;color:var(--soft)}
+.ref h3{font-size:16px;margin:14px 0 4px}
+.ref table{font-size:14px}.ref td{text-align:left}
+.note{font-size:13px;color:var(--soft);margin-top:18px}
+.iso{display:inline-flex;flex-direction:column;font-size:.55em;line-height:1;vertical-align:middle;text-align:right;margin-right:1px}
+@media (max-width:420px){.q .big{font-size:26px}.el{width:58px;height:58px}}
+@media (prefers-reduced-motion:reduce){.prog i{transition:none}}
+</style>
+<style>
+.lv{display:grid;gap:8px}
+.lvb{display:grid;text-align:left;border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--card);min-height:56px}
+.lvb span{font-size:15px}.lvb small{color:var(--soft);font-size:13px}
+.lvb[aria-pressed=true]{border-color:var(--blue);background:var(--blueBg);box-shadow:inset 4px 0 0 var(--blue)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{flex:1 1 auto;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:6px 10px;font-size:15px}
+.seg button[aria-pressed=true]{border-color:var(--blue);background:var(--blue);color:var(--onBlue);font-weight:600}
+</style>
+</head>
+<body>
+<div class="top"><div class="topin" id="top"></div><div class="prog"><i id="prog" style="width:0"></i></div></div>
+<main id="app"><h1>Naming Compounds</h1><p class="lead">Loading…</p></main>
+<script>
+{
+/* ---------- helpers ---------- */
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const SUPD='⁰¹²³⁴⁵⁶⁷⁸⁹',SUBD='₀₁₂₃₄₅₆₇₈₉';
+const plainDigits=s=>String(s).split('').map(ch=>{let k=SUPD.indexOf(ch);if(k>=0)return String(k);k=SUBD.indexOf(ch);if(k>=0)return String(k);if(ch==='⁻'||ch==='−'||ch==='–')return '-';if(ch==='⁺')return '+';return ch}).join('');
+const supN=n=>String(n).split('').map(d=>d==='-'?'⁻':SUPD[+d]).join('');
+const fh=f=>esc(f).replace(/(\d+)/g,'<sub>$1</sub>');
+const chg=c=>'<sup>'+(Math.abs(c)>1?Math.abs(c):'')+(c>0?'+':'−')+'</sup>';
+const ionH=(sym,c)=>fh(sym)+chg(c);
+const sci=(m,e)=>`${m} × 10<sup>${e<0?'−'+(-e):e}</sup>`;
+const NOT='Not quite. ';
+function parseNum(v){
+  v=plainDigits(v).replace(/\s+/g,'').replace(/,/g,'');
+  let m=v.match(/^([-+]?\d*\.?\d+)(?:(?:x|×|\*)10\^?\(?([-+]?\d+)\)?|e([-+]?\d+))$/i);
+  if(m)return{m:+m[1],ms:m[1],e:+(m[2]!==undefined?m[2]:m[3]),sci:true,val:+m[1]*Math.pow(10,+(m[2]!==undefined?m[2]:m[3]))};
+  m=v.match(/^[-+]?(\d+\.?\d*|\.\d+)$/);
+  if(m)return{sci:false,val:+v,s:v};
+  return null;
+}
+const close=(a,b,rel=1e-9)=>Math.abs(a-b)<=Math.abs(b)*rel+1e-12;
+function sigCountStr(s){
+  s=String(s).replace(/^[-+]/,'');
+  if(s.includes('.')){const d=s.replace('.','').replace(/^0+/,'');return d.length}
+  return s.replace(/^0+/,'').replace(/0+$/,'').length;
+}
+function sigMark(s){ /* html with significant digits underlined */
+  const hasDot=s.includes('.');let out='',seen=false;
+  const lastNZ=(()=>{for(let i=s.length-1;i>=0;i--)if(/[1-9]/.test(s[i]))return i;return -1})();
+  for(let i=0;i<s.length;i++){const c=s[i];
+    if(c==='.'){out+='.';continue}
+    if(/[1-9]/.test(c))seen=true;
+    const sig=seen&&(hasDot||i<=lastNZ);
+    out+=`<span class="${sig?'y':'n'}">${c}</span>`}
+  return `<span class="dg">${out}</span>`;
+}
+const mkDigits=len=>{let d=String(ri(1,9));for(let i=1;i<len;i++)d+=ri(0,9);return d};
+function roundDigits(D,n){const a=D.slice(0,n).split('').map(Number);if(+D[n]>=5){let i=n-1;while(i>=0){a[i]++;if(a[i]<10)break;a[i]=0;i--}if(i<0)a.unshift(1)}return a.join('')}
+function shiftDec(s,k){ /* move decimal point k places right (negative = left), exact */
+  let [i,f='']=s.split('.');let d=i+f,p=i.length+k;
+  if(p<=0){d='0'.repeat(1-p)+d;p=1}
+  if(p>d.length)d=d+'0'.repeat(p-d.length);
+  let r=d.slice(0,p).replace(/^0+(?=\d)/,'')+(p<d.length?'.'+d.slice(p):'');
+  if(r.includes('.'))r=r.replace(/0+$/,'').replace(/\.$/,'');
+  return r;
+}
+function choiceItem(o){ /* o: unit, topic, q, answer, wrong[], steps[] */
+  const opts=shuffle([o.answer,...o.wrong.filter((w,i,a)=>w!==o.answer&&a.indexOf(w)===i)].slice(0,o.max||4));
+  return{unit:o.unit,topic:o.topic,q:o.q,type:'choice',choices:opts,answer:o.answer,answerHtml:o.answerHtml||o.answer,steps:o.steps||[],why:o.why};
+}
+function bankGen(unit,topic,bank,qf){ /* bank rows: [prompt, answer, explanation] ; answers pool from bank */
+  return()=>{const r=pick(bank);const pool=[...new Set(bank.map(b=>b[1]))];
+    return choiceItem({unit,topic,q:qf(r[0]),answer:r[1],wrong:shuffle(pool.filter(p=>p!==r[1])),steps:r[2]?[r[2]]:[]})};
+}
+
+
+const G={};let DIR='both';
+/* ---------- Unit 7: naming ---------- */
+const PRE=['','mono','di','tri','tetra','penta','hexa','hepta','octa','nona','deca'];
+const ROM=['','I','II','III','IV'];
+const FC={Na:['Na','sodium',1,'Group 1 metals always form +1 ions.'],K:['K','potassium',1,'Group 1 metals always form +1 ions.'],Li:['Li','lithium',1,'Group 1 metals always form +1 ions.'],Ag:['Ag','silver',1,'Silver always forms Ag⁺.'],Mg:['Mg','magnesium',2,'Group 2 metals always form +2 ions.'],Ca:['Ca','calcium',2,'Group 2 metals always form +2 ions.'],Ba:['Ba','barium',2,'Group 2 metals always form +2 ions.'],Sr:['Sr','strontium',2,'Group 2 metals always form +2 ions.'],Zn:['Zn','zinc',2,'Zinc always forms Zn²⁺.'],Al:['Al','aluminum',3,'Aluminum always forms Al³⁺.'],NH4:['NH4','ammonium',1,'Ammonium is the polyatomic ion NH₄⁺.',1]};
+const TM={Fe:['iron',[2,3]],Cu:['copper',[1,2]],Co:['cobalt',[2,3]],Sn:['tin',[2,4]],Pb:['lead',[2,4]],Cr:['chromium',[2,3]]};
+const MA={F:['F','fluoride',1,'fluorine','Group 17 gains 1 electron.'],Cl:['Cl','chloride',1,'chlorine','Group 17 gains 1 electron.'],Br:['Br','bromide',1,'bromine','Group 17 gains 1 electron.'],I:['I','iodide',1,'iodine','Group 17 gains 1 electron.'],O:['O','oxide',2,'oxygen','Group 16 gains 2 electrons.'],S:['S','sulfide',2,'sulfur','Group 16 gains 2 electrons.'],N:['N','nitride',3,'nitrogen','Group 15 gains 3 electrons.'],P:['P','phosphide',3,'phosphorus','Group 15 gains 3 electrons.']};
+const PA={OH:['hydroxide',1],NO3:['nitrate',1],NO2:['nitrite',1],HCO3:['hydrogen carbonate',1,'bicarbonate'],C2H3O2:['acetate',1],ClO3:['chlorate',1],CN:['cyanide',1],MnO4:['permanganate',1],SO4:['sulfate',2],SO3:['sulfite',2],CO3:['carbonate',2],CrO4:['chromate',2],PO4:['phosphate',3]};
+const ION_BY_NAME={};Object.entries(MA).forEach(([k,v])=>ION_BY_NAME[v[1]]=[k,v[2]]);Object.entries(PA).forEach(([k,v])=>ION_BY_NAME[v[0]]=[k,v[1]]);
+const LOOK={sulfate:['sulfite','sulfide'],sulfite:['sulfate','sulfide'],sulfide:['sulfate','sulfite'],nitrate:['nitrite','nitride'],nitrite:['nitrate','nitride'],nitride:['nitrate','nitrite'],phosphate:['phosphide'],phosphide:['phosphate'],chlorate:['chloride'],chloride:['chlorate'],hydroxide:['oxide'],oxide:['hydroxide'],carbonate:['hydrogen carbonate'],'hydrogen carbonate':['carbonate'],chromate:['chromide'],cyanide:['cyanate'],acetate:['acetide'],permanganate:['manganate'],fluoride:['fluorate'],bromide:['bromate'],iodide:['iodate']};
+const part=(s,poly,n)=>n===1?s:(poly?'('+s+')'+n:s+n);
+const normF=v=>plainDigits(v).replace(/\s+/g,'').replace(/\(aq\)$/i,'');
+const normN=v=>String(v).toLowerCase().replace(/aluminium/g,'aluminum').replace(/sulph/g,'sulf').replace(/\s+/g,' ').replace(/\s*\(\s*/g,'(').replace(/\s*\)\s*/g,') ').trim();
+function parseF(s){let i=0;function grp(){const m={};while(i<s.length&&s[i]!==')'){let sub;if(s[i]==='('){i++;sub=grp();if(s[i]!==')')throw 0;i++}else{const t=s.slice(i).match(/^[A-Z][a-z]?/);if(!t)throw 0;i+=t[0].length;sub={[t[0]]:1}}const d=s.slice(i).match(/^\d+/);let n=1;if(d){n=+d[0];i+=d[0].length}for(const k in sub)m[k]=(m[k]||0)+sub[k]*n}return m}try{const r=grp();return i===s.length?r:null}catch(e){return null}}
+const sameCounts=(a,b)=>Object.keys({...a,...b}).every(k=>(a[k]||0)===(b[k]||0));
+function multOf(a,b){const k=Object.keys(b);if(!k.length||!Object.keys(a).every(x=>b[x]))return 0;const r=a[k[0]]/b[k[0]];return r>1&&Number.isInteger(r)&&k.every(x=>a[x]===b[x]*r)?r:0}
+
+function ionic(cat,c,an,tm){ /* cat:{sym,name,poly,why}, an:{sym,name,c,poly,alt,why} */
+  const g=gcd(c,an.c),nc=an.c/g,na=c/g,f=part(cat.sym,cat.poly,nc)+part(an.sym,an.poly,na);
+  const cn=tm?`${tm}(${ROM[c]})`:cat.name,name=`${cn} ${an.name}`;
+  return{f,name,alts:an.alt?[`${cn} ${an.alt}`]:[],nc,na,cn,c};
+}
+function namingItem(kind,data){
+  const toF=DIR==='both'?Math.random()<.5:DIR==='toF';
+  const it={unit:'7',topic:{fixed:'Ionic compounds',tm:'Transition metals (Roman numerals)',poly:'Polyatomic ions',cov:'Covalent compounds',acid:'Acids'}[kind],type:'text',mono:toF};
+  Object.assign(it,data);
+  if(toF){it.q=`Write the formula for<span class="big">${esc(data.name)}</span>`;it.placeholder='like Fe2(SO4)3';it.hint='Type numbers normally; they show as subscripts.';
+    it.preview=v=>v.trim()?`<b>${fh(normF(v))}</b>`:'';it.answerHtml=`<span class="mono">${fh(data.f)}</span>`;it.steps=data.stepsF;it.check=v=>checkF(v,it)}
+  else{it.q=`Name this compound<span class="big mono">${fh(data.f)}</span>`;it.placeholder='like iron(III) sulfate';it.answerHtml=esc(data.name);it.steps=data.stepsN;it.check=v=>checkN(v,it)}
+  return it;
+}
+function checkF(v,it){
+  const s=normF(v);if(!s)return{ok:false,msg:'Type a formula.'};
+  if(s===it.f||(it.fAlts||[]).includes(s))return{ok:true};
+  if(s.toLowerCase()===it.f.toLowerCase())return{ok:false,msg:NOT+'Check capital letters: each element symbol starts with a capital (Co is cobalt; CO is carbon monoxide).'};
+  const a=parseF(s),b=parseF(it.f);
+  if(!a)return{ok:false,msg:'That doesn\'t read as a formula. Use symbols and numbers, like Fe2(SO4)3.'};
+  if(it.other&&it.other.some(o=>o.f===s)){const o=it.other.find(o=>o.f===s);return{ok:false,msg:NOT+`That formula is ${o.name}. The (${ROM[it.c]}) means the metal is ${ionH(it.catSym,it.c)}.`}}
+  if(sameCounts(a,b))return{ok:false,msg:NOT+(it.f.includes('(')&&!s.includes('(')?`Right atoms, but keep the polyatomic ion together in parentheses: ${fh(it.f)}.`:`Right atoms, but write them in the standard order: ${fh(it.f)}.`)};
+  if(multOf(a,b))return{ok:false,msg:NOT+'Reduce the numbers to the smallest whole-number ratio.'};
+  if(it.kind==='cov')return{ok:false,msg:NOT+'For covalent compounds, the prefixes give the numbers (di = 2, tri = 3, tetra = 4, penta = 5). Don\'t use charges.'};
+  if(it.kind==='acid')return{ok:false,msg:NOT+'Find the ion in the acid\'s name first, then add enough H to balance its charge.'};
+  if(it.f.includes('(')&&!s.includes('('))return{ok:false,msg:NOT+'When you need more than one polyatomic ion, put it in parentheses, like (OH)2. OH2 would mean one O and two H.'};
+  if(it.swapped===s)return{ok:false,msg:NOT+'Criss-cross: each ion\'s charge becomes the OTHER ion\'s number.'};
+  return{ok:false,msg:NOT+`The charges must add to zero: ${it.ionsH}.`};
+}
+function checkN(v,it){
+  const s=normN(v);if(!s)return{ok:false,msg:'Type a name.'};
+  const acc=[it.name,...(it.alts||[])].map(normN);
+  if(acc.includes(s))return{ok:true};
+  if(it.kind==='cov'&&(it.altLoose||[]).map(normN).includes(s))return{ok:true,note:`Most teachers drop the extra vowel: ${it.name}.`};
+  const m=it;
+  if(it.kind==='acid'){
+    if(/^hydrogen /.test(s))return{ok:false,msg:NOT+`As a pure gas it could be called that, but dissolved in water it is named as an acid: ${it.name}.`};
+    if(!/acid$/.test(s))return{ok:false,msg:NOT+'Acid names end with the word "acid".'};
+    if(it.binary&&!/^hydro/.test(s))return{ok:false,msg:NOT+'Acids with no oxygen start with hydro- and end in -ic.'};
+    if(!it.binary&&/^hydro/.test(s))return{ok:false,msg:NOT+'Only acids with no oxygen start with hydro-.'};
+    if(!it.binary&&/ous acid$/.test(s)&&/ic acid$/.test(it.name))return{ok:false,msg:NOT+`This ion ends in -ate, and -ate becomes -ic.`};
+    if(!it.binary&&/ic acid$/.test(s)&&/ous acid$/.test(it.name))return{ok:false,msg:NOT+`This ion ends in -ite, and -ite becomes -ous.`};
+    return{ok:false,msg:NOT+'Find the ion first, then use the rule: -ide → hydro-…-ic, -ate → -ic, -ite → -ous.'};
+  }
+  if(it.kind==='cov'){
+    const bare=normN(`${it.e1} ${it.e2ide}`);
+    if(s===bare)return{ok:false,msg:NOT+'Two nonmetals → covalent: use prefixes to show how many of each atom.'};
+    if(/^mono/.test(s))return{ok:false,msg:NOT+'Never put mono- on the first element.'};
+    return{ok:false,msg:NOT+'Check each prefix against the numbers: mono 1, di 2, tri 3, tetra 4, penta 5, hexa 6, hepta 7, deca 10.'};
+  }
+  if(/(^| )(mono|di|tri|tetra|penta|hexa)[a-z]/.test(s))return{ok:false,msg:NOT+'Ionic compounds (a metal and a nonmetal) don\'t use prefixes like di- or tri-. The charges set the numbers.'};
+  if(it.tmBase){
+    if(s.startsWith(it.tmBase+' '))return{ok:false,msg:NOT+`${cap(it.tmBase)} can form more than one ion, so add a Roman numeral for its charge: ${it.cn}.`};
+    const r=s.match(/^\w+\((\w+)\)/);if(r&&r[1]!==ROM[it.c].toLowerCase())return{ok:false,msg:NOT+`Work out the metal's charge: ${it.chargeWork}`};
+  }else if(/\(/.test(s.split(' ')[0]))return{ok:false,msg:NOT+`${cap(it.catName)} only forms one ion, so it doesn\'t get a Roman numeral.`};
+  const anPart=s.slice(s.indexOf(' ')+1);
+  if(it.anElem&&anPart===it.anElem)return{ok:false,msg:NOT+`A one-element negative ion ends in -ide: ${it.anName}.`};
+  if((LOOK[it.anName]||[]).includes(anPart)){const o=ION_BY_NAME[anPart];return{ok:false,msg:NOT+`Check the negative ion: ${ionH(it.anSym,-it.anC)} is ${it.anName}${o?`; ${ionH(o[0],-o[1])} is ${anPart}`:''}.`}}
+  return{ok:false,msg:NOT+`Name the positive ion, then the negative ion: ${it.ionsH}.`};
+}
+function makeIonic(kind){
+  let cat,c,an,tmBase=null,catKey;
+  if(kind==='tm'){catKey=pick(Object.keys(TM));tmBase=TM[catKey][0];c=pick(TM[catKey][1]);cat={sym:catKey,name:tmBase,poly:false}}
+  else{catKey=kind==='poly'?pick(Object.keys(FC)):pick(Object.keys(FC).filter(k=>k!=='NH4'));const d=FC[catKey];cat={sym:d[0],name:d[1],poly:!!d[4],why:d[3]};c=d[2]}
+  let anKey;
+  for(;;){
+    if(kind==='fixed')anKey=pick(Object.keys(MA));
+    else if(kind==='poly')anKey=catKey==='NH4'&&Math.random()<.4?pick(['Cl','Br','I','F']):pick(Object.keys(PA));
+    else anKey=Math.random()<.5?pick(Object.keys(MA)):pick(['OH','NO3','SO4','CO3','PO4','C2H3O2','NO2','SO3']);
+    if(catKey==='Al'&&anKey==='HCO3')continue;if(catKey==='NH4'&&anKey==='OH'&&Math.random()<.7)continue;break}
+  if(MA[anKey]){const d=MA[anKey];an={sym:anKey,name:d[1],c:d[2],poly:false,elem:d[3],why:d[4]}}else{const d=PA[anKey];an={sym:anKey,name:d[0],c:d[1],poly:true,alt:d[2]}}
+  const r=ionic(cat,c,an,tmBase);
+  const catH=ionH(cat.sym,c),anH=ionH(an.sym,-an.c);
+  const bal=r.nc===1&&r.na===1?`+${c} and −${an.c} already cancel, so use one of each.`:`${r.nc} × (+${c}) = +${r.nc*c} and ${r.na} × (−${an.c}) = −${r.na*an.c}. They cancel.`;
+  const paren=(cat.poly&&r.nc>1)||(an.poly&&r.na>1)?' Parentheses group the polyatomic ion when you need more than one.':'';
+  const chargeWork=`${an.name} is ${anH}. ${r.na} × (−${an.c}) = −${r.na*an.c}, shared by ${r.nc} ${tmBase||''} ion${r.nc>1?'s':''}, so each is +${c}: ${r.cn}.`;
+  const data={kind:kind==='tm'?'tm':'ionic',f:r.f,name:r.name,alts:r.alts,c,catSym:cat.sym,catName:cat.name,tmBase,cn:r.cn,anName:an.name,anSym:an.sym,anC:an.c,anElem:an.elem,chargeWork,
+    ionsH:`${catH} and ${anH}`,swapped:part(cat.sym,cat.poly,r.na)+part(an.sym,an.poly,r.nc),
+    other:tmBase?TM[catKey][1].filter(x=>x!==c).map(x=>{const o=ionic(cat,x,an,tmBase);return{f:o.f,name:o.name}}):null,
+    stepsF:[tmBase?`${cap(r.cn)}: the Roman numeral is the charge → ${catH}.`:`${cap(cat.name)} → ${catH}. ${cat.why}`,an.poly?`${cap(an.name)} is a polyatomic ion → ${anH}.`:`${cap(an.name)} → ${anH}. ${an.why}`,bal,`Formula: <b class="mono">${fh(r.f)}</b>.${paren}`],
+    stepsN:tmBase?[`The metal ${tmBase} can have more than one charge, so find it from the negative ion.`,chargeWork,`Name: <b>${esc(r.name)}</b>`]:[`The ions are ${catH} and ${anH}.`,cat.poly?'Ammonium is a polyatomic ion: keep its name.':`${cap(cat.name)} only forms one charge, so no Roman numeral.`,an.poly?`${an.sym} is the polyatomic ion ${an.name}: keep its name.`:`A one-element negative ion ends in -ide: ${an.elem} → ${an.name}.`,`Name: <b>${esc(r.name)}</b>`]};
+  const it=namingItem(kind,data);it.kind=data.kind==='tm'?'ionic':'ionic';return it;
+}
+const NM={C:['carbon','carbide'],N:['nitrogen','nitride'],O:['oxygen','oxide'],S:['sulfur','sulfide'],P:['phosphorus','phosphide'],Si:['silicon','silicide'],B:['boron','boride'],Cl:['chlorine','chloride'],F:['fluorine','fluoride'],Br:['bromine','bromide'],I:['iodine','iodide'],Xe:['xenon',''],Se:['selenium','selenide'],As:['arsenic','arsenide']};
+const COV=[['C',1,'O',1],['C',1,'O',2],['N',2,'O',1],['N',1,'O',1],['N',1,'O',2],['N',2,'O',4],['N',2,'O',5],['N',2,'O',3],['S',1,'O',2],['S',1,'O',3],['C',1,'Cl',4],['P',1,'Cl',3],['P',1,'Cl',5],['P',4,'O',10],['P',2,'O',5],['S',1,'F',6],['Si',1,'O',2],['C',1,'S',2],['N',1,'F',3],['B',1,'F',3],['Cl',2,'O',7],['O',1,'F',2],['S',1,'Cl',2],['I',1,'F',7],['Xe',1,'F',4],['N',1,'Cl',3],['Si',1,'Cl',4],['Br',1,'F',5],['I',1,'Cl',1],['Cl',1,'F',3],['P',1,'Br',3],['C',1,'Br',4],['Se',1,'O',2],['As',2,'O',3],['S',2,'Cl',2],['P',4,'S',3]];
+function makeCov(){
+  const [a,na,b,nb]=pick(COV),f=a+(na>1?na:'')+b+(nb>1?nb:'');
+  const p2=PRE[nb],root=NM[b][1],drop=/[ao]$/.test(p2)&&/^o/.test(root);
+  const second=(drop?p2.slice(0,-1):p2)+root,first=(na>1?PRE[na]:'')+NM[a][0],name=first+' '+second;
+  const data={kind:'cov',f,name,alts:[],altLoose:drop?[first+' '+p2+root]:[],e1:NM[a][0],e2ide:root,ionsH:'',
+    stepsF:['Two nonmetals → covalent. The prefixes tell you how many of each atom. Don\'t use charges.',na>1?`${PRE[na]}- = ${na} → ${a}${na}`:`No prefix on ${NM[a][0]} → 1 ${a}`,`${p2}- = ${nb} → ${b}${nb>1?nb:''}`,`Formula: <b class="mono">${fh(f)}</b>`],
+    stepsN:[`${fh(f)}: two nonmetals → covalent, so use prefixes.`,na>1?`${fh(a+na)} → ${PRE[na]}${NM[a][0]}`:`One ${NM[a][0]}: never use mono- on the first element.`,`${fh(b+(nb>1?nb:''))} → ${p2}- + ${root} → <b>${second}</b>${drop?' (drop the a or o before "oxide")':''}`,`Name: <b>${name}</b>`]};
+  const it=namingItem('cov',data);it.kind='cov';return it;
+}
+const ACIDS=[['HF','hydrofluoric acid','F',1],['HCl','hydrochloric acid','Cl',1],['HBr','hydrobromic acid','Br',1],['HI','hydroiodic acid','I',1],['H2S','hydrosulfuric acid','S',1],['HCN','hydrocyanic acid','CN',1],['HNO3','nitric acid','NO3'],['HNO2','nitrous acid','NO2'],['H2SO4','sulfuric acid','SO4'],['H2SO3','sulfurous acid','SO3'],['H3PO4','phosphoric acid','PO4'],['H2CO3','carbonic acid','CO3'],['HClO3','chloric acid','ClO3'],['HClO4','perchloric acid','ClO4'],['HClO2','chlorous acid','ClO2'],['HClO','hypochlorous acid','ClO'],['HC2H3O2','acetic acid','C2H3O2']];
+const AN_ALL={...Object.fromEntries(Object.entries(MA).map(([k,v])=>[k,[v[1],v[2]]])),...PA,ClO4:['perchlorate',1],ClO2:['chlorite',1],ClO:['hypochlorite',1]};
+function makeAcid(){
+  const [f,name,ak,bin]=pick(ACIDS),an=AN_ALL[ak],anH=ionH(ak,-an[1]),ate=/ate$/.test(an[0]);
+  const rule=bin?`${cap(an[0])} ends in -ide → hydro- + root + -ic acid.`:ate?`${cap(an[0])} ends in -ate → -ic acid.`:`${cap(an[0])} ends in -ite → -ous acid.`;
+  const data={kind:'acid',f,name,alts:[],binary:!!bin,fAlts:ak==='C2H3O2'?['CH3COOH']:[],
+    stepsF:[`${cap(name)}: ${bin?'hydro-…-ic means an -ide ion':/ic acid$/.test(name)?'-ic comes from an -ate ion':'-ous comes from an -ite ion'} → ${an[0]}, ${anH}.`,`Add H⁺ to balance −${an[1]}: ${an[1]} H.`,`Formula: <b class="mono">${fh(f)}</b>`],
+    stepsN:[`${fh(f)} is hydrogen + ${bin?'':'the polyatomic ion '}${an[0]} (${anH}).`,bin?`No oxygen → binary acid. ${rule}`:rule,ak==='CN'?'Cyanide ends in -ide, so it uses hydro- even though it is polyatomic.':'',`Name: <b>${name}</b>`].filter(Boolean)};
+  const it=namingItem('acid',data);it.kind='acid';return it;
+}
+G.nameIonic={unit:'7',topic:'Ionic compounds',make:()=>makeIonic('fixed')};
+G.nameTM={unit:'7',topic:'Transition metals (Roman numerals)',make:()=>makeIonic('tm')};
+G.namePoly={unit:'7',topic:'Polyatomic ions',make:()=>makeIonic('poly')};
+G.nameCov={unit:'7',topic:'Covalent compounds',make:makeCov};
+G.nameAcid={unit:'7',topic:'Acids',make:makeAcid};
+/* ---------- game ---------- */
+const LEVELS=[
+ {id:'easy',name:'Easy',what:'Ionic compounds with one-charge metals',ex:'NaCl, CaCl₂, Al₂O₃',gens:['nameIonic']},
+ {id:'medium',name:'Medium',what:'Polyatomic ions and transition metals',ex:'Ca(OH)₂, iron(III) oxide',gens:['namePoly','nameTM']},
+ {id:'intermediate',name:'Intermediate',what:'Covalent compounds and acids',ex:'N₂O₄, nitrous acid',gens:['nameCov','nameAcid']},
+ {id:'challenge',name:'Challenge',what:'Everything mixed',ex:'Like the exam',gens:['nameIonic','namePoly','nameTM','nameCov','nameAcid']}];
+const KEY='namingGame.v1';
+let B;try{B=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){B={}}
+const saveB=()=>{try{localStorage.setItem(KEY,JSON.stringify(B))}catch(e){}};
+const app=document.getElementById('app'),top=document.getElementById('top'),prog=document.getElementById('prog');
+let S=null,timer=null,lvl=B.lvl||'easy';DIR=B.dir||'both';
+const L=id=>LEVELS.find(l=>l.id===id);
+function bar(h,p){top.innerHTML=h;prog.style.width=(p||0)+'%'}
+function menu(){
+  clearInterval(timer);S=null;bar('<b>Naming Compounds</b><span class="sp">Chemistry</span>',0);
+  app.innerHTML=`<h1>Naming Compounds</h1><p class="lead">Write the formula from the name, or the name from the formula. 10 points for a first-try answer, 5 after a hint or a second try.</p>
+  <div class="card"><h2>Level</h2><div class="lv">${LEVELS.map(l=>`<button class="lvb" data-lvl="${l.id}" aria-pressed="${l.id===lvl}"><b>${l.name}</b><span>${l.what}</span><small>${l.ex}${B['best_'+l.id]!=null?` · Best ${B['best_'+l.id]}/100`:''}</small></button>`).join('')}</div>
+  <h2 style="margin-top:16px">Direction</h2><div class="seg">${[['both','Both'],['toF','Name → formula'],['toN','Formula → name']].map(([k,t])=>`<button data-dir="${k}" aria-pressed="${k===DIR}">${t}</button>`).join('')}</div></div>
+  <button class="btn main" data-act="round">Play a round (10 compounds)</button>
+  <button class="btn" data-act="speed">Speed round: 90 seconds${B.bestSpeed?` · Best ${B.bestSpeed}`:''}</button>
+  <details class="card ref" style="margin-top:14px"><summary style="cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center">Rules and ion chart</summary>${REF}</details>
+  <p class="note">Scores are saved only on this device.</p>`;
+}
+function newItem(){const g=pick(L(S&&S.speed?'challenge':lvl).gens);const it=G[g].make();it.gen=g;return it}
+function start(speed){
+  S={speed,n:speed?0:10,i:0,items:[],res:[],pts:0,streak:0,best:0};
+  if(speed){S.end=Date.now()+90000;timer=setInterval(tick,250)}
+  next();
+}
+function tick(){if(!S||!S.speed)return clearInterval(timer);const left=Math.max(0,Math.ceil((S.end-Date.now())/1000));const t=document.getElementById('clock');if(t)t.textContent=left+'s';prog.style.width=(100*(90-left)/90)+'%';if(left<=0){clearInterval(timer);results()}}
+function next(){
+  const it=newItem();S.items.push(it);S.tries=0;S.hint=false;S.done=false;
+  const k=S.items.length;
+  bar(`<button class="link" data-act="menu">← Menu</button><span class="sp">${S.speed?`<b id="clock">90s</b> · `:`<b>${k} of 10</b> · `}${S.pts} pts${S.streak>1?` · 🔥${S.streak}`.replace('🔥','streak '):''}</span>`,S.speed?prog.style.width.replace('%',''):100*(k-1)/10);
+  if(S.speed)tick();
+  app.innerHTML=`<div class="card"><span class="tag">${S.speed?'Speed round':L(lvl).name} · ${esc(it.topic)}</span><p class="q">${it.q}</p>
+   <input class="ans${it.mono?' mono':''}" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(it.placeholder)}" aria-label="Your answer">
+   ${it.mono?'<div class="preview" id="pv"></div>':''}
+   <div class="row"><button class="btn main" data-act="check">Check</button>${S.speed?'<button class="btn" data-act="skip">Skip</button>':'<button class="btn" data-act="hint">Hint</button><button class="btn" data-act="reveal">Show answer</button>'}</div>
+   <div id="fb"></div></div><div id="nx"></div>`;
+  const a=document.getElementById('ans');a.focus({preventScroll:true});
+  a.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();S.done?act('next'):act('check')}});
+  if(it.mono)a.addEventListener('input',()=>{const h=it.preview(a.value);document.getElementById('pv').innerHTML=h?'You typed: '+h:''});
+}
+function steps(it,open){return`<details class="steps"${open?' open':''}><summary>${open?'How to solve it':'Show the steps'}</summary><ol class="st">${it.steps.filter(Boolean).map(x=>`<li>${x}</li>`).join('')}</ol></details>`}
+function done(ok,pts,msg,note){
+  const it=S.items[S.items.length-1];S.done=true;S.res.push(ok);
+  if(ok){S.pts+=pts;S.streak++;S.best=Math.max(S.best,S.streak)}else S.streak=0;
+  const fb=document.getElementById('fb'),a=document.getElementById('ans');a.disabled=true;a.classList.add(ok?'ok':'bad');
+  document.querySelectorAll('[data-act=check],[data-act=hint],[data-act=reveal],[data-act=skip]').forEach(b=>b.disabled=true);
+  fb.innerHTML=ok?`<div class="fb ok"><span class="t">Correct. +${pts}</span>${note?esc(note):''}${S.speed?'':steps(it,false)}</div>`
+    :`<div class="fb bad"><span class="t">${msg||'Answer'}</span>The answer is <b>${it.answerHtml}</b>.${S.speed?'':steps(it,true)}</div>`;
+  if(S.speed){setTimeout(()=>{if(S&&S.speed&&Date.now()<S.end)next()},ok?600:1800);return}
+  document.getElementById('nx').innerHTML=`<button class="btn main" data-act="next">${S.items.length<10?'Next compound':'See results'}</button>`;
+  document.getElementById('nx').querySelector('button').focus({preventScroll:true});
+}
+function act(a){
+  if(a==='menu')return menu();
+  if(a==='round')return start(false);
+  if(a==='speed')return start(true);
+  if(!S)return;const it=S.items[S.items.length-1];
+  if(a==='next'){if(S.speed)return;return S.items.length<10?next():results()}
+  if(S.done)return;
+  if(a==='hint'){S.hint=true;document.getElementById('fb').innerHTML=`<div class="fb info"><span class="t">Hint</span>${it.steps[0]}</div>`;return}
+  if(a==='reveal'||a==='skip')return done(false,0,a==='skip'?'Skipped.':'');
+  if(a==='check'){
+    const v=document.getElementById('ans').value;if(!v.trim()){document.getElementById('fb').innerHTML='<div class="fb info">Type an answer first.</div>';return}
+    const r=it.check(v);
+    if(r.ok)return done(true,S.tries||S.hint?5:10,'',r.note);
+    S.tries++;
+    if(S.speed||S.tries>=2)return done(false,0,r.msg);
+    const inp=document.getElementById('ans');inp.classList.add('bad');
+    document.getElementById('fb').innerHTML=`<div class="fb bad"><span class="t">${r.msg}</span>One more try for 5 points.</div>`;inp.focus();inp.select();
+  }
+}
+function results(){
+  clearInterval(timer);const right=S.res.filter(Boolean).length,n=S.res.length;
+  let newBest=false;
+  if(S.speed){if(right>(B.bestSpeed||0)){B.bestSpeed=right;newBest=true}}
+  else{const k='best_'+lvl;if(B[k]==null||S.pts>B[k]){B[k]=S.pts;newBest=true}}
+  saveB();
+  const li=LEVELS.findIndex(l=>l.id===lvl),up=!S.speed&&S.pts>=80&&li<3;
+  bar(`<button class="link" data-act="menu">← Menu</button><span class="sp"><b>${S.speed?'Speed round':L(lvl).name}</b> · done</span>`,100);
+  const miss=S.items.map((it,i)=>S.res[i]===false?it:null).filter(Boolean);
+  app.innerHTML=`<div class="card"><span class="tag">${S.speed?'Speed round · 90 seconds':L(lvl).name+' round'}</span>
+   <div class="big2 mono">${S.speed?right:S.pts}<span style="font-size:22px;color:var(--soft)">${S.speed?' correct':' / 100'}</span></div>
+   <p class="lead" style="margin:6px 0 12px">${right} of ${n} right · longest streak ${S.best}${newBest?' · <b style="color:var(--ok)">New best!</b>':''}</p>
+   ${up?`<div class="fb ok"><span class="t">Ready for ${LEVELS[li+1].name}.</span>You scored 80 or more.</div><button class="btn main" data-up="${LEVELS[li+1].id}">Play ${LEVELS[li+1].name}</button>`:''}
+   <button class="btn ${up?'':'main'}" data-act="${S.speed?'speed':'round'}">Play again</button><button class="btn" data-act="menu">Menu</button></div>
+   ${miss.length?`<div class="card"><h2>Review your misses</h2>${miss.map(it=>`<details class="miss"><summary><span class="u">${esc(it.topic)}</span><br>${it.q.replace(/class="big[^"]*"/g,'class="mono"')}</summary><p>Answer: <b>${it.answerHtml}</b></p>${steps(it,true)}</details>`).join('')}</div>`:''}`;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.lvl){lvl=b.dataset.lvl;B.lvl=lvl;saveB();return menu()}
+  if(b.dataset.dir){DIR=b.dataset.dir;B.dir=DIR;saveB();return menu()}
+  if(b.dataset.up){lvl=b.dataset.up;B.lvl=lvl;saveB();return start(false)}
+  if(b.dataset.act)act(b.dataset.act)});
+const REF=`<h3>Ionic (metal + nonmetal)</h3><ol class="st"><li>Positive ion first, negative ion second. No prefixes.</li><li>One-element negative ions end in -ide (chloride, oxide).</li><li>Metals with more than one charge (iron, copper, tin, lead, cobalt, chromium) get a Roman numeral: iron(III) = Fe³⁺.</li><li>Charges must add to zero. Use parentheses for more than one polyatomic ion: Ca(OH)₂.</li></ol>
+<h3>Covalent (two nonmetals)</h3><p>Prefixes give the numbers: 1 mono, 2 di, 3 tri, 4 tetra, 5 penta, 6 hexa, 7 hepta, 8 octa, 9 nona, 10 deca. No mono- on the first element. Drop the a or o before oxide: pentoxide.</p>
+<h3>Acids (H + an ion, in water)</h3><table><tr><td>-ide ion</td><td>hydro-…-ic acid (HCl: hydrochloric acid)</td></tr><tr><td>-ate ion</td><td>…-ic acid (HNO₃: nitric acid)</td></tr><tr><td>-ite ion</td><td>…-ous acid (HNO₂: nitrous acid)</td></tr></table>
+<h3>Polyatomic ions</h3><table class="mono">${Object.entries(PA).map(([k,v])=>`<tr><td>${ionH(k,-v[1])}</td><td style="font-family:'IBM Plex Sans'">${v[0]}</td></tr>`).join('')}<tr><td>${ionH('NH4',1)}</td><td style="font-family:'IBM Plex Sans'">ammonium</td></tr></table>`;
+menu();
+
+}
+</script></body></html>
