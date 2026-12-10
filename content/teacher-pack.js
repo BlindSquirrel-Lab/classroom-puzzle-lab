@@ -127,6 +127,28 @@ window.TEACHER_PACK = {
       { "word": "gravity", "hint": "The force that pulls things down to the ground.", "level": "challenge" },
       { "word": "mystery", "hint": "Something that is hard to explain or figure out.", "level": "challenge" },
 
+      // 7-letter words for Easy and Medium
+      { "word": "rainbow", "hint": "Colors in the sky after the rain.", "level": "easy" },
+      { "word": "dolphin", "hint": "A smart sea animal that clicks and whistles.", "level": "easy" },
+      { "word": "kitchen", "hint": "The room where food is cooked.", "level": "easy" },
+      { "word": "blanket", "hint": "It keeps you warm in bed.", "level": "easy" },
+      { "word": "chicken", "hint": "A farm bird that lays eggs.", "level": "easy" },
+      { "word": "pumpkin", "hint": "A big orange fruit you can carve.", "level": "easy" },
+      { "word": "monster", "hint": "A scary creature in a story.", "level": "easy" },
+      { "word": "giraffe", "hint": "The tallest animal, with a very long neck.", "level": "easy" },
+      { "word": "popcorn", "hint": "A snack that pops when it gets hot.", "level": "easy" },
+      { "word": "teacher", "hint": "A person who helps you learn.", "level": "easy" },
+      { "word": "lantern", "hint": "A light you can carry, often with a handle.", "level": "medium" },
+      { "word": "compass", "hint": "It shows which way is north.", "level": "medium" },
+      { "word": "harvest", "hint": "Picking crops when they are ready.", "level": "medium" },
+      { "word": "thunder", "hint": "The loud boom you hear in a storm.", "level": "medium" },
+      { "word": "captain", "hint": "The leader of a ship or a team.", "level": "medium" },
+      { "word": "penguin", "hint": "A bird that swims but cannot fly.", "level": "medium" },
+      { "word": "library", "hint": "A place where you can borrow books.", "level": "medium" },
+      { "word": "freedom", "hint": "Being free to make your own choices.", "level": "medium" },
+      { "word": "journey", "hint": "A long trip from one place to another.", "level": "medium" },
+      { "word": "crystal", "hint": "A clear, shiny stone with flat sides.", "level": "medium" },
+
       // Mythology (Challenge)
       { "word": "zeus",    "hint": "In Greek myths, king of the gods, who threw lightning bolts.", "level": "challenge" },
       { "word": "hera",    "hint": "In Greek myths, queen of the gods, wife of Zeus.", "level": "challenge" },
