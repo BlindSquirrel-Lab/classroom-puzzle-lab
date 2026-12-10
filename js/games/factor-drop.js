@@ -9,12 +9,54 @@
 // Levels: Easy 8 wide, numbers to 20, slow, 6 rows to win.
 //         Medium 10 wide, to 30, 8 rows.
 //         Challenge 12 wide, to 40, speeds up, no landing shadow, no shape list, 10 rows.
+//
+// When a row clears, it pours away as falling sand with a soft sand sound.
+// The sound has an on/off switch (saved on this device) and follows the
+// teacher's sound setting. The sand is skipped if the device asks for less motion.
 (function () {
   var el = PuzzleLab.el;
   var MAX_LOCK_RESETS = 15; // stops a block from being kept in the air forever
 
   function gcd(a, b) { while (b) { var t = a % b; a = b; b = t; } return a; }
   function randInt(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+
+  // ---------- Sand sound ----------
+  // Teacher setting (pack.settings.sound): "on" = on by default, "off" = off by
+  // default, "never" = always off and the switch is hidden. A student's own
+  // choice on this device wins unless the teacher chose "never".
+  var SOUND_KEY = "puzzleLab.factorDropSound", SOUND_SETTING = "on", audioCtx = null;
+  function soundOn() {
+    if (SOUND_SETTING === "never") return false;
+    var mine = PackLoader.safeGet(SOUND_KEY);
+    if (mine === "on" || mine === "off") return mine === "on";
+    return SOUND_SETTING !== "off";
+  }
+  // A short pour of sand: many tiny grains ticking, made fresh each time (no sound file).
+  function sandSound(rows) {
+    if (!soundOn()) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      audioCtx = audioCtx || new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      var len = 0.9 + 0.25 * Math.min(rows - 1, 3), sr = audioCtx.sampleRate, n = Math.floor(len * sr);
+      var buf = audioCtx.createBuffer(1, n, sr), d = buf.getChannelData(0), soft = 0;
+      for (var i = 0; i < n; i++) {
+        var f = i / n;
+        var env = Math.min(1, f / 0.08) * Math.pow(1 - f, 1.6);   // quick start, long fade
+        var density = 0.06 + 0.25 * (1 - f);                       // fewer grains as it runs out
+        var grain = Math.random() < density ? (Math.random() * 2 - 1) : 0;
+        soft = soft * 0.97 + (Math.random() * 2 - 1) * 0.03;      // a soft hiss under the grains
+        d[i] = (grain * 0.8 + soft * 1.6) * env;
+      }
+      var src = audioCtx.createBufferSource(); src.buffer = buf;
+      var band = audioCtx.createBiquadFilter(); band.type = "bandpass"; band.frequency.value = 3200; band.Q.value = 0.6;
+      var low = audioCtx.createBiquadFilter(); low.type = "lowpass"; low.frequency.value = 7500;
+      var g = audioCtx.createGain(); g.gain.value = 0.35;
+      src.connect(band); band.connect(low); low.connect(g); g.connect(audioCtx.destination);
+      src.start();
+    } catch (e) { /* no sound on this device */ }
+  }
+  var lessMotion = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
 
   // ---------- Factor Drop: number blocks ----------
   var FACTOR_RULES = {
@@ -67,7 +109,9 @@
   // ---------- The game board ----------
   function makeMount(kind, gameId) {
     return function mount(root, pack, levelInfo) {
+      SOUND_SETTING = (pack && pack.settings && pack.settings.sound) || "on";
       var level = levelInfo.level, rules = kind.rules[level];
+      var sand = [], sandRaf = 0, sandLast = 0;
       var W, H, grid, blocks, nextId, piece, queue;
       var running = false, over = false, placed = 0, cleared = 0, points = 0, skipsLeft = 0, speed = 0;
       var fallAcc = 0, lockAcc = 0, lockResets = 0, last = 0, raf = 0, cell = 30, C = null;
@@ -113,9 +157,15 @@
         ])
       ]);
       var keysHelp = el("p", { class: "fd-keys", text: "Keys: ← → move · ↑ change " + kind.shapeWord + " · ↓ down · Space drop · P pause" });
+      var soundBtn = el("button", { type: "button", class: "btn btn-small fd-sound", onclick: function (e) {
+        PackLoader.safeSet(SOUND_KEY, soundOn() ? "off" : "on"); showSound(); e.currentTarget.blur();
+      } });
+      function showSound() { var on = soundOn(); soundBtn.textContent = on ? "Sand sound: on" : "Sand sound: off"; soundBtn.setAttribute("aria-pressed", on ? "true" : "false"); }
+      showSound();
+      var soundRow = el("div", { class: "fd-sound-row", hidden: SOUND_SETTING === "never" }, [soundBtn]);
 
       var info = el("div", { class: "fd-info" }, [labelBox, chips, nextLine, stats]);
-      var layout = el("div", { class: "fd-layout" }, [info, boardWrap, el("div", { class: "fd-controls" }, [pad, status, keysHelp])]);
+      var layout = el("div", { class: "fd-layout" }, [info, boardWrap, el("div", { class: "fd-controls" }, [pad, status, keysHelp, soundRow])]);
       root.appendChild(layout);
       root.appendChild(sayBox);
 
@@ -207,6 +257,8 @@
         for (var y = 0; y < H; y++) if (grid[y].every(function (v) { return v; })) full.push(y);
         if (full.length) {
           var msgs = full.map(function (y) { return kind.rowMessage(grid[y], blocks); });
+          pourSand(full);
+          sandSound(full.length);
           for (var i = full.length - 1; i >= 0; i--) grid.splice(full[i], 1);
           full.forEach(function () { grid.unshift(emptyRow()); });
           cleared += full.length;
@@ -218,6 +270,48 @@
         if (cleared >= rules.rows) { endGame(true); return; }
         spawn();
       }
+
+      // ----- Sand: a cleared row pours down and out of the bottom of the board -----
+      function pourSand(rows) {
+        if ((lessMotion && lessMotion.matches) || !C) return;
+        var per = cell >= 24 ? 9 : 6; // grains per square
+        rows.forEach(function (y) {
+          for (var x = 0; x < W; x++) {
+            var color = C.blocks[blocks[grid[y][x]].color];
+            var wait = Math.abs(x - (W - 1) / 2) * 45 + Math.random() * 80; // pours from the middle out
+            for (var k = 0; k < per; k++) sand.push({
+              x: (x + Math.random()) * cell, y: (y + Math.random()) * cell,
+              vx: (Math.random() - 0.5) * cell * 0.8, vy: Math.random() * cell * 0.5,
+              wait: wait + Math.random() * 250, size: Math.max(2, cell / 9 + Math.random() * cell / 12), color: color
+            });
+          }
+        });
+        if (!sandRaf) { sandLast = performance.now(); sandRaf = requestAnimationFrame(sandStep); }
+      }
+      function sandStep(t) {
+        var dt = Math.min(t - sandLast, 50) / 1000, g = cell * 16, bh = H * cell;
+        sandLast = t;
+        sand = sand.filter(function (p) {
+          if (p.wait > 0) { p.wait -= dt * 1000; return true; }
+          p.vy += g * dt; p.vx *= 0.98;
+          p.x += p.vx * dt; p.y += p.vy * dt;
+          return p.y < bh + cell;
+        });
+        if (!running) draw(); // while playing, the game loop draws
+        sandRaf = sand.length ? requestAnimationFrame(sandStep) : 0;
+        if (!sandRaf) draw();
+      }
+      function drawSand() {
+        if (!sand.length) return;
+        for (var i = 0; i < sand.length; i++) {
+          var p = sand[i];
+          ctx.globalAlpha = p.wait > 0 ? 1 : 0.9;
+          ctx.fillStyle = p.color;
+          ctx.fillRect(p.x, p.y, p.size, p.size);
+        }
+        ctx.globalAlpha = 1;
+      }
+      function stopSand() { cancelAnimationFrame(sandRaf); sandRaf = 0; sand = []; }
 
       function emptyRow() { var row = []; for (var x = 0; x < W; x++) row.push(0); return row; }
 
@@ -302,6 +396,7 @@
 
       function newGame(autoStart) {
         stop();
+        stopSand();
         W = rules.w; H = rules.h;
         grid = []; for (var y = 0; y < H; y++) grid.push(emptyRow());
         blocks = {}; nextId = 1;
@@ -403,6 +498,7 @@
           }
         }
 
+        drawSand();
         if (!piece || over) return;
         var s = cur();
         if (rules.ghost) {
@@ -479,6 +575,7 @@
 
       return function cleanup() {
         stop();
+        stopSand();
         document.removeEventListener("keydown", onKey);
         window.removeEventListener("resize", onResize);
         document.removeEventListener("visibilitychange", onHide);
