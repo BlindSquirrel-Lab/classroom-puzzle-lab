@@ -30,8 +30,8 @@
                  bank: ["fuzzy", "sparkly", "gigantic", "stinky", "purple", "slimy", "tiny", "grumpy", "bouncy", "squishy", "shiny", "silly"] },
     plural:    { level: 1, name: "Plural noun", hint: "More than one thing, like socks or puppies.",
                  bank: ["socks", "tacos", "puppies", "balloons", "pancakes", "dinosaurs", "marshmallows", "crayons", "noodles", "bubbles"] },
-    place:     { level: 1, name: "Place", hint: "Somewhere you can go, like the zoo or Hawaii.",
-                 bank: ["the moon", "a castle", "the library", "Hawaii", "a cave", "the zoo", "the bathtub", "Antarctica", "the cafeteria", "a volcano"] },
+    place:     { level: 1, name: "Place", hint: "Somewhere you could go, like a volcano or the moon.",
+                 bank: ["the moon", "a volcano", "a pickle factory", "the bottom of the ocean", "a bubble bath", "Antarctica", "a giant's sock drawer", "a haunted castle", "a whale's belly", "a bouncy castle"] },
     number:    { level: 1, name: "Number", hint: "Any number, like 7 or 100.",
                  bank: ["2", "5", "12", "47", "99", "100", "365", "1,000"] },
     ing:       { level: 1, name: "Verb ending in -ing", hint: "An action word that ends in -ing, like dancing.",
@@ -182,7 +182,9 @@
         ]);
         if (t && rule.bank !== "none") {
           var bank = el("div", { class: "ss-bank", role: "group", "aria-label": "Word bank for " + t.name, hidden: rule.bank === "button" });
-          PuzzleLab.shuffle(t.bank).slice(0, 6).forEach(function (w) {
+          // Never offer the story's own word for this blank: that would make too much sense.
+          var given = (b.given || "").toLowerCase();
+          PuzzleLab.shuffle(t.bank.filter(function (w) { return w.toLowerCase() !== given; })).slice(0, 6).forEach(function (w) {
             bank.appendChild(el("button", { type: "button", class: "btn ss-chip", text: w, onclick: function () {
               input.value = w; input.classList.remove("ss-missing"); input.focus();
             } }));
