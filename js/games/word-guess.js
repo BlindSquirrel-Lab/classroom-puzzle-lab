@@ -1,5 +1,5 @@
 // Word Guess: find the hidden word.
-// Words (4, 5, or 6 letters), hints, and optional level tags come from the Teacher Content Pack.
+// Words (4, 5, 6, or 7 letters), hints, and optional level tags come from the Teacher Content Pack.
 //
 // Levels:
 //   Easy      - 7 tries, the clue shows right away, the first letter is given.
@@ -7,7 +7,7 @@
 //   Challenge - 6 tries, no hints. The clue shows at the end.
 (function () {
   var el = PuzzleLab.el;
-  var LENGTHS = [4, 5, 6];
+  var LENGTHS = [4, 5, 6, 7];
   var RULES = {
     easy:      { tries: 7, clueAtStart: true,  firstLetter: true,  hints: true },
     medium:    { tries: 6, clueAtStart: false, firstLetter: false, hints: true },
@@ -146,7 +146,7 @@
       if (rules.firstLetter) revealed[0] = true;
       LENGTHS.forEach(function (n) { lengthButtons[n].setAttribute("aria-pressed", n === length ? "true" : "false"); });
       Object.keys(keyButtons).forEach(function (k) { keyButtons[k].className = "key"; });
-      board.className = "wg-board tries-" + rules.tries;
+      board.className = "wg-board tries-" + rules.tries + " len-" + length;
       triesNote.textContent ="You have " + rules.tries + " tries." + (rules.hints ? "" : " No hints at this level!");
       setMessage("", "");
       drawHints();
@@ -285,7 +285,7 @@
     settingsKey: "wordGuess",
     defaultLevel: "medium",
     title: "Word Guess",
-    description: "Find the hidden 4, 5, or 6-letter word. Use clues if you get stuck.",
+    description: "Find the hidden 4, 5, 6, or 7-letter word. Use clues if you get stuck.",
     accent: 1,
     mount: mount
   });
