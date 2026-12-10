@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Chem Exam Review</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a serious, calm study tool for high school chemistry; lab notebook, not cartoon.
+   IDEA: periodic-table block colours as accents; prussian blue as the working colour.
+   PICTURE: the question card itself, front and centre.
+   COLOUR and TYPE: light or near-black ground, ink, prussian blue, coral/gold element tiles; IBM Plex Sans + Plex Mono for numbers and formulas.
+   LAYOUT: one 680px column; sticky top bar with progress; stacked cards. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f5f7,#0d1014);--card:light-dark(#ffffff,#161a20);--ink:light-dark(#12161c,#eef1f5);--soft:light-dark(#4c5563,#aab3c0);
+--line:light-dark(#d4d9e0,#2e353f);--blue:light-dark(#0b4f8a,#7fb6ee);--blueBg:light-dark(#e7f0f9,#14273a);--onBlue:light-dark(#ffffff,#0d1014);
+--s:light-dark(#e2725b,#f08f7a);--p:light-dark(#d9a21b,#f0c454);--d:light-dark(#5b8fd9,#8db4ec);
+--ok:light-dark(#18794e,#5fd49a);--okBg:light-dark(#e6f4ec,#12291e);--bad:light-dark(#c1121f,#ff8a8a);--badBg:light-dark(#fdecee,#33171a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.mono,input.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.topin{max-width:680px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:10px;font-size:14px;color:var(--soft)}
+.topin b{color:var(--ink)}.topin .sp{margin-left:auto}
+.prog{height:4px;background:var(--line)}.prog i{display:block;height:100%;background:var(--blue);transition:width .3s}
+main{max-width:680px;margin:0 auto;padding:18px 16px 60px}
+h1{font-size:clamp(30px,6vw,40px);line-height:1.05;margin:4px 0 6px;text-wrap:balance}
+h2{font-size:22px;margin:0 0 10px;line-height:1.2}
+.lead{color:var(--soft);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.btn{display:block;width:100%;min-height:48px;text-align:center;border-radius:12px;padding:10px 14px;font-weight:600;border:1px solid var(--line);background:var(--card);margin-top:10px}
+.btn.main{background:var(--blue);color:var(--onBlue);border-color:var(--blue)}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row .btn{flex:1 1 140px;width:auto}
+.link{white-space:nowrap;flex:none;background:none;border:0;color:var(--blue);font-weight:600;padding:8px 0;min-height:44px}
+.unit{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 2px;min-height:60px}
+.unit:last-child{border-bottom:0}
+.unit .nm{font-weight:600}.unit .nm small{display:block;font-weight:400;color:var(--soft);font-size:14px}
+.unit .pc{font-family:"IBM Plex Mono",monospace;color:var(--soft)}
+.meter{grid-column:1/-1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}.meter i{display:block;height:100%;background:var(--blue)}
+.tag{display:inline-block;background:var(--blueBg);color:var(--blue);border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600;margin-bottom:10px}
+.q{font-size:18px;margin:0 0 14px}
+.q .big{display:block;font-size:30px;font-weight:700;margin-top:6px;line-height:1.25}
+input.ans{width:100%;font-size:18px;border:2px solid var(--line);border-radius:12px;padding:11px 12px;background:var(--bg);color:var(--ink)}
+input.ans.ok{border-color:var(--ok)}input.ans.bad{border-color:var(--bad)}
+.hint{font-size:13px;color:var(--soft);margin:6px 0 0}
+.preview{font-size:15px;color:var(--soft);margin-top:6px;min-height:1.4em}.preview b{color:var(--ink);font-size:18px}
+.multi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.multi label{font-size:14px;color:var(--soft)}
+.choices{display:grid;gap:8px}
+.ch{text-align:left;border:1.5px solid var(--line);border-radius:12px;padding:11px 14px;background:var(--card);min-height:48px;font-size:16px}
+.ch.right{border-color:var(--ok);background:var(--okBg);font-weight:600}.ch.wrong{border-color:var(--bad);background:var(--badBg);text-decoration:line-through}
+.ch:disabled{cursor:default;color:var(--ink)}
+.tray{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}
+.el{width:64px;height:64px;border-radius:10px;border:0;display:grid;place-items:center;font-weight:700;font-size:20px;color:#14161a;line-height:1.1}
+.el small{display:block;font-size:10px;font-weight:500}
+.el.s{background:var(--s)}.el.p{background:var(--p)}.el.d{background:var(--d)}
+.el.used{opacity:.25}
+.order{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:52px;border:2px dashed var(--line);border-radius:12px;padding:8px;font-size:18px;font-weight:600}
+.order .ph{color:var(--soft);font-weight:400;font-size:15px}
+.fb{border-radius:12px;padding:12px 14px;margin-top:12px;font-size:16px}
+.fb.ok{background:var(--okBg)}.fb.bad{background:var(--badBg)}.fb.info{background:var(--blueBg)}
+.fb .t{display:block;font-weight:700;margin-bottom:2px}.fb.ok .t{color:var(--ok)}.fb.bad .t{color:var(--bad)}.fb.info .t{color:var(--blue)}
+details.steps{margin-top:10px}
+details.steps summary{cursor:pointer;color:var(--blue);font-weight:600;min-height:40px;display:flex;align-items:center}
+ol.st{margin:4px 0 0;padding-left:22px}ol.st li{margin-bottom:6px}
+.dg{font-family:"IBM Plex Mono",monospace;font-size:22px;letter-spacing:.05em}
+.dg .n{color:var(--soft);opacity:.5}.dg .y{color:var(--blue);text-decoration:underline 3px;text-underline-offset:5px}.dg .r{color:var(--bad);font-weight:700}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{padding:6px 6px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}th{color:var(--soft);font-weight:500}
+.orb{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.sl{text-align:center;font-size:13px;color:var(--soft)}.sl .bx{display:flex}
+.box{width:34px;height:36px;border:2px solid var(--ink);margin-left:-2px;display:grid;place-items:center;font-size:18px;line-height:1;color:var(--ink)}
+.box:first-child{margin-left:0}
+.ladder{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:6px 0;font-size:13px;text-align:center}
+.ladder span{border:1px solid var(--line);border-radius:6px;padding:4px 0}.ladder .a{background:var(--blue);color:var(--onBlue);border-color:var(--blue)}.ladder .b{background:var(--ok);color:var(--onBlue);border-color:var(--ok)}
+.big2{font-size:52px;font-weight:700;line-height:1}
+.ubar{display:grid;grid-template-columns:4.5em minmax(0,1fr) 3.2em;gap:8px;align-items:center;font-size:14px;margin:7px 0}
+.ubar .t{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.ubar .t i{display:block;height:100%;background:var(--blue)}.ubar .t i.lo{background:var(--bad)}
+.ubar span:last-child{text-align:right;font-family:"IBM Plex Mono",monospace}
+.miss{border-top:1px solid var(--line);padding:10px 0}
+.miss summary{cursor:pointer;list-style:none;min-height:40px}.miss summary::-webkit-details-marker{display:none}
+.miss .u{font-size:13px;color:var(--soft)}
+.ref h3{font-size:16px;margin:14px 0 4px}
+.ref table{font-size:14px}.ref td{text-align:left}
+.note{font-size:13px;color:var(--soft);margin-top:18px}
+.iso{display:inline-flex;flex-direction:column;font-size:.55em;line-height:1;vertical-align:middle;text-align:right;margin-right:1px}
+@media (max-width:420px){.q .big{font-size:26px}.el{width:58px;height:58px}}
+@media (prefers-reduced-motion:reduce){.prog i{transition:none}}
+</style>
+</head>
+<body>
+<div class="top"><div class="topin" id="top"></div><div class="prog"><i id="prog" style="width:0"></i></div></div>
+<main id="app"><h1>Chem Exam Review</h1><p class="lead">Loading…</p></main>
+<script>
+{
+/* ---------- helpers ---------- */
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const SUPD='⁰¹²³⁴⁵⁶⁷⁸⁹',SUBD='₀₁₂₃₄₅₆₇₈₉';
+const plainDigits=s=>String(s).split('').map(ch=>{let k=SUPD.indexOf(ch);if(k>=0)return String(k);k=SUBD.indexOf(ch);if(k>=0)return String(k);if(ch==='⁻'||ch==='−'||ch==='–')return '-';if(ch==='⁺')return '+';return ch}).join('');
+const supN=n=>String(n).split('').map(d=>d==='-'?'⁻':SUPD[+d]).join('');
+const fh=f=>esc(f).replace(/(\d+)/g,'<sub>$1</sub>');
+const chg=c=>'<sup>'+(Math.abs(c)>1?Math.abs(c):'')+(c>0?'+':'−')+'</sup>';
+const ionH=(sym,c)=>fh(sym)+chg(c);
+const sci=(m,e)=>`${m} × 10<sup>${e<0?'−'+(-e):e}</sup>`;
+const NOT='Not quite. ';
+function parseNum(v){
+  v=plainDigits(v).replace(/\s+/g,'').replace(/,/g,'');
+  let m=v.match(/^([-+]?\d*\.?\d+)(?:(?:x|×|\*)10\^?\(?([-+]?\d+)\)?|e([-+]?\d+))$/i);
+  if(m)return{m:+m[1],ms:m[1],e:+(m[2]!==undefined?m[2]:m[3]),sci:true,val:+m[1]*Math.pow(10,+(m[2]!==undefined?m[2]:m[3]))};
+  m=v.match(/^[-+]?(\d+\.?\d*|\.\d+)$/);
+  if(m)return{sci:false,val:+v,s:v};
+  return null;
+}
+const close=(a,b,rel=1e-9)=>Math.abs(a-b)<=Math.abs(b)*rel+1e-12;
+function sigCountStr(s){
+  s=String(s).replace(/^[-+]/,'');
+  if(s.includes('.')){const d=s.replace('.','').replace(/^0+/,'');return d.length}
+  return s.replace(/^0+/,'').replace(/0+$/,'').length;
+}
+function sigMark(s){ /* html with significant digits underlined */
+  const hasDot=s.includes('.');let out='',seen=false;
+  const lastNZ=(()=>{for(let i=s.length-1;i>=0;i--)if(/[1-9]/.test(s[i]))return i;return -1})();
+  for(let i=0;i<s.length;i++){const c=s[i];
+    if(c==='.'){out+='.';continue}
+    if(/[1-9]/.test(c))seen=true;
+    const sig=seen&&(hasDot||i<=lastNZ);
+    out+=`<span class="${sig?'y':'n'}">${c}</span>`}
+  return `<span class="dg">${out}</span>`;
+}
+const mkDigits=len=>{let d=String(ri(1,9));for(let i=1;i<len;i++)d+=ri(0,9);return d};
+function roundDigits(D,n){const a=D.slice(0,n).split('').map(Number);if(+D[n]>=5){let i=n-1;while(i>=0){a[i]++;if(a[i]<10)break;a[i]=0;i--}if(i<0)a.unshift(1)}return a.join('')}
+function shiftDec(s,k){ /* move decimal point k places right (negative = left), exact */
+  let [i,f='']=s.split('.');let d=i+f,p=i.length+k;
+  if(p<=0){d='0'.repeat(1-p)+d;p=1}
+  if(p>d.length)d=d+'0'.repeat(p-d.length);
+  let r=d.slice(0,p).replace(/^0+(?=\d)/,'')+(p<d.length?'.'+d.slice(p):'');
+  if(r.includes('.'))r=r.replace(/0+$/,'').replace(/\.$/,'');
+  return r;
+}
+function choiceItem(o){ /* o: unit, topic, q, answer, wrong[], steps[] */
+  const opts=shuffle([o.answer,...o.wrong.filter((w,i,a)=>w!==o.answer&&a.indexOf(w)===i)].slice(0,o.max||4));
+  return{unit:o.unit,topic:o.topic,q:o.q,type:'choice',choices:opts,answer:o.answer,answerHtml:o.answerHtml||o.answer,steps:o.steps||[],why:o.why};
+}
+function bankGen(unit,topic,bank,qf){ /* bank rows: [prompt, answer, explanation] ; answers pool from bank */
+  return()=>{const r=pick(bank);const pool=[...new Set(bank.map(b=>b[1]))];
+    return choiceItem({unit,topic,q:qf(r[0]),answer:r[1],wrong:shuffle(pool.filter(p=>p!==r[1])),steps:r[2]?[r[2]]:[]})};
+}
+
+/* ---------- Unit 1 ---------- */
+const G={};
+G.sigCount={unit:'1',topic:'Counting sig figs',make(){
+  const t=ri(0,4);let s;
+  if(t===0)s='0.'+'0'.repeat(ri(1,3))+mkDigits(ri(2,4))+(Math.random()<.5?'0':'');
+  else if(t===1)s=mkDigits(ri(1,2))+'.'+ri(0,9)+'0'.repeat(ri(1,2));
+  else if(t===2)s=ri(1,9)+'0'.repeat(ri(1,2))+ri(1,9)+(Math.random()<.5?'.'+ri(1,9):'');
+  else if(t===3)s=mkDigits(ri(1,2)).replace(/0$/,'5')+'0'.repeat(ri(2,3));
+  else s=ri(1,9)+'0'.repeat(ri(2,3))+'.';
+  const ans=sigCountStr(s);
+  const rule=['Leading zeros (before the first nonzero digit) never count.','Zeros at the end count when the number has a decimal point.','Zeros between nonzero digits always count.','Zeros at the end of a whole number with no decimal point don\'t count.','A decimal point at the end makes the trailing zeros count.'][t];
+  return{unit:'1',topic:'Counting sig figs',type:'text',q:`How many significant figures are in <span class="big mono">${s}</span>`,placeholder:'A number, like 3',inputmode:'numeric',
+    answerHtml:String(ans),steps:[`Significant digits are underlined: ${sigMark(s)}`,rule,`Answer: <b>${ans}</b>`],
+    check(v){const n=parseInt(v,10);if(isNaN(n))return{ok:false,msg:'Type a number.'};return n===ans?{ok:true}:{ok:false,msg:NOT+rule}}};
+}};
+G.sigRound={unit:'1',topic:'Rounding to sig figs',make(){
+  for(;;){
+    const n=ri(2,4),small=Math.random()<.45,D=mkDigits(n+ri(1,3));const R=roundDigits(D,n);if(R.length>n)continue;
+    let s,ans;
+    if(small){const z='0'.repeat(ri(1,3));s='0.'+z+D;ans='0.'+z+R}
+    else{const il=ri(1,Math.min(3,n));if(il===n&&R.endsWith('0'))continue;s=D.slice(0,il)+'.'+D.slice(il);ans=R.slice(0,il)+(n>il?'.'+R.slice(il):'')}
+    const nd=D[n],up=+nd>=5;
+    return{unit:'1',topic:'Rounding to sig figs',type:'text',q:`Round <span class="mono">${s}</span> to <b>${n}</b> significant figures.`,placeholder:'Your rounded number',inputmode:'decimal',answerHtml:`<span class="mono">${ans}</span>`,
+      steps:[`Significant digits: ${sigMark(s)}`,`Keep the first ${n}: <span class="mono">${D.slice(0,n).split('').join(' ')}</span>`,`The next digit is <b>${nd}</b>, so ${up?'round up':'leave the last kept digit alone'}.`,`Answer: <b class="mono">${ans}</b>${/0$/.test(ans)&&ans.includes('.')?' (keep that last zero: it is significant)':''}`],
+      check(v){v=plainDigits(v).replace(/\s/g,'');if(/^\./.test(v))v='0'+v;
+        if(v===ans)return{ok:true};
+        const p=parseNum(v);if(!p)return{ok:false,msg:'Type a number, like 0.00457.'};
+        if(close(p.val,+ans))return{ok:false,msg:NOT+`Right value, but it must show exactly ${n} sig figs: ${ans}.`};
+        const k=sigCountStr(v);if(k!==n)return{ok:false,msg:NOT+`Your answer has ${k} significant figure${k===1?'':'s'}. You need ${n}. Leading zeros don't count.`};
+        return{ok:false,msg:NOT+'Check the rounding: look at the digit right after the last one you keep. 5 or more rounds up.'}}};
+  }
+}};
+G.sciConvert={unit:'1',topic:'Scientific notation',make(){
+  const a=ri(1,9),bc=String(ri(0,9))+String(ri(1,9)),m=a+'.'+bc,e=pick([-7,-6,-5,-4,-3,-2,-1,2,3,4,5,6,7,8]);
+  const std=e>0?(a+bc+'0'.repeat(e-2)):('0.'+'0'.repeat(-e-1)+a+bc);
+  const toSci=Math.random()<.5,val=+m*Math.pow(10,e);
+  const dir=e>0?`right ${e} places`:`left ${-e} places`;
+  if(toSci)return{unit:'1',topic:'Scientific notation',type:'text',q:`Write in scientific notation: <span class="big mono">${std}</span>`,placeholder:'like 4.57 x 10^-3',hint:'Type x10^ for "× 10 to the". Example: 4.57x10^-3',answerHtml:`<span class="mono">${sci(m,e)}</span>`,
+    steps:[`Move the decimal so one nonzero digit is in front: <span class="mono">${m}</span>`,`The decimal moved ${e>0?'left':'right'} ${Math.abs(e)} places, so the exponent is ${e}.`,e<0?'Numbers smaller than 1 get a negative exponent.':'Numbers bigger than 10 get a positive exponent.',`Answer: <b class="mono">${sci(m,e)}</b>`],
+    check(v){const p=parseNum(v);if(!p||!p.sci)return{ok:false,msg:'Write it as a number times 10 to a power, like 4.57x10^-3.'};
+      if(close(p.m,+m)&&p.e===e)return{ok:true};
+      if(close(p.val,val))return{ok:false,msg:NOT+'Same value, but the number in front must be at least 1 and less than 10.'};
+      if(close(p.m,+m)&&p.e===-e)return{ok:false,msg:NOT+`Check the sign of the exponent. ${e<0?'Numbers smaller than 1 have a negative exponent.':'Big numbers have a positive exponent.'}`};
+      if(close(p.m,+m))return{ok:false,msg:NOT+'Count again how many places the decimal moves.'};
+      return{ok:false,msg:NOT+`Use all the digits in order: ${m}.`}}};
+  return{unit:'1',topic:'Scientific notation',type:'text',q:`Write in standard notation: <span class="big mono">${sci(m,e)}</span>`,placeholder:'The full number',inputmode:'decimal',answerHtml:`<span class="mono">${std}</span>`,
+    steps:[`The exponent is ${e}: move the decimal ${dir}.`,e<0?'A negative exponent means a small number (less than 1).':'A positive exponent means a big number.',`Answer: <b class="mono">${std}</b>`],
+    check(v){const p=parseNum(v);if(!p)return{ok:false,msg:'Type the full number, like 0.00457.'};if(p.sci)return{ok:false,msg:'Write the whole number, without × 10.'};
+      if(close(p.val,val))return{ok:true};
+      if(close(p.val,val*10)||close(p.val,val/10))return{ok:false,msg:NOT+'You moved the decimal one place too far or not far enough.'};
+      if(close(p.val,+m*Math.pow(10,-e)))return{ok:false,msg:NOT+`You moved the decimal the wrong way. ${e<0?'Negative exponent: move left (smaller number).':'Positive exponent: move right (bigger number).'}`};
+      return{ok:false,msg:NOT+`Move the decimal ${dir}.`}}};
+}};
+G.sciMath={unit:'1',topic:'Multiply & divide in sci. notation',make(){
+  const a=ri(11,99)/10,b=ri(11,99)/10,m=ri(-8,8),n=ri(-8,8),mul=Math.random()<.5;
+  let raw=mul?a*b:a/b,E=mul?m+n:m-n,adj='';
+  if(raw>=10){raw/=10;E++;adj=`The front number is 10 or more, so divide it by 10 and add 1 to the exponent.`}
+  else if(raw<1){raw*=10;E--;adj=`The front number is less than 1, so multiply it by 10 and subtract 1 from the exponent.`}
+  let r=+raw.toPrecision(2);if(r>=10){r=1;E++}
+  const rs=r.toFixed(1);
+  const opS=mul?'×':'÷';
+  return{unit:'1',topic:'Multiply & divide in sci. notation',type:'text',q:`Solve. Give the answer in scientific notation with 2 sig figs.<span class="big mono" style="font-size:22px">(${sci(a.toFixed(1),m)}) ${opS} (${sci(b.toFixed(1),n)})</span>`,placeholder:'like 3.4 x 10^5',hint:'Type x10^ for "× 10 to the".',answerHtml:`<span class="mono">${sci(rs,E)}</span>`,
+    steps:[`${mul?'Multiply':'Divide'} the front numbers: ${a.toFixed(1)} ${opS} ${b.toFixed(1)} = ${(mul?a*b:a/b).toFixed(4).replace(/0+$/,'')}`,`${mul?'Add':'Subtract'} the exponents: ${m} ${mul?'+':'−'} ${n<0&&!mul?'('+n+')':n<0?'('+n+')':n} = ${mul?m+n:m-n}`,adj||'The front number is already between 1 and 10.',`Round to 2 sig figs (each starting number has 2): <b class="mono">${sci(rs,E)}</b>`].filter(Boolean),
+    check(v){const p=parseNum(v);if(!p||!p.sci)return{ok:false,msg:'Write it like 3.4x10^5.'};
+      if(p.e===E&&Math.abs(p.m-raw)<=0.051)return{ok:true};
+      if(close(p.val,raw*Math.pow(10,E),0.01))return{ok:false,msg:NOT+'Right value, but the front number must be at least 1 and less than 10.'};
+      if(!mul&&p.e===m+n)return{ok:false,msg:NOT+'When you divide, subtract the exponents.'};
+      if(mul&&p.e===m-n)return{ok:false,msg:NOT+'When you multiply, add the exponents.'};
+      if(p.e===E)return{ok:false,msg:NOT+`The exponent is right. Check the front number: ${a.toFixed(1)} ${opS} ${b.toFixed(1)}.`};
+      return{ok:false,msg:NOT+`${mul?'Multiply the front numbers and add the exponents':'Divide the front numbers and subtract the exponents'}, then adjust so the front number is between 1 and 10.`}}};
+}};
+G.matter={unit:'1',topic:'Element, compound or mixture',make:bankGen('1','Element, compound or mixture',[
+ ['Gold (Au)','Element','One kind of atom.'],['Water (H₂O)','Compound','Two elements chemically bonded in a fixed ratio.'],['Salt water','Mixture','Salt and water are physically mixed and can be separated by evaporating.'],
+ ['Oxygen gas (O₂)','Element','Only oxygen atoms, even though they are paired up.'],['Carbon dioxide (CO₂)','Compound','Carbon and oxygen chemically bonded.'],['Air','Mixture','Nitrogen, oxygen and other gases mixed, not bonded.'],
+ ['Trail mix','Mixture','You can see and pick out the parts (heterogeneous).'],['Table salt (NaCl)','Compound','Sodium and chlorine chemically bonded.'],['Iron (Fe)','Element','One kind of atom.'],
+ ['Sugar (C₁₂H₂₂O₁₁)','Compound','Three elements chemically bonded.'],['Brass','Mixture','An alloy: copper and zinc mixed, not bonded (homogeneous).'],['Helium (He)','Element','One kind of atom.'],
+ ['Italian salad dressing','Mixture','The parts separate when it sits (heterogeneous).'],['Baking soda (NaHCO₃)','Compound','Four elements chemically bonded.']],
+ p=>`Is this an element, a compound, or a mixture?<span class="big">${p}</span>`)};
+G.changes={unit:'1',topic:'Physical or chemical',make(){
+  const ch=[['Ice melting','Physical change','Still water, just a different state.'],['Iron rusting','Chemical change','A new substance (iron oxide) forms.'],['Wood burning','Chemical change','New substances form: ash, carbon dioxide, water.'],['Cutting paper','Physical change','Still paper, just smaller pieces.'],['Baking a cake','Chemical change','The ingredients react; you can\'t un-bake it.'],['Dissolving sugar in water','Physical change','The sugar is still sugar; evaporate the water to get it back.'],['Milk going sour','Chemical change','New substances form (odor change).'],['Boiling water','Physical change','Liquid water becomes water vapor: same substance.'],['Crushing a can','Physical change','Same metal, new shape.'],['Fireworks exploding','Chemical change','Light, heat and new substances are produced.'],['Silver tarnishing','Chemical change','Silver reacts with sulfur to form a new compound.'],['Breaking glass','Physical change','Still glass.'],['Digesting food','Chemical change','Food is broken down into new substances.'],['Freezing juice','Physical change','A change of state only.']];
+  const pr=[['Density','Physical property','You can measure it without changing the substance.'],['Flammability','Chemical property','You only see it when the substance reacts (burns).'],['Boiling point','Physical property','Observed without forming a new substance.'],['Reactivity with acid','Chemical property','Describes how it reacts to make new substances.'],['Color','Physical property','Observed without changing the substance.'],['Ability to rust','Chemical property','Describes a reaction with oxygen.'],['Melting point','Physical property','Observed without forming a new substance.'],['Hardness','Physical property','Measured without changing the substance.']];
+  const isP=Math.random()<.35,b=isP?pr:ch,r=pick(b);
+  return choiceItem({unit:'1',topic:'Physical or chemical',q:`${isP?'Is this a physical or a chemical property?':'Is this a physical or a chemical change?'}<span class="big">${r[0]}</span>`,answer:r[1],wrong:isP?['Physical property','Chemical property']:['Physical change','Chemical change'],steps:[r[2],isP?'Chemical properties describe how a substance reacts to become something new.':'Clues for a chemical change: new substance, gas made, color change, light or heat given off, odor.']});
+}};
+G.qualQuant={unit:'1',topic:'Qualitative or quantitative',make:bankGen('1','Qualitative or quantitative',[
+ ['The solution turned blue.','Qualitative','Describes a quality, with no number.'],['The mass is 12.5 g.','Quantitative','It has a number and a unit.'],['The gas smells like rotten eggs.','Qualitative','Describes a quality, with no number.'],['The temperature rose 8 °C.','Quantitative','It has a number and a unit.'],['The metal is shiny.','Qualitative','Describes a quality, with no number.'],['It took 45 seconds to dissolve.','Quantitative','It has a number and a unit.'],['Bubbles formed.','Qualitative','Describes what was seen, with no number.'],['The volume is 25.0 mL.','Quantitative','It has a number and a unit.']],
+ p=>`Is this observation qualitative or quantitative?<span class="big" style="font-size:22px">“${p}”</span>`)};
+G.accPrec={unit:'1',topic:'Accuracy vs. precision',make(){
+  const T=pick([10.0,25.0,50.0,5.00]),k=ri(0,3),f=x=>x.toFixed(T<10?2:1);
+  const sets=[[T-.1,T,T+.1],[T*1.2-.1,T*1.2,T*1.2+.1],[T*.85,T*1.16,T*.99],[T*.7,T*1.35,T*1.2]];
+  const labels=['Accurate and precise','Precise but not accurate','Accurate but not precise','Neither accurate nor precise'];
+  const data=shuffle(sets[k]).map(f);
+  return choiceItem({unit:'1',topic:'Accuracy vs. precision',q:`The true mass is <b>${f(T)} g</b>. A student measured:<span class="big mono" style="font-size:22px">${data.join(' g, ')} g</span>How would you describe these results?`,answer:labels[k],wrong:labels,
+    steps:['Accuracy: how close the measurements are to the true value (look at the average).','Precision: how close the measurements are to each other.',`Average ≈ ${f(sets[k].reduce((a,b)=>a+b)/3)} g; spread from ${f(Math.min(...sets[k]))} to ${f(Math.max(...sets[k]))} g → <b>${labels[k]}</b>.`]});
+}};
+G.lab={unit:'1',topic:'Lab safety, equipment, method',make:bankGen('1','Lab safety, equipment, method',[
+ ['Tall, narrow cylinder with markings, used to measure liquid volume.','Graduated cylinder'],['Long tube with a stopcock that delivers exact, adjustable volumes.','Buret'],['Cone-shaped flask you can swirl without spilling.','Erlenmeyer flask'],['Small heat-proof cup for heating solids to very high temperatures.','Crucible'],['Measures mass.','Electronic balance'],['Wide container with a spout, used to hold and roughly measure liquids.','Beaker'],
+ ['Gas burner used for heating.','Bunsen burner'],['Holds a hot test tube so you don\'t burn your hand.','Test tube holder']],
+ p=>`Which piece of lab equipment is this?<span class="big" style="font-size:20px">${p}</span>`)};
+G.method={unit:'1',topic:'Lab safety, equipment, method',make:bankGen('1','Lab safety, equipment, method',[
+ ['A student tests how water temperature affects how fast sugar dissolves. What is the water temperature?','Independent variable','The variable you change on purpose.'],
+ ['In the same experiment, what is the time it takes the sugar to dissolve?','Dependent variable','The variable you measure; it depends on what you changed.'],
+ ['In the same experiment, the amount of sugar and water stays the same each time. These are…','Controlled variables (constants)','Kept the same so the test is fair.'],
+ ['A testable, if-then prediction is a…','Hypothesis','A testable explanation or prediction.'],
+ ['A well-tested explanation supported by many experiments is a…','Theory','Theories explain why; they are supported by lots of evidence.'],
+ ['A statement that describes what always happens, without explaining why, is a…','Scientific law','Laws describe; theories explain.']],
+ p=>`<span style="font-size:17px">${p}</span>`)};
+G.safety={unit:'1',topic:'Lab safety, equipment, method',make(){
+  const b=[['You splash a chemical in your eye. What do you do first?','Rinse at the eyewash for 15 minutes and tell the teacher',['Rub it gently and keep working','Wait to see if it stings','Wipe it with a paper towel']],
+   ['How should you smell a chemical?','Wave (waft) the vapor toward your nose with your hand',['Put your nose right over it','Don\'t smell it; taste it instead','Take a deep breath over the container']],
+   ['How do you mix acid and water?','Add the acid slowly to the water',['Add the water to the acid','Pour them in at the same time','Order doesn\'t matter']],
+   ['You break a glass beaker. What do you do?','Tell the teacher and use a brush and dustpan',['Pick up the pieces with your hands','Throw it in the regular trash right away','Leave it for the next class']],
+   ['When heating a test tube, where should the opening point?','Away from you and everyone else',['Toward you so you can watch','Straight up at the ceiling light','Toward your lab partner']]];
+  const r=pick(b);return choiceItem({unit:'1',topic:'Lab safety, equipment, method',q:r[0],answer:r[1],wrong:r[2]});
+}};
+
+/* ---------- Unit 2 ---------- */
+const LAD=['k','h','da','','d','c','m'],LADN=['kilo','hecto','deka','base','deci','centi','milli'];
+G.metric={unit:'2',topic:'Metric conversions',make(){
+  const u=pick(['m','g','L']);let i=ri(0,6),j=ri(0,6);while(j===i)j=ri(0,6);
+  const v=String(+(ri(1,999)/Math.pow(10,ri(0,2))).toFixed(2));
+  const k=j-i,ans=shiftDec(v,k);
+  const lad=LAD.map((p,x)=>`<span class="${x===i?'a':x===j?'b':''}">${p||u}</span>`).join('');
+  return{unit:'2',topic:'Metric conversions',type:'text',q:`Convert <span class="big mono">${v} ${LAD[i]}${u} = ? ${LAD[j]}${u}</span>`,placeholder:`Number of ${LAD[j]}${u}`,inputmode:'decimal',answerHtml:`<span class="mono">${ans} ${LAD[j]}${u}</span>`,
+    steps:[`King Henry Drank Dark Chocolate Milk: kilo, hecto, deka, <i>base</i>, deci, centi, milli.<div class="ladder">${lad}</div>`,`From ${LADN[i]==='base'?'the base unit':LADN[i]} to ${LADN[j]==='base'?'the base unit':LADN[j]} is ${Math.abs(k)} step${Math.abs(k)>1?'s':''} to the ${k>0?'right':'left'}.`,`Move the decimal ${Math.abs(k)} place${Math.abs(k)>1?'s':''} ${k>0?'right (smaller unit, bigger number)':'left (bigger unit, smaller number)'}.`,`Answer: <b class="mono">${ans} ${LAD[j]}${u}</b>`],
+    check(x){const p=parseNum(x);if(!p)return{ok:false,msg:'Type a number.'};if(close(p.val,+ans))return{ok:true};
+      if(close(p.val,+shiftDec(v,-k)))return{ok:false,msg:NOT+(k>0?'Going to a smaller unit makes the number bigger: move the decimal right.':'Going to a bigger unit makes the number smaller: move the decimal left.')};
+      for(let d=-3;d<=3;d++)if(d&&close(p.val,+shiftDec(v,k+d)))return{ok:false,msg:NOT+`Count the steps again: it is ${Math.abs(k)} steps on the ladder.`};
+      return{ok:false,msg:NOT+`Move the decimal ${Math.abs(k)} place${Math.abs(k)>1?'s':''} ${k>0?'right':'left'}.`}}};
+}};
+G.siUnits={unit:'2',topic:'SI base units',make(){
+  const b=[['mass','kilogram (kg)',['gram (g)','pound (lb)','newton (N)']],['length','meter (m)',['centimeter (cm)','foot (ft)','kilometer (km)']],['time','second (s)',['minute (min)','hour (h)','millisecond (ms)']],['temperature','kelvin (K)',['degree Celsius (°C)','degree Fahrenheit (°F)','joule (J)']],['amount of substance','mole (mol)',['gram (g)','liter (L)','molecule']],['electric current','ampere (A)',['volt (V)','watt (W)','ohm (Ω)']]];
+  const r=pick(b);return choiceItem({unit:'2',topic:'SI base units',q:`What is the SI base unit for <b>${r[0]}</b>?`,answer:r[1],wrong:r[2],steps:[r[0]==='mass'?'Careful: the SI base unit for mass is the kilogram, not the gram.':r[0]==='temperature'?'Careful: the SI base unit for temperature is the kelvin, not °C.':`The SI base unit for ${r[0]} is the ${r[1]}.`]});
+}};
+
+/* ---------- Chapter 3 ---------- */
+const EL=[[1,'H','hydrogen',[1,2,3],1],[2,'He','helium',[4],0],[3,'Li','lithium',[7,6],1],[6,'C','carbon',[12,13,14],0],[7,'N','nitrogen',[14,15],-3],[8,'O','oxygen',[16,18],-2],[9,'F','fluorine',[19],-1],[11,'Na','sodium',[23],1],[12,'Mg','magnesium',[24,25,26],2],[13,'Al','aluminum',[27],3],[15,'P','phosphorus',[31],-3],[16,'S','sulfur',[32,34],-2],[17,'Cl','chlorine',[35,37],-1],[19,'K','potassium',[39,41],1],[20,'Ca','calcium',[40,44],2],[26,'Fe','iron',[56,54],3],[29,'Cu','copper',[63,65],2],[30,'Zn','zinc',[64,66],2],[35,'Br','bromine',[79,81],-1],[47,'Ag','silver',[107,109],1],[53,'I','iodine',[127],-1],[92,'U','uranium',[235,238],0]];
+G.pne={unit:'3',topic:'Protons, neutrons, electrons',make(){
+  const e=pick(EL),A=pick(e[3]),ion=e[4]&&Math.random()<.5?e[4]:0,Z=e[0];
+  const hy=Math.random()<.35&&!ion;
+  const sym=hy?`<span class="big">${cap(e[2])}-${A}</span>`:`<span class="big"><span class="iso"><span>${A}</span><span>${Z}</span></span>${e[1]}${ion?chg(ion):''}</span>`;
+  const p=Z,n=A-Z,el=Z-ion;
+  return{unit:'3',topic:'Protons, neutrons, electrons',type:'multi',q:`How many protons, neutrons and electrons?${sym}${hy?'':`<span class="hint">Top number: mass number. Bottom number: atomic number.</span>`}`,fields:['Protons','Neutrons','Electrons'],
+    answerHtml:`${p} protons, ${n} neutrons, ${el} electrons`,
+    steps:[`Protons = atomic number = <b>${p}</b>`,`Neutrons = mass number − protons = ${A} − ${p} = <b>${n}</b>`,ion?`Electrons: the charge is ${ion>0?'+':'−'}${Math.abs(ion)}, so the atom ${ion>0?'lost':'gained'} ${Math.abs(ion)}: ${p} ${ion>0?'−':'+'} ${Math.abs(ion)} = <b>${el}</b>`:`Electrons = protons in a neutral atom = <b>${el}</b>`],
+    check(v){const x=v.map(s=>parseInt(s,10));if(x.some(isNaN))return{ok:false,msg:'Fill in all three boxes.'};
+      if(x[0]===p&&x[1]===n&&x[2]===el)return{ok:true};
+      if(x[0]!==p)return{ok:false,msg:NOT+'Protons always equal the atomic number.'};
+      if(x[1]===A)return{ok:false,msg:NOT+'Neutrons = mass number − atomic number.'};
+      if(x[1]!==n)return{ok:false,msg:NOT+`Check the neutrons: ${A} − ${p}.`};
+      if(ion&&x[2]===p)return{ok:false,msg:NOT+'This is an ion, so electrons don\'t equal protons. Use the charge.'};
+      if(ion&&x[2]===p+ion)return{ok:false,msg:NOT+'Flip it: a positive ion LOST electrons; a negative ion GAINED electrons.'};
+      return{ok:false,msg:NOT+'Check the electrons.'}}};
+}};
+const ISO=[['chlorine','Cl',[[34.969,75.78],[36.966,24.22]]],['copper','Cu',[[62.930,69.15],[64.928,30.85]]],['boron','B',[[10.013,19.9],[11.009,80.1]]],['bromine','Br',[[78.918,50.69],[80.916,49.31]]],['lithium','Li',[[6.015,7.59],[7.016,92.41]]],['gallium','Ga',[[68.926,60.11],[70.925,39.89]]],['silver','Ag',[[106.905,51.84],[108.905,48.16]]],['magnesium','Mg',[[23.985,78.99],[24.986,10.00],[25.983,11.01]]]];
+G.atomicMass={unit:'3',topic:'Average atomic mass',make(){
+  let name,sym,iso;
+  if(Math.random()<.5){[name,sym,iso]=pick(ISO)}else{name='element X';sym='X';const m=ri(20,80),a=+(ri(100,900)/10).toFixed(1);iso=[[m+.98,a],[m+2.97,+(100-a).toFixed(1)]]}
+  const parts=iso.map(([m,p])=>m*p/100),ans=parts.reduce((a,b)=>a+b),A=ans.toFixed(2);
+  const rows=iso.map(([m,p],i)=>`<tr><td>${m.toFixed(3)}</td><td>${p}%</td></tr>`).join('');
+  return{unit:'3',topic:'Average atomic mass',type:'text',q:`Find the average atomic mass of <b>${name}</b>.<table class="mono" style="margin-top:8px"><tr><th>Isotope mass (amu)</th><th>Abundance</th></tr>${rows}</table>`,placeholder:'amu, to 2 decimal places',inputmode:'decimal',answerHtml:`<span class="mono">${A} amu</span>`,
+    steps:['Change each percent to a decimal (divide by 100).',`Multiply each mass by its decimal: ${iso.map(([m,p],i)=>`${m.toFixed(3)} × ${(p/100).toFixed(4).replace(/0+$/,'')} = ${parts[i].toFixed(3)}`).join('; ')}`,`Add them: <b class="mono">${A} amu</b>`,'Check: the answer should be closest to the most common isotope.'],
+    check(v){const p=parseNum(v.replace(/amu|u/gi,''));if(!p)return{ok:false,msg:'Type a number.'};
+      if(Math.abs(p.val-ans)<=0.02)return{ok:true};
+      const avg=iso.reduce((a,[m])=>a+m,0)/iso.length;
+      if(Math.abs(p.val-avg)<=0.05)return{ok:false,msg:NOT+'That\'s a plain average. Weight each mass by how common it is.'};
+      if(Math.abs(p.val-ans*100)<=2)return{ok:false,msg:NOT+'Change the percents to decimals first (75.78% → 0.7578).'};
+      return{ok:false,msg:NOT+'Multiply each mass by its abundance as a decimal, then add.'}}};
+}};
+const MG=[['H',1,1,'hydrogen'],['Li',1,3,'lithium'],['Na',1,11,'sodium'],['K',1,19,'potassium'],['Be',2,4,'beryllium'],['Mg',2,12,'magnesium'],['Ca',2,20,'calcium'],['B',13,5,'boron'],['Al',13,13,'aluminum'],['C',14,6,'carbon'],['Si',14,14,'silicon'],['N',15,7,'nitrogen'],['P',15,15,'phosphorus'],['O',16,8,'oxygen'],['S',16,16,'sulfur'],['F',17,9,'fluorine'],['Cl',17,17,'chlorine'],['Br',17,35,'bromine'],['I',17,53,'iodine'],['Ne',18,10,'neon'],['Ar',18,18,'argon']];
+G.valence={unit:'3',topic:'Valence electrons & ions',make(){
+  const e=pick(MG.filter(x=>x[0]!=='H')),g=e[1],ve=g>12?g-10:g;
+  const t=ri(0,2);
+  if(t===0)return{unit:'3',topic:'Valence electrons & ions',type:'text',q:`How many valence electrons does <b>${e[3]} (${e[0]})</b> have?`,placeholder:'A number',inputmode:'numeric',answerHtml:String(ve),
+    steps:['Valence electrons are the electrons in the outermost energy level.',`${cap(e[3])} is in group ${g}. ${g>12?`For groups 13–18, subtract 10: ${g} − 10 = ${ve}.`:`Groups 1 and 2: the group number.`}`,`That's also the number of dots in its Lewis dot structure: <b>${ve}</b>.`],
+    check(v){const n=parseInt(v,10);if(n===ve)return{ok:true};if(n===e[2])return{ok:false,msg:NOT+'That\'s the total number of electrons. Valence means only the outer level.'};return{ok:false,msg:NOT+'Use the group number (for groups 13–18, subtract 10).'}}};
+  if(t===1){const c=ve===8?0:ve<=3?ve:ve-8,lab=c===0?'No ion (stable already)':(c>0?'+':'−')+Math.abs(c);
+    const pool=['+1','+2','+3','−3','−2','−1','No ion (stable already)'];
+    return choiceItem({unit:'3',topic:'Valence electrons & ions',q:`What charge does a <b>${e[3]}</b> ion usually have?`,answer:lab,wrong:shuffle(pool),steps:[`${cap(e[3])} has ${ve} valence electron${ve>1?'s':''}.`,ve===8?'A full outer level of 8: noble gases don\'t form ions.':ve<=3?`Metals lose electrons to reach a full level: losing ${ve} gives ${lab}. Positive ions are cations.`:`Nonmetals gain electrons to reach 8: gaining ${8-ve} gives ${lab}. Negative ions are anions.`,'Atoms gain or lose electrons to get a full outer level, like the nearest noble gas.']})}
+  const isC=ve<=3,lab=ve===8?'Neither: it is already stable':isC?`Lose ${ve} → cation`:`Gain ${8-ve} → anion`;
+  return choiceItem({unit:'3',topic:'Valence electrons & ions',q:`To become stable, a <b>${e[3]}</b> atom will…`,answer:lab,wrong:shuffle(['Lose 1 → cation','Lose 2 → cation','Lose 3 → cation','Gain 1 → anion','Gain 2 → anion','Gain 3 → anion','Neither: it is already stable']),steps:[`${cap(e[3])} has ${ve} valence electrons.`,'It is easier to lose a few electrons (metals) or gain a few (nonmetals) to reach a full outer level of 8.','Losing electrons makes a positive cation; gaining makes a negative anion.']});
+}};
+G.models={unit:'3',topic:'Atomic models',make(){
+  if(Math.random()<.3)return{unit:'3',topic:'Atomic models',type:'order',q:'Put the atomic models in order, oldest first. Tap them in order.',items:['Dalton','Thomson','Rutherford','Bohr','Quantum (electron cloud)'],answerHtml:'Dalton → Thomson → Rutherford → Bohr → Quantum (electron cloud)',
+    steps:['Dalton (1803): solid, indivisible spheres.','Thomson (1897): discovered the electron; “plum pudding.”','Rutherford (1911): gold foil experiment; tiny dense positive nucleus.','Bohr (1913): electrons in fixed energy levels.','Quantum mechanical (1920s): electrons in orbitals, an “electron cloud.”']};
+  return bankGen('3','Atomic models',[
+   ['Atoms are solid, indivisible spheres.','Dalton','Dalton\'s model (early 1800s).'],['Discovered the electron with cathode rays; “plum pudding” model.','Thomson','Negative electrons spread through a positive sphere.'],['Gold foil experiment: most of the atom is empty space with a small, dense, positive nucleus.','Rutherford','Some alpha particles bounced back off the nucleus.'],['Electrons travel in fixed energy levels (orbits) around the nucleus.','Bohr','Electrons can jump between levels by gaining or losing energy.'],['Electrons are found in orbitals: regions of probability, an “electron cloud.”','Schrödinger (quantum model)','The current model.']],
+   p=>`Whose model or discovery is this?<span class="big" style="font-size:20px">${p}</span>`)();
+}};
+G.isotopes={unit:'3',topic:'Protons, neutrons, electrons',make:bankGen('3','Protons, neutrons, electrons',[
+ ['Isotopes of the same element have the same number of protons but a different number of…','neutrons'],['The atomic number tells you the number of…','protons'],['Protons and neutrons are found in the…','nucleus'],['Electrons are found…','outside the nucleus, in energy levels'],['The mass number is the number of protons plus…','neutrons']],p=>p)};
+/* ---------- Unit 4 ---------- */
+const SYM=['','H','He','Li','Be','B','C','N','O','F','Ne','Na','Mg','Al','Si','P','S','Cl','Ar','K','Ca','Sc','Ti','V','Cr','Mn','Fe','Co','Ni','Cu','Zn','Ga','Ge','As','Se','Br','Kr'];
+const NAME=['','hydrogen','helium','lithium','beryllium','boron','carbon','nitrogen','oxygen','fluorine','neon','sodium','magnesium','aluminum','silicon','phosphorus','sulfur','chlorine','argon','potassium','calcium','scandium','titanium','vanadium','chromium','manganese','iron','cobalt','nickel','copper','zinc','gallium','germanium','arsenic','selenium','bromine','krypton'];
+const SUBS=[['1s',2],['2s',2],['2p',6],['3s',2],['3p',6],['4s',2],['3d',10],['4p',6]];
+const NG={He:2,Ne:10,Ar:18,Kr:36};
+function cfg(Z){const out=[];let left=Z;for(const[s,c]of SUBS){if(left<=0)break;const k=Math.min(c,left);out.push([s,k]);left-=k}return out}
+const cfgH=l=>l.map(([s,k])=>`${s}<sup>${k}</sup>`).join(' ');
+function parseCfg(v){
+  v=plainDigits(v);let core=null;const cm=v.match(/\[\s*([A-Za-z]{2})\s*\]/);
+  if(cm){core=cap(cm[1].toLowerCase());v=v.replace(cm[0],' ')}
+  const map={},order=[];const re=/(\d)\s*([spdf])\s*\^?\s*(\d+)/gi;let m,rest=v;
+  while((m=re.exec(v))){const k=m[1]+m[2].toLowerCase();map[k]=(map[k]||0)+ +m[3];order.push(k)}
+  rest=rest.replace(re,'').replace(/[\s,]/g,'');
+  return{core,map,order,junk:rest.length>0};
+}
+const CAPS={s:2,p:6,d:10,f:14};
+function cfgCheck(v,Z,wantCore){
+  const p=parseCfg(v);if(p.junk||(!p.order.length&&!p.core))return{ok:false,msg:'Write it like 1s2 2s2 2p6 (spaces between sublevels).'};
+  const corr={};cfg(Z).forEach(([s,k])=>corr[s]=k);
+  const map={...p.map};
+  if(p.core){if(!(p.core in NG))return{ok:false,msg:'Only noble gases go in brackets: [He], [Ne], [Ar], [Kr].'};cfg(NG[p.core]).forEach(([s,k])=>map[s]=(map[s]||0)+k)}
+  for(const s in p.map)if(p.map[s]>CAPS[s[1]])return{ok:false,msg:NOT+`A ${s[1]} sublevel holds at most ${CAPS[s[1]]} electrons (s 2, p 6, d 10).`};
+  const tot=Object.values(map).reduce((a,b)=>a+b,0);
+  if(tot!==Z)return{ok:false,msg:NOT+`Your electrons add up to ${tot}, but ${NAME[Z]} has ${Z}.`};
+  const same=Object.keys({...map,...corr}).every(s=>(map[s]||0)===(corr[s]||0));
+  if(!same)return{ok:false,msg:NOT+'Right total, but follow the filling order: 1s 2s 2p 3s 3p 4s 3d 4p. Fill each sublevel before the next.'};
+  if(wantCore){const want=Object.keys(NG).filter(g=>NG[g]<Z).pop();if(p.core!==want)return{ok:false,msg:NOT+`Use the noble gas just before ${NAME[Z]}: [${want}].`}}
+  return{ok:true};
+}
+const Z36=()=>{let z;do{z=ri(1,36)}while(z===24||z===29);return z};
+G.config={unit:'4',topic:'Electron configurations',make(){
+  const Z=Z36(),c=cfg(Z);
+  return{unit:'4',topic:'Electron configurations',type:'text',mono:true,q:`Write the full electron configuration for <b>${NAME[Z]} (${SYM[Z]})</b>, atomic number ${Z}.`,placeholder:'like 1s2 2s2 2p6',hint:'Type the electron count after each sublevel: 1s2 2s2 2p6…',preview:v=>{const p=parseCfg(v);return p.order.length?cfgH(p.order.map(s=>[s,p.map[s]])):''},answerHtml:`<span class="mono">${cfgH(c)}</span>`,
+    steps:[`${cap(NAME[Z])} has ${Z} electrons.`,'Filling order (Aufbau): 1s 2s 2p 3s 3p 4s 3d 4p. s holds 2, p holds 6, d holds 10.',`Answer: <b class="mono">${cfgH(c)}</b>`],
+    check:v=>cfgCheck(v,Z,false)};
+}};
+G.nobleGas={unit:'4',topic:'Noble gas shortcut',make(){
+  let Z;do{Z=Z36()}while(Z<3||Z in{2:1,10:1,18:1,36:1});
+  const core=Object.keys(NG).filter(g=>NG[g]<Z).pop(),rest=cfg(Z).slice(cfg(NG[core]).length);
+  return{unit:'4',topic:'Noble gas shortcut',type:'text',mono:true,q:`Write the noble gas shortcut configuration for <b>${NAME[Z]} (${SYM[Z]})</b>, atomic number ${Z}.`,placeholder:'like [Ne] 3s2 3p4',hint:'Put the noble gas in square brackets, then the rest.',preview:v=>{const p=parseCfg(v);return(p.core?`[${esc(p.core)}] `:'')+cfgH(p.order.map(s=>[s,p.map[s]]))},answerHtml:`<span class="mono">[${core}] ${cfgH(rest)}</span>`,
+    steps:[`The noble gas before ${NAME[Z]} is ${core} (${NG[core]} electrons).`,`${Z} − ${NG[core]} = ${Z-NG[core]} electrons left to place.`,`Answer: <b class="mono">[${core}] ${cfgH(rest)}</b>`],
+    check:v=>cfgCheck(v,Z,true)};
+}};
+function boxes(sub,arr){return`<div class="sl"><div class="bx">${arr.map(a=>`<div class="box">${a}</div>`).join('')}</div>${sub}</div>`}
+function pBoxes(k){const b=['','',''];for(let i=0;i<k;i++){if(i<3)b[i]='↑';else b[i-3]='⇅'}return b}
+G.orbital={unit:'4',topic:'Orbital diagrams',make(){
+  const Z=pick([6,7,8,14,15,16,5,9,13,17]),per=Z>10?3:2,k=Z-(per===2?4:12);
+  const pre=per===2?boxes('1s',['⇅']):'<div class="sl" style="font-size:16px;color:var(--ink);padding-bottom:22px">[Ne]</div>';
+  const d=(s,p)=>`<div class="orb">${pre}${boxes(per+'s',s)}${boxes(per+'p',p)}</div>`;
+  const right=d(['⇅'],pBoxes(k)),opts=[];
+  if(k>=2&&k<=4){const h=k===2?['⇅','','']:k===3?['⇅','↑','']:['⇅','⇅',''];opts.push([d(['⇅'],h),'Hund\'s rule'])}
+  opts.push([d(['↑↑'],pBoxes(k)),'the Pauli exclusion principle']);
+  if(k<6)opts.push([d(['↑'],pBoxes(k+1)),'the Aufbau principle']);
+  const wrong=opts.map(o=>o[0]);
+  const it=choiceItem({unit:'4',topic:'Orbital diagrams',q:`Which orbital diagram is correct for <b>${NAME[Z]}</b> (${Z} electrons)?`,answer:right,wrong,steps:['Aufbau: fill the lowest energy sublevel first (2s before 2p).','Pauli: at most 2 electrons per box, with opposite spins (⇅, never ↑↑).','Hund\'s rule: in p, put one arrow in each box before pairing any.']});
+  it.why=Object.fromEntries(opts.map(o=>[o[0],`That one breaks ${o[1]}.`]));return it;
+}};
+G.quantum={unit:'4',topic:'Orbitals & quantum numbers',make(){
+  const t=ri(0,5);
+  if(t===0){const s=pick(['s','p','d','f']);return choiceItem({unit:'4',topic:'Orbitals & quantum numbers',q:`How many electrons can a <b>${s}</b> sublevel hold?`,answer:String(CAPS[s]),wrong:['2','6','10','14','8','18'],steps:[`${s} has ${CAPS[s]/2} orbital${s==='s'?'':'s'}, and each orbital holds 2 electrons: ${CAPS[s]/2} × 2 = ${CAPS[s]}.`]})}
+  if(t===1){const s=pick(['s','p','d','f']);return choiceItem({unit:'4',topic:'Orbitals & quantum numbers',q:`How many orbitals are in a <b>${s}</b> sublevel?`,answer:String(CAPS[s]/2),wrong:['1','3','5','7','2','6'],steps:['s: 1 orbital, p: 3, d: 5, f: 7.']})}
+  if(t===2){const n=ri(1,4);return choiceItem({unit:'4',topic:'Orbitals & quantum numbers',q:`What is the most electrons energy level <b>n = ${n}</b> can hold?`,answer:String(2*n*n),wrong:['2','8','18','32','16','4'],steps:[`Use 2n²: 2 × ${n}² = ${2*n*n}.`,`Level ${n} has ${['','s','s and p','s, p and d','s, p, d and f'][n]} sublevels.`]})}
+  if(t===3)return choiceItem({unit:'4',topic:'Orbitals & quantum numbers',q:'In <b class="mono">3p</b>, what does the <b>3</b> tell you?',answer:'The energy level (and distance from the nucleus)',wrong:['The shape of the orbital','The number of electrons','The number of orbitals'],steps:['The number is the energy level: higher numbers are farther from the nucleus.','The letter is the shape: s is a sphere, p is a dumbbell.']});
+  if(t===4){const s=pick(['s','p']);return choiceItem({unit:'4',topic:'Orbitals & quantum numbers',q:`What is the shape of a <b>${s}</b> orbital?`,answer:s==='s'?'Sphere':'Dumbbell (figure 8)',wrong:['Sphere','Dumbbell (figure 8)','Cloverleaf','Flat ring'],steps:['s orbitals are spheres; p orbitals are dumbbells pointing along x, y and z.']})}
+  const sets=[];const ok=()=>{const n=ri(1,4),l=ri(0,n-1),ml=ri(-l,l);return`n=${n}, l=${l}, mₗ=${ml}, mₛ=${pick(['+½','−½'])}`};
+  const n=ri(1,3),badT=ri(0,2);let bad,why;
+  if(badT===0){bad=`n=${n}, l=${n}, mₗ=0, mₛ=+½`;why=`l must be less than n (l can be 0 to ${n-1}).`}
+  else if(badT===1){bad=`n=3, l=1, mₗ=2, mₛ=−½`;why='mₗ must be between −l and +l (for l = 1: −1, 0, +1).'}
+  else{bad=`n=2, l=0, mₗ=0, mₛ=+1`;why='mₛ (spin) can only be +½ or −½.'}
+  while(sets.length<3){const s=ok();if(!sets.includes(s))sets.push(s)}
+  return choiceItem({unit:'4',topic:'Orbitals & quantum numbers',q:'Which set of quantum numbers is <b>not</b> allowed?',answer:bad,wrong:sets,steps:['n (energy level): 1, 2, 3…','l (sublevel): 0 to n − 1 (0 = s, 1 = p, 2 = d).','mₗ (orbital): −l to +l.','mₛ (spin): +½ or −½.',why]});
+}};
+G.isoelectronic={unit:'4',topic:'Isoelectronic',make(){
+  const t=pick(['Ne','Ar']),n=NG[t];
+  const ions=[['N','3−',10],['O','2−',10],['F','−',10],['Na','+',10],['Mg','2+',10],['Al','3+',10],['P','3−',18],['S','2−',18],['Cl','−',18],['K','+',18],['Ca','2+',18]];
+  const others=[['Na','',11],['Mg','',12],['Cl','',17],['K','',19],['O','',8],['F','',9],['Ca','',20],['S','',16],['Li','+',2],['Br','−',36],['Ca','+',19],['O','−',9],['Na','2+',9]];
+  const sh=([s,c])=>s+(c?`<sup>${c}</sup>`:'');
+  const r=pick(ions.filter(x=>x[2]===n)),w=shuffle(others.filter(x=>x[2]!==n)).slice(0,3);
+  return choiceItem({unit:'4',topic:'Isoelectronic',q:`Which one is <b>isoelectronic</b> with ${t} (${n} electrons)?`,answer:sh(r),wrong:w.map(sh),steps:['Isoelectronic means having the same number of electrons (same electron configuration).',`${sh(r)}: ${NAME[SYM.indexOf(r[0])]} has ${SYM.indexOf(r[0])} electrons, and the ${r[1]} charge makes ${n}.`,...w.map(x=>`${sh(x)} has ${x[2]} electrons.`)]});
+}};
+
+/* ---------- Unit 5 ---------- */
+const PT={Li:[128,.98,520,'s'],Be:[96,1.57,900,'s'],B:[84,2.04,801,'p'],C:[76,2.55,1086,'p'],N:[71,3.04,1402,'p'],O:[66,3.44,1314,'p'],F:[57,3.98,1681,'p'],Na:[166,.93,496,'s'],Mg:[141,1.31,738,'s'],Al:[121,1.61,578,'p'],Si:[111,1.90,787,'p'],P:[107,2.19,1012,'p'],S:[105,2.58,1000,'p'],Cl:[102,3.16,1251,'p'],K:[203,.82,419,'s'],Rb:[220,.82,403,'s'],Ca:[176,1.00,590,'s'],Sr:[195,.95,550,'s'],Se:[120,2.55,941,'p'],Br:[120,2.96,1140,'p'],I:[139,2.66,1008,'p']};
+G.trend={unit:'5',topic:'Periodic trends',make(){
+  const prop=ri(0,2),P=['atomic radius','electronegativity','ionization energy'][prop],U=['pm','(Pauling)','kJ/mol'][prop];
+  const sets=[['period',['Li','Be','B','C','N','O','F']],['period',['Na','Mg','Al','Si','P','S','Cl']],['group',['Li','Na','K','Rb']],['group',['Be','Mg','Ca','Sr']],['group',['O','S','Se']],['group',['F','Cl','Br','I']]];
+  let els;for(;;){const s=pick(sets);els=shuffle(s[1]).slice(0,s[0]==='group'?Math.min(3+ri(0,1),s[1].length):ri(3,4));
+    if(prop===2&&s[0]==='period'&&[['Be','B'],['N','O'],['Mg','Al'],['P','S']].some(([a,b])=>els.includes(a)&&els.includes(b)))continue;
+    if(prop===1&&els.includes('K')&&els.includes('Rb'))continue;
+    if(prop===0&&els.includes('Se')&&els.includes('Br'))continue;var kind=s[0];break}
+  const order=els.slice().sort((a,b)=>PT[b][prop]-PT[a][prop]);
+  const why=[kind==='period'?'Across a period, atomic radius gets smaller: more protons pull the electrons in tighter.':'Down a group, atomic radius gets bigger: each row adds an energy level.',
+   kind==='period'?'Across a period, electronegativity increases: atoms closer to a full level pull harder on shared electrons.':'Down a group, electronegativity decreases: the outer electrons are farther from the nucleus.',
+   kind==='period'?'Across a period, ionization energy increases: electrons are held more tightly.':'Down a group, ionization energy decreases: outer electrons are farther away and easier to remove.'][prop];
+  return{unit:'5',topic:'Periodic trends',type:'order',q:`Rank by <b>${P}</b>, ${prop===0?'largest':'highest'} first. Tap them in order.`,items:els,tiles:true,answer:order,answerHtml:order.join(' &gt; '),
+    steps:[why,`<table class="mono"><tr><th>Element</th><th>${cap(P)} ${U}</th></tr>${order.map(e=>`<tr><td>${e}</td><td>${PT[e][prop]}</td></tr>`).join('')}</table>`]};
+}};
+G.groups={unit:'5',topic:'Groups & classification',make(){
+  const t=ri(0,3);
+  if(t===0){const G5=[['Alkali metals',['Li','Na','K','Rb','Cs'],'Group 1: 1 valence electron, very reactive metals.'],['Alkaline earth metals',['Be','Mg','Ca','Sr','Ba'],'Group 2: 2 valence electrons, reactive metals.'],['Transition metals',['Fe','Cu','Zn','Ni','Ag','Au','Cr','Mn'],'Groups 3–12, the d-block.'],['Halogens',['F','Cl','Br','I'],'Group 17: 7 valence electrons, very reactive nonmetals.'],['Noble gases',['He','Ne','Ar','Kr','Xe'],'Group 18: full outer level, very unreactive.']];
+    const g=pick(G5),e=pick(g[1]);return choiceItem({unit:'5',topic:'Groups & classification',q:`Which family is <b>${e}</b> in?`,answer:g[0],wrong:G5.map(x=>x[0]),max:5,steps:[g[2]]})}
+  if(t===1){const C=[['Metal',['Na','Fe','Al','Ca','Cu','Pb','Sn','Mg','K','Zn'],'Metals are on the left of the stair-step line: shiny, conduct heat and electricity, malleable.'],['Nonmetal',['C','N','O','P','S','Se','Cl','F','H','Br'],'Nonmetals are on the right of the stair-step line (plus hydrogen): dull, brittle, poor conductors.'],['Metalloid',['B','Si','Ge','As','Sb','Te'],'Metalloids sit along the stair-step line and have properties of both.']];
+    const c=pick(C),e=pick(c[1]);return choiceItem({unit:'5',topic:'Groups & classification',q:`Is <b>${e}</b> a metal, a nonmetal, or a metalloid?`,answer:c[0],wrong:['Metal','Nonmetal','Metalloid'],steps:[c[2]]})}
+  if(t===2){const r=Math.random()<.5;return choiceItem({unit:'5',topic:'Groups & classification',q:`What are the <b>${r?'horizontal rows':'vertical columns'}</b> of the periodic table called?`,answer:r?'Periods':'Groups (families)',wrong:['Periods','Groups (families)','Blocks','Series'],steps:['Rows across are periods. Columns down are groups, also called families.','Elements in the same group have the same number of valence electrons, so they act alike.']})}
+  const D=[['Has 7 valence electrons and is the most reactive group of nonmetals.','Halogens'],['Has a full outer level and almost never reacts.','Noble gases'],['Has 1 valence electron; soft metals that react strongly with water.','Alkali metals'],['Has 2 valence electrons; reactive, but less than group 1.','Alkaline earth metals'],['The d-block metals in the middle of the table.','Transition metals']];
+  const d=pick(D);return choiceItem({unit:'5',topic:'Groups & classification',q:`Which family is this?<span class="big" style="font-size:19px">${d[0]}</span>`,answer:d[1],wrong:D.map(x=>x[1]),max:5});
+}};
+G.trendDefs={unit:'5',topic:'Trend definitions',make(){
+  const b=[['What is ionization energy?','The energy needed to remove an electron from an atom'],['What is electronegativity?','How strongly an atom attracts electrons in a bond'],['How is atomic radius measured?','Half the distance between the nuclei of two bonded identical atoms'],['Which element has the highest electronegativity?','Fluorine'],['Which corner of the periodic table has the largest atoms?','Bottom left'],['Going down a group, ionization energy…','Decreases'],['Going across a period (left to right), atomic radius…','Decreases'],['Going across a period, electronegativity…','Increases']];
+  const r=pick(b);const pools={def:b.slice(0,3).map(x=>x[1]),el:['Fluorine','Cesium','Helium','Oxygen'],c:['Bottom left','Top right','Top left','Bottom right'],dir:['Increases','Decreases','Stays the same']};
+  const w=b.indexOf(r)<3?pools.def.concat(['The energy released when an atom gains an electron']):r[1]==='Fluorine'?pools.el:r[1]==='Bottom left'?pools.c:pools.dir;
+  return choiceItem({unit:'5',topic:'Trend definitions',q:r[0],answer:r[1],wrong:w,steps:['Radius: bigger down a group, smaller across a period.','Ionization energy and electronegativity: smaller down a group, bigger across a period (fluorine is the most electronegative).']});
+}};
+
+/* ---------- Unit 6 ---------- */
+G.ionicCov={unit:'6',topic:'Ionic vs. covalent',make(){
+  const t=ri(0,2);
+  if(t===0){const c=pick([['NaCl','Ionic','sodium (metal) + chlorine (nonmetal)'],['CO₂','Covalent','carbon + oxygen: two nonmetals'],['MgO','Ionic','magnesium (metal) + oxygen (nonmetal)'],['H₂O','Covalent','hydrogen + oxygen: two nonmetals'],['KBr','Ionic','potassium (metal) + bromine (nonmetal)'],['CH₄','Covalent','carbon + hydrogen: two nonmetals'],['CaF₂','Ionic','calcium (metal) + fluorine (nonmetal)'],['NH₃','Covalent','nitrogen + hydrogen: two nonmetals'],['SO₂','Covalent','sulfur + oxygen: two nonmetals'],['Al₂O₃','Ionic','aluminum (metal) + oxygen (nonmetal)'],['N₂O','Covalent','nitrogen + oxygen: two nonmetals'],['LiF','Ionic','lithium (metal) + fluorine (nonmetal)']]);
+    return choiceItem({unit:'6',topic:'Ionic vs. covalent',q:`Is this compound ionic or covalent?<span class="big">${c[0]}</span>`,answer:c[1],wrong:['Ionic','Covalent'],steps:[`${c[2]}.`,'Metal + nonmetal → ionic (electrons transferred). Two nonmetals → covalent (electrons shared).']})}
+  if(t===1){const c=pick([['High melting point; conducts electricity when melted or dissolved.','Ionic'],['Low melting point; often a gas or liquid at room temperature.','Covalent'],['Electrons are transferred from one atom to another.','Ionic'],['Electrons are shared between atoms.','Covalent'],['Forms a crystal lattice of + and − ions.','Ionic'],['Made of separate molecules.','Covalent'],['Usually formed between a metal and a nonmetal.','Ionic'],['Usually formed between two nonmetals.','Covalent'],['Hard and brittle solid.','Ionic']]);
+    return choiceItem({unit:'6',topic:'Ionic vs. covalent',q:`Ionic or covalent?<span class="big" style="font-size:19px">${c[0]}</span>`,answer:c[1],wrong:['Ionic','Covalent']})}
+  const c=pick([['Cl⁻','Monatomic'],['SO₄²⁻','Polyatomic'],['NH₄⁺','Polyatomic'],['Na⁺','Monatomic'],['OH⁻','Polyatomic'],['O²⁻','Monatomic'],['NO₃⁻','Polyatomic'],['Al³⁺','Monatomic'],['CO₃²⁻','Polyatomic']]);
+  return choiceItem({unit:'6',topic:'Ionic vs. covalent',q:`Is this ion monatomic or polyatomic?<span class="big">${c[0]}</span>`,answer:c[1],wrong:['Monatomic','Polyatomic'],steps:['Monatomic: one atom with a charge. Polyatomic: a group of bonded atoms with an overall charge.']});
+}};
+const MOL=[['CH₄',4,0,'Tetrahedral',0,'All four sides are the same, so it is symmetrical.'],['NH₃',3,1,'Trigonal pyramidal',1,'The lone pair makes it lopsided.'],['H₂O',2,2,'Bent',1,'The two lone pairs bend it; the oxygen side is negative.'],['CO₂',2,0,'Linear',0,'The two C=O pulls point opposite ways and cancel.'],['BF₃',3,0,'Trigonal planar',0,'Three identical bonds spread evenly cancel out.'],['CH₂O',3,0,'Trigonal planar',1,'The atoms around carbon are different (O vs H), so the pulls don\'t cancel.'],['H₂S',2,2,'Bent',1,'Bent shape, so the pulls don\'t cancel.'],['PCl₃',3,1,'Trigonal pyramidal',1,'The lone pair makes it lopsided.'],['CCl₄',4,0,'Tetrahedral',0,'Four identical bonds arranged evenly cancel out.'],['SO₃',3,0,'Trigonal planar',0,'Three identical bonds spread evenly cancel out.'],['BeCl₂',2,0,'Linear',0,'The two pulls point opposite ways and cancel.'],['HCN',2,0,'Linear',1,'The two ends are different (H vs N), so it is polar.'],['CHCl₃',4,0,'Tetrahedral',1,'One H and three Cl: the pulls don\'t cancel.'],['SiH₄',4,0,'Tetrahedral',0,'Symmetrical, so the pulls cancel.'],['OF₂',2,2,'Bent',1,'Bent shape, so the pulls don\'t cancel.'],['NF₃',3,1,'Trigonal pyramidal',1,'The lone pair makes it lopsided.'],['SO₂',2,1,'Bent',1,'The lone pair on sulfur bends it.']];
+G.shape={unit:'6',topic:'Molecular geometry',make(){
+  const m=pick(MOL);return choiceItem({unit:'6',topic:'Molecular geometry',q:`What is the shape of <b>${m[0]}</b>?<span class="hint" style="display:block">Central atom: ${m[1]} bonded atoms, ${m[2]} lone pair${m[2]===1?'':'s'}.</span>`,answer:m[3],wrong:['Linear','Bent','Trigonal planar','Trigonal pyramidal','Tetrahedral'],max:5,
+    steps:['2 bonded, 0 lone → linear. 3 bonded, 0 lone → trigonal planar. 4 bonded, 0 lone → tetrahedral.','3 bonded, 1 lone → trigonal pyramidal. 2 bonded, 1 or 2 lone → bent.',`${m[0]}: ${m[1]} bonded, ${m[2]} lone → <b>${m[3].toLowerCase()}</b>.`]});
+}};
+G.polarity={unit:'6',topic:'Polarity',make(){
+  const m=pick(MOL);return choiceItem({unit:'6',topic:'Polarity',q:`Is <b>${m[0]}</b> polar or nonpolar?<span class="hint" style="display:block">Shape: ${m[3].toLowerCase()}.</span>`,answer:m[4]?'Polar':'Nonpolar',wrong:['Polar','Nonpolar'],steps:[m[5],'Polar molecules have an uneven charge: lone pairs on the central atom or different atoms around it usually make a molecule polar.']});
+}};
+/* ---------- Unit 7: naming ---------- */
+const PRE=['','mono','di','tri','tetra','penta','hexa','hepta','octa','nona','deca'];
+const ROM=['','I','II','III','IV'];
+const FC={Na:['Na','sodium',1,'Group 1 metals always form +1 ions.'],K:['K','potassium',1,'Group 1 metals always form +1 ions.'],Li:['Li','lithium',1,'Group 1 metals always form +1 ions.'],Ag:['Ag','silver',1,'Silver always forms Ag⁺.'],Mg:['Mg','magnesium',2,'Group 2 metals always form +2 ions.'],Ca:['Ca','calcium',2,'Group 2 metals always form +2 ions.'],Ba:['Ba','barium',2,'Group 2 metals always form +2 ions.'],Sr:['Sr','strontium',2,'Group 2 metals always form +2 ions.'],Zn:['Zn','zinc',2,'Zinc always forms Zn²⁺.'],Al:['Al','aluminum',3,'Aluminum always forms Al³⁺.'],NH4:['NH4','ammonium',1,'Ammonium is the polyatomic ion NH₄⁺.',1]};
+const TM={Fe:['iron',[2,3]],Cu:['copper',[1,2]],Co:['cobalt',[2,3]],Sn:['tin',[2,4]],Pb:['lead',[2,4]],Cr:['chromium',[2,3]]};
+const MA={F:['F','fluoride',1,'fluorine','Group 17 gains 1 electron.'],Cl:['Cl','chloride',1,'chlorine','Group 17 gains 1 electron.'],Br:['Br','bromide',1,'bromine','Group 17 gains 1 electron.'],I:['I','iodide',1,'iodine','Group 17 gains 1 electron.'],O:['O','oxide',2,'oxygen','Group 16 gains 2 electrons.'],S:['S','sulfide',2,'sulfur','Group 16 gains 2 electrons.'],N:['N','nitride',3,'nitrogen','Group 15 gains 3 electrons.'],P:['P','phosphide',3,'phosphorus','Group 15 gains 3 electrons.']};
+const PA={OH:['hydroxide',1],NO3:['nitrate',1],NO2:['nitrite',1],HCO3:['hydrogen carbonate',1,'bicarbonate'],C2H3O2:['acetate',1],ClO3:['chlorate',1],CN:['cyanide',1],MnO4:['permanganate',1],SO4:['sulfate',2],SO3:['sulfite',2],CO3:['carbonate',2],CrO4:['chromate',2],PO4:['phosphate',3]};
+const ION_BY_NAME={};Object.entries(MA).forEach(([k,v])=>ION_BY_NAME[v[1]]=[k,v[2]]);Object.entries(PA).forEach(([k,v])=>ION_BY_NAME[v[0]]=[k,v[1]]);
+const LOOK={sulfate:['sulfite','sulfide'],sulfite:['sulfate','sulfide'],sulfide:['sulfate','sulfite'],nitrate:['nitrite','nitride'],nitrite:['nitrate','nitride'],nitride:['nitrate','nitrite'],phosphate:['phosphide'],phosphide:['phosphate'],chlorate:['chloride'],chloride:['chlorate'],hydroxide:['oxide'],oxide:['hydroxide'],carbonate:['hydrogen carbonate'],'hydrogen carbonate':['carbonate'],chromate:['chromide'],cyanide:['cyanate'],acetate:['acetide'],permanganate:['manganate'],fluoride:['fluorate'],bromide:['bromate'],iodide:['iodate']};
+const part=(s,poly,n)=>n===1?s:(poly?'('+s+')'+n:s+n);
+const normF=v=>plainDigits(v).replace(/\s+/g,'').replace(/\(aq\)$/i,'');
+const normN=v=>String(v).toLowerCase().replace(/aluminium/g,'aluminum').replace(/sulph/g,'sulf').replace(/\s+/g,' ').replace(/\s*\(\s*/g,'(').replace(/\s*\)\s*/g,') ').trim();
+function parseF(s){let i=0;function grp(){const m={};while(i<s.length&&s[i]!==')'){let sub;if(s[i]==='('){i++;sub=grp();if(s[i]!==')')throw 0;i++}else{const t=s.slice(i).match(/^[A-Z][a-z]?/);if(!t)throw 0;i+=t[0].length;sub={[t[0]]:1}}const d=s.slice(i).match(/^\d+/);let n=1;if(d){n=+d[0];i+=d[0].length}for(const k in sub)m[k]=(m[k]||0)+sub[k]*n}return m}try{const r=grp();return i===s.length?r:null}catch(e){return null}}
+const sameCounts=(a,b)=>Object.keys({...a,...b}).every(k=>(a[k]||0)===(b[k]||0));
+function multOf(a,b){const k=Object.keys(b);if(!k.length||!Object.keys(a).every(x=>b[x]))return 0;const r=a[k[0]]/b[k[0]];return r>1&&Number.isInteger(r)&&k.every(x=>a[x]===b[x]*r)?r:0}
+
+function ionic(cat,c,an,tm){ /* cat:{sym,name,poly,why}, an:{sym,name,c,poly,alt,why} */
+  const g=gcd(c,an.c),nc=an.c/g,na=c/g,f=part(cat.sym,cat.poly,nc)+part(an.sym,an.poly,na);
+  const cn=tm?`${tm}(${ROM[c]})`:cat.name,name=`${cn} ${an.name}`;
+  return{f,name,alts:an.alt?[`${cn} ${an.alt}`]:[],nc,na,cn,c};
+}
+function namingItem(kind,data){
+  const toF=Math.random()<.5;
+  const it={unit:'7',topic:{fixed:'Ionic compounds',tm:'Transition metals (Roman numerals)',poly:'Polyatomic ions',cov:'Covalent compounds',acid:'Acids'}[kind],type:'text',mono:toF};
+  Object.assign(it,data);
+  if(toF){it.q=`Write the formula for<span class="big">${esc(data.name)}</span>`;it.placeholder='like Fe2(SO4)3';it.hint='Type numbers normally; they show as subscripts.';
+    it.preview=v=>v.trim()?`<b>${fh(normF(v))}</b>`:'';it.answerHtml=`<span class="mono">${fh(data.f)}</span>`;it.steps=data.stepsF;it.check=v=>checkF(v,it)}
+  else{it.q=`Name this compound<span class="big mono">${fh(data.f)}</span>`;it.placeholder='like iron(III) sulfate';it.answerHtml=esc(data.name);it.steps=data.stepsN;it.check=v=>checkN(v,it)}
+  return it;
+}
+function checkF(v,it){
+  const s=normF(v);if(!s)return{ok:false,msg:'Type a formula.'};
+  if(s===it.f||(it.fAlts||[]).includes(s))return{ok:true};
+  if(s.toLowerCase()===it.f.toLowerCase())return{ok:false,msg:NOT+'Check capital letters: each element symbol starts with a capital (Co is cobalt; CO is carbon monoxide).'};
+  const a=parseF(s),b=parseF(it.f);
+  if(!a)return{ok:false,msg:'That doesn\'t read as a formula. Use symbols and numbers, like Fe2(SO4)3.'};
+  if(it.other&&it.other.some(o=>o.f===s)){const o=it.other.find(o=>o.f===s);return{ok:false,msg:NOT+`That formula is ${o.name}. The (${ROM[it.c]}) means the metal is ${ionH(it.catSym,it.c)}.`}}
+  if(sameCounts(a,b))return{ok:false,msg:NOT+(it.f.includes('(')&&!s.includes('(')?`Right atoms, but keep the polyatomic ion together in parentheses: ${fh(it.f)}.`:`Right atoms, but write them in the standard order: ${fh(it.f)}.`)};
+  if(multOf(a,b))return{ok:false,msg:NOT+'Reduce the numbers to the smallest whole-number ratio.'};
+  if(it.kind==='cov')return{ok:false,msg:NOT+'For covalent compounds, the prefixes give the numbers (di = 2, tri = 3, tetra = 4, penta = 5). Don\'t use charges.'};
+  if(it.kind==='acid')return{ok:false,msg:NOT+'Find the ion in the acid\'s name first, then add enough H to balance its charge.'};
+  if(it.f.includes('(')&&!s.includes('('))return{ok:false,msg:NOT+'When you need more than one polyatomic ion, put it in parentheses, like (OH)2. OH2 would mean one O and two H.'};
+  if(it.swapped===s)return{ok:false,msg:NOT+'Criss-cross: each ion\'s charge becomes the OTHER ion\'s number.'};
+  return{ok:false,msg:NOT+`The charges must add to zero: ${it.ionsH}.`};
+}
+function checkN(v,it){
+  const s=normN(v);if(!s)return{ok:false,msg:'Type a name.'};
+  const acc=[it.name,...(it.alts||[])].map(normN);
+  if(acc.includes(s))return{ok:true};
+  if(it.kind==='cov'&&(it.altLoose||[]).map(normN).includes(s))return{ok:true,note:`Most teachers drop the extra vowel: ${it.name}.`};
+  const m=it;
+  if(it.kind==='acid'){
+    if(/^hydrogen /.test(s))return{ok:false,msg:NOT+`As a pure gas it could be called that, but dissolved in water it is named as an acid: ${it.name}.`};
+    if(!/acid$/.test(s))return{ok:false,msg:NOT+'Acid names end with the word "acid".'};
+    if(it.binary&&!/^hydro/.test(s))return{ok:false,msg:NOT+'Acids with no oxygen start with hydro- and end in -ic.'};
+    if(!it.binary&&/^hydro/.test(s))return{ok:false,msg:NOT+'Only acids with no oxygen start with hydro-.'};
+    if(!it.binary&&/ous acid$/.test(s)&&/ic acid$/.test(it.name))return{ok:false,msg:NOT+`This ion ends in -ate, and -ate becomes -ic.`};
+    if(!it.binary&&/ic acid$/.test(s)&&/ous acid$/.test(it.name))return{ok:false,msg:NOT+`This ion ends in -ite, and -ite becomes -ous.`};
+    return{ok:false,msg:NOT+'Find the ion first, then use the rule: -ide → hydro-…-ic, -ate → -ic, -ite → -ous.'};
+  }
+  if(it.kind==='cov'){
+    const bare=normN(`${it.e1} ${it.e2ide}`);
+    if(s===bare)return{ok:false,msg:NOT+'Two nonmetals → covalent: use prefixes to show how many of each atom.'};
+    if(/^mono/.test(s))return{ok:false,msg:NOT+'Never put mono- on the first element.'};
+    return{ok:false,msg:NOT+'Check each prefix against the numbers: mono 1, di 2, tri 3, tetra 4, penta 5, hexa 6, hepta 7, deca 10.'};
+  }
+  if(/(^| )(mono|di|tri|tetra|penta|hexa)[a-z]/.test(s))return{ok:false,msg:NOT+'Ionic compounds (a metal and a nonmetal) don\'t use prefixes like di- or tri-. The charges set the numbers.'};
+  if(it.tmBase){
+    if(s.startsWith(it.tmBase+' '))return{ok:false,msg:NOT+`${cap(it.tmBase)} can form more than one ion, so add a Roman numeral for its charge: ${it.cn}.`};
+    const r=s.match(/^\w+\((\w+)\)/);if(r&&r[1]!==ROM[it.c].toLowerCase())return{ok:false,msg:NOT+`Work out the metal's charge: ${it.chargeWork}`};
+  }else if(/\(/.test(s.split(' ')[0]))return{ok:false,msg:NOT+`${cap(it.catName)} only forms one ion, so it doesn\'t get a Roman numeral.`};
+  const anPart=s.slice(s.indexOf(' ')+1);
+  if(it.anElem&&anPart===it.anElem)return{ok:false,msg:NOT+`A one-element negative ion ends in -ide: ${it.anName}.`};
+  if((LOOK[it.anName]||[]).includes(anPart)){const o=ION_BY_NAME[anPart];return{ok:false,msg:NOT+`Check the negative ion: ${ionH(it.anSym,-it.anC)} is ${it.anName}${o?`; ${ionH(o[0],-o[1])} is ${anPart}`:''}.`}}
+  return{ok:false,msg:NOT+`Name the positive ion, then the negative ion: ${it.ionsH}.`};
+}
+function makeIonic(kind){
+  let cat,c,an,tmBase=null,catKey;
+  if(kind==='tm'){catKey=pick(Object.keys(TM));tmBase=TM[catKey][0];c=pick(TM[catKey][1]);cat={sym:catKey,name:tmBase,poly:false}}
+  else{catKey=kind==='poly'?pick(Object.keys(FC)):pick(Object.keys(FC).filter(k=>k!=='NH4'));const d=FC[catKey];cat={sym:d[0],name:d[1],poly:!!d[4],why:d[3]};c=d[2]}
+  let anKey;
+  for(;;){
+    if(kind==='fixed')anKey=pick(Object.keys(MA));
+    else if(kind==='poly')anKey=catKey==='NH4'&&Math.random()<.4?pick(['Cl','Br','I','F']):pick(Object.keys(PA));
+    else anKey=Math.random()<.5?pick(Object.keys(MA)):pick(['OH','NO3','SO4','CO3','PO4','C2H3O2','NO2','SO3']);
+    if(catKey==='Al'&&anKey==='HCO3')continue;if(catKey==='NH4'&&anKey==='OH'&&Math.random()<.7)continue;break}
+  if(MA[anKey]){const d=MA[anKey];an={sym:anKey,name:d[1],c:d[2],poly:false,elem:d[3],why:d[4]}}else{const d=PA[anKey];an={sym:anKey,name:d[0],c:d[1],poly:true,alt:d[2]}}
+  const r=ionic(cat,c,an,tmBase);
+  const catH=ionH(cat.sym,c),anH=ionH(an.sym,-an.c);
+  const bal=r.nc===1&&r.na===1?`+${c} and −${an.c} already cancel, so use one of each.`:`${r.nc} × (+${c}) = +${r.nc*c} and ${r.na} × (−${an.c}) = −${r.na*an.c}. They cancel.`;
+  const paren=(cat.poly&&r.nc>1)||(an.poly&&r.na>1)?' Parentheses group the polyatomic ion when you need more than one.':'';
+  const chargeWork=`${an.name} is ${anH}. ${r.na} × (−${an.c}) = −${r.na*an.c}, shared by ${r.nc} ${tmBase||''} ion${r.nc>1?'s':''}, so each is +${c}: ${r.cn}.`;
+  const data={kind:kind==='tm'?'tm':'ionic',f:r.f,name:r.name,alts:r.alts,c,catSym:cat.sym,catName:cat.name,tmBase,cn:r.cn,anName:an.name,anSym:an.sym,anC:an.c,anElem:an.elem,chargeWork,
+    ionsH:`${catH} and ${anH}`,swapped:part(cat.sym,cat.poly,r.na)+part(an.sym,an.poly,r.nc),
+    other:tmBase?TM[catKey][1].filter(x=>x!==c).map(x=>{const o=ionic(cat,x,an,tmBase);return{f:o.f,name:o.name}}):null,
+    stepsF:[tmBase?`${cap(r.cn)}: the Roman numeral is the charge → ${catH}.`:`${cap(cat.name)} → ${catH}. ${cat.why}`,an.poly?`${cap(an.name)} is a polyatomic ion → ${anH}.`:`${cap(an.name)} → ${anH}. ${an.why}`,bal,`Formula: <b class="mono">${fh(r.f)}</b>.${paren}`],
+    stepsN:tmBase?[`The metal ${tmBase} can have more than one charge, so find it from the negative ion.`,chargeWork,`Name: <b>${esc(r.name)}</b>`]:[`The ions are ${catH} and ${anH}.`,cat.poly?'Ammonium is a polyatomic ion: keep its name.':`${cap(cat.name)} only forms one charge, so no Roman numeral.`,an.poly?`${an.sym} is the polyatomic ion ${an.name}: keep its name.`:`A one-element negative ion ends in -ide: ${an.elem} → ${an.name}.`,`Name: <b>${esc(r.name)}</b>`]};
+  const it=namingItem(kind,data);it.kind=data.kind==='tm'?'ionic':'ionic';return it;
+}
+const NM={C:['carbon','carbide'],N:['nitrogen','nitride'],O:['oxygen','oxide'],S:['sulfur','sulfide'],P:['phosphorus','phosphide'],Si:['silicon','silicide'],B:['boron','boride'],Cl:['chlorine','chloride'],F:['fluorine','fluoride'],Br:['bromine','bromide'],I:['iodine','iodide'],Xe:['xenon',''],Se:['selenium','selenide'],As:['arsenic','arsenide']};
+const COV=[['C',1,'O',1],['C',1,'O',2],['N',2,'O',1],['N',1,'O',1],['N',1,'O',2],['N',2,'O',4],['N',2,'O',5],['N',2,'O',3],['S',1,'O',2],['S',1,'O',3],['C',1,'Cl',4],['P',1,'Cl',3],['P',1,'Cl',5],['P',4,'O',10],['P',2,'O',5],['S',1,'F',6],['Si',1,'O',2],['C',1,'S',2],['N',1,'F',3],['B',1,'F',3],['Cl',2,'O',7],['O',1,'F',2],['S',1,'Cl',2],['I',1,'F',7],['Xe',1,'F',4],['N',1,'Cl',3],['Si',1,'Cl',4],['Br',1,'F',5],['I',1,'Cl',1],['Cl',1,'F',3],['P',1,'Br',3],['C',1,'Br',4],['Se',1,'O',2],['As',2,'O',3],['S',2,'Cl',2],['P',4,'S',3]];
+function makeCov(){
+  const [a,na,b,nb]=pick(COV),f=a+(na>1?na:'')+b+(nb>1?nb:'');
+  const p2=PRE[nb],root=NM[b][1],drop=/[ao]$/.test(p2)&&/^o/.test(root);
+  const second=(drop?p2.slice(0,-1):p2)+root,first=(na>1?PRE[na]:'')+NM[a][0],name=first+' '+second;
+  const data={kind:'cov',f,name,alts:[],altLoose:drop?[first+' '+p2+root]:[],e1:NM[a][0],e2ide:root,ionsH:'',
+    stepsF:['Two nonmetals → covalent. The prefixes tell you how many of each atom. Don\'t use charges.',na>1?`${PRE[na]}- = ${na} → ${a}${na}`:`No prefix on ${NM[a][0]} → 1 ${a}`,`${p2}- = ${nb} → ${b}${nb>1?nb:''}`,`Formula: <b class="mono">${fh(f)}</b>`],
+    stepsN:[`${fh(f)}: two nonmetals → covalent, so use prefixes.`,na>1?`${fh(a+na)} → ${PRE[na]}${NM[a][0]}`:`One ${NM[a][0]}: never use mono- on the first element.`,`${fh(b+(nb>1?nb:''))} → ${p2}- + ${root} → <b>${second}</b>${drop?' (drop the a or o before "oxide")':''}`,`Name: <b>${name}</b>`]};
+  const it=namingItem('cov',data);it.kind='cov';return it;
+}
+const ACIDS=[['HF','hydrofluoric acid','F',1],['HCl','hydrochloric acid','Cl',1],['HBr','hydrobromic acid','Br',1],['HI','hydroiodic acid','I',1],['H2S','hydrosulfuric acid','S',1],['HCN','hydrocyanic acid','CN',1],['HNO3','nitric acid','NO3'],['HNO2','nitrous acid','NO2'],['H2SO4','sulfuric acid','SO4'],['H2SO3','sulfurous acid','SO3'],['H3PO4','phosphoric acid','PO4'],['H2CO3','carbonic acid','CO3'],['HClO3','chloric acid','ClO3'],['HClO4','perchloric acid','ClO4'],['HClO2','chlorous acid','ClO2'],['HClO','hypochlorous acid','ClO'],['HC2H3O2','acetic acid','C2H3O2']];
+const AN_ALL={...Object.fromEntries(Object.entries(MA).map(([k,v])=>[k,[v[1],v[2]]])),...PA,ClO4:['perchlorate',1],ClO2:['chlorite',1],ClO:['hypochlorite',1]};
+function makeAcid(){
+  const [f,name,ak,bin]=pick(ACIDS),an=AN_ALL[ak],anH=ionH(ak,-an[1]),ate=/ate$/.test(an[0]);
+  const rule=bin?`${cap(an[0])} ends in -ide → hydro- + root + -ic acid.`:ate?`${cap(an[0])} ends in -ate → -ic acid.`:`${cap(an[0])} ends in -ite → -ous acid.`;
+  const data={kind:'acid',f,name,alts:[],binary:!!bin,fAlts:ak==='C2H3O2'?['CH3COOH']:[],
+    stepsF:[`${cap(name)}: ${bin?'hydro-…-ic means an -ide ion':/ic acid$/.test(name)?'-ic comes from an -ate ion':'-ous comes from an -ite ion'} → ${an[0]}, ${anH}.`,`Add H⁺ to balance −${an[1]}: ${an[1]} H.`,`Formula: <b class="mono">${fh(f)}</b>`],
+    stepsN:[`${fh(f)} is hydrogen + ${bin?'':'the polyatomic ion '}${an[0]} (${anH}).`,bin?`No oxygen → binary acid. ${rule}`:rule,ak==='CN'?'Cyanide ends in -ide, so it uses hydro- even though it is polyatomic.':'',`Name: <b>${name}</b>`].filter(Boolean)};
+  const it=namingItem('acid',data);it.kind='acid';return it;
+}
+G.nameIonic={unit:'7',topic:'Ionic compounds',make:()=>makeIonic('fixed')};
+G.nameTM={unit:'7',topic:'Transition metals (Roman numerals)',make:()=>makeIonic('tm')};
+G.namePoly={unit:'7',topic:'Polyatomic ions',make:()=>makeIonic('poly')};
+G.nameCov={unit:'7',topic:'Covalent compounds',make:makeCov};
+G.nameAcid={unit:'7',topic:'Acids',make:makeAcid};
+/* ---------- app ---------- */
+const UNITS=[
+ {id:'1',label:'Unit 1',name:'Measurement & sig figs',gens:['sigCount','sigRound','sciConvert','sciMath','matter','changes','qualQuant','accPrec','lab','method','safety'],exam:7},
+ {id:'2',label:'Unit 2',name:'Metric system',gens:['metric','metric','siUnits'],exam:4},
+ {id:'3',label:'Ch. 3',name:'Atomic structure',gens:['pne','isotopes','atomicMass','valence','models'],exam:6},
+ {id:'4',label:'Unit 4',name:'Electron configurations',gens:['config','nobleGas','orbital','quantum','isoelectronic'],exam:6},
+ {id:'5',label:'Unit 5',name:'Periodic table & trends',gens:['trend','trend','groups','trendDefs'],exam:6},
+ {id:'6',label:'Unit 6',name:'Bonding & shapes',gens:['ionicCov','shape','polarity'],exam:5},
+ {id:'7',label:'Unit 7',name:'Naming compounds',gens:['nameIonic','nameTM','namePoly','nameCov','nameAcid'],exam:6}];
+const UNIT=Object.fromEntries(UNITS.map(u=>[u.id,u]));
+const KEY='chemExamReview.v1';
+let P;try{P=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){P={}}
+P.u=P.u||{};P.miss=P.miss||{};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
+const app=document.getElementById('app'),top=document.getElementById('top'),prog=document.getElementById('prog');
+let S=null;
+
+function topBar(html,pct){top.innerHTML=html;prog.style.width=(pct||0)+'%'}
+function home(){
+  S=null;topBar('<b>Chem Exam Review</b><span class="sp">Semester 1</span>',0);
+  const miss=Object.values(P.miss).reduce((a,b)=>a+b,0);
+  app.innerHTML=`<h1>Semester 1 Chemistry Exam Review</h1><p class="lead">Practice by unit with new questions every time, or take a practice exam. Every answer has a worked solution.</p>
+  <div class="card"><h2>Units</h2>${UNITS.map(u=>{const s=P.u[u.id];const pc=s&&s.t?Math.round(100*s.r/s.t):null;
+    return`<button class="unit" data-unit="${u.id}"><span class="nm">${u.label} · ${u.name}<small>${s&&s.t?`${s.r} of ${s.t} right`:'Not started'}</small></span><span class="pc">${pc===null?'—':pc+'%'}</span><span class="meter"><i style="width:${pc||0}%"></i></span></button>`}).join('')}</div>
+  <button class="btn main" data-act="exam">Start a practice exam (40 questions)</button>
+  <button class="btn" data-act="fix" ${miss?'':'disabled'}>Fix my mistakes${miss?` (${miss})`:''}</button>
+  <details class="card ref" style="margin-top:14px"><summary style="cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center">Reference card</summary>${REF}</details>
+  <p class="note">Progress is saved only on this device. No names or accounts. Prototype for review: check with your teacher's notes.</p>`;
+}
+function unitPage(id){
+  const u=UNIT[id],topics=[...new Set(u.gens)].map(g=>[g,G[g].topic]).filter((x,i,a)=>a.findIndex(y=>y[1]===x[1])===i);
+  topBar(`<button class="link" data-act="home">← Home</button><span class="sp">${u.label}</span>`,0);
+  app.innerHTML=`<h1>${u.label}: ${u.name}</h1><p class="lead">Pick a topic, or practice all of them mixed.</p>
+  <button class="btn main" data-set="${id}|all">All ${u.label} topics (10 questions)</button>
+  <div class="card" style="margin-top:14px">${topics.map(([g,t])=>`<button class="unit" data-set="${id}|${g}"><span class="nm">${t}</span><span class="pc">›</span></button>`).join('')}</div>`;
+}
+function genFor(id,g){if(g!=='all'){const t=G[g].topic;return u=>UNIT[id].gens.filter(x=>G[x].topic===t)}return()=>UNIT[id].gens}
+function startSet(mode,gens,n,title){
+  S={mode,title,n,i:0,items:[],res:[],gens};
+  for(let k=0;k<n;k++){const g=typeof gens==='function'?pick(gens(k)):gens[k];const it=G[g].make();it.gen=g;S.items.push(it)}
+  showQ();
+}
+function startExam(){const list=[];UNITS.forEach(u=>{for(let k=0;k<u.exam;k++)list.push(u.gens[k%u.gens.length])});S=null;startSet('exam',shuffle(list),list.length,'Practice exam');S.t0=Date.now()}
+function startFix(gens){
+  const pool=gens||Object.entries(P.miss).flatMap(([g,c])=>Array(Math.min(c,3)).fill(g));
+  if(!pool.length)return home();
+  const list=Array.from({length:Math.min(10,Math.max(5,pool.length))},(_,k)=>k<pool.length?pool[k]:pick(pool));
+  startSet('fix',shuffle(list),list.length,'Fix my mistakes');
+}
+function showQ(){
+  const it=S.items[S.i];S.tries=0;S.done=false;S.picked=[];
+  const exam=S.mode==='exam';
+  topBar(`<button class="link" data-act="quit">← ${exam?'Quit':'Home'}</button><span class="sp"><b>${S.title}</b> · ${S.i+1} of ${S.n}</span>`,100*S.i/S.n);
+  let body='';
+  if(it.type==='text')body=`<input class="ans${it.mono?' mono':''}" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" ${it.inputmode?`inputmode="${it.inputmode}"`:''} placeholder="${esc(it.placeholder||'')}" aria-label="Your answer">${it.hint?`<p class="hint">${esc(it.hint)}</p>`:''}${it.preview?'<div class="preview" id="pv"></div>':''}
+    <div class="row"><button class="btn main" data-act="check">${exam?'Save answer':'Check'}</button>${exam?'':'<button class="btn" data-act="reveal">Show answer</button>'}</div>`;
+  else if(it.type==='multi')body=`<div class="multi">${it.fields.map((f,k)=>`<label>${f}<input class="ans mono" id="m${k}" inputmode="numeric" autocomplete="off"></label>`).join('')}</div>
+    <div class="row"><button class="btn main" data-act="check">${exam?'Save answer':'Check'}</button>${exam?'':'<button class="btn" data-act="reveal">Show answer</button>'}</div>`;
+  else if(it.type==='choice')body=`<div class="choices">${it.choices.map((c,k)=>`<button class="ch" data-ch="${k}">${c}</button>`).join('')}</div>`;
+  else if(it.type==='order')body=`<div class="tray">${it.items.map((x,k)=>it.tiles?`<button class="el ${PT[x][3]}" data-ord="${k}">${x}</button>`:`<button class="ch" data-ord="${k}" style="width:100%">${x}</button>`).join('')}</div>
+    <div class="order" id="ord"><span class="ph">Tap in order…</span></div>
+    <div class="row"><button class="btn" data-act="reset">Start over</button><button class="btn main" data-act="check">${exam?'Save answer':'Check'}</button></div>`;
+  app.innerHTML=`<div class="card"><span class="tag">${UNIT[it.unit].label} · ${esc(it.topic)}</span><p class="q">${it.q}</p>${body}<div id="fb"></div></div>
+  <div id="nx"></div>`;
+  const a=document.getElementById('ans');if(a){a.focus({preventScroll:true});a.addEventListener('keydown',e=>{if(e.key==='Enter')act('check')});if(it.preview)a.addEventListener('input',()=>{document.getElementById('pv').innerHTML=it.preview(a.value)?'You typed: '+it.preview(a.value):''})}
+}
+function stepsHtml(it,open){const s=(it.steps||[]).filter(Boolean);return s.length?`<details class="steps"${open?' open':''}><summary>${open?'How to solve it':'Show the steps'}</summary><ol class="st">${s.map(x=>`<li>${x}</li>`).join('')}</ol></details>`:''}
+function record(ok){
+  const it=S.items[S.i];
+  if(S.res[S.i]===undefined){S.res[S.i]=ok;const u=P.u[it.unit]||(P.u[it.unit]={r:0,t:0});u.t++;if(ok)u.r++;
+    if(!ok)P.miss[it.gen]=(P.miss[it.gen]||0)+1;else if(S.mode==='fix'&&P.miss[it.gen]){P.miss[it.gen]--;if(!P.miss[it.gen])delete P.miss[it.gen]}save()}
+}
+function finishQ(ok,msg,note){
+  const it=S.items[S.i];S.done=true;
+  const fb=document.getElementById('fb');
+  fb.innerHTML=ok?`<div class="fb ok"><span class="t">Correct.</span>${note?esc(note):''}${stepsHtml(it,false)}</div>`
+   :`<div class="fb bad"><span class="t">${msg||'Answer'}</span>${it.type==='choice'?'The correct choice is marked in green.':`The answer is <b>${it.answerHtml}</b>`}${stepsHtml(it,true)}</div>`;
+  document.querySelectorAll('#app input,#app .ch,#app .el,[data-act=check],[data-act=reveal],[data-act=reset]').forEach(x=>x.disabled=true);
+  document.getElementById('nx').innerHTML=`<button class="btn main" data-act="next">${S.i+1<S.n?'Next question':'See results'}</button>`;
+}
+function getVal(it){if(it.type==='multi')return it.fields.map((f,k)=>document.getElementById('m'+k).value);if(it.type==='order')return S.picked.map(k=>it.items[k]);return document.getElementById('ans').value}
+function evaluate(it,v){
+  if(it.type==='order'){if(v.length<it.items.length)return{ok:false,msg:'Tap all of them first.',incomplete:true};const want=it.answer||it.items;return v.every((x,k)=>x===want[k])?{ok:true}:{ok:false,msg:NOT+'Check the order.'}}
+  if(it.type==='multi'&&v.some(x=>!x.trim()))return{ok:false,msg:'Fill in all three boxes.',incomplete:true};
+  if(it.type==='text'&&!String(v).trim())return{ok:false,msg:'Type an answer first.',incomplete:true};
+  return it.check(v);
+}
+function act(a,el){
+  if(a==='home'||a==='quit'){if(a==='quit'&&S&&S.mode==='exam'&&S.res.filter(x=>x!==undefined).length&&!confirmQuit())return;return home()}
+  if(a==='exam')return startExam();
+  if(a==='fix')return startFix();
+  if(!S)return;
+  const it=S.items[S.i];
+  if(a==='next'){S.i++;return S.i<S.n?showQ():results()}
+  if(a==='reset'){S.picked=[];document.querySelectorAll('[data-ord]').forEach(b=>b.classList.remove('used'));document.getElementById('ord').innerHTML='<span class="ph">Tap in order…</span>';return}
+  if(a==='reveal'){record(false);return finishQ(false,'')}
+  if(a==='check'){
+    if(S.done)return;
+    const r=evaluate(it,getVal(it));
+    const fb=document.getElementById('fb');
+    if(r.incomplete){fb.innerHTML=`<div class="fb info">${esc(r.msg)}</div>`;return}
+    if(S.mode==='exam'){S.ans=S.ans||[];S.ans[S.i]=getVal(it);record(r.ok);S.i++;return S.i<S.n?showQ():results()}
+    const inp=document.getElementById('ans');
+    if(r.ok){record(true);if(inp)inp.classList.add('ok');return finishQ(true,'',r.note)}
+    S.tries++;record(false);if(inp){inp.classList.add('bad')}
+    if(S.tries>=2)return finishQ(false,r.msg);
+    fb.innerHTML=`<div class="fb bad"><span class="t">${r.msg}</span>Try again, or tap Show answer.</div>`;
+    if(inp){inp.focus();inp.select()}
+  }
+}
+let quitArm=0;function confirmQuit(){if(Date.now()-quitArm<4000)return true;quitArm=Date.now();const t=top.querySelector('[data-act=quit]');if(t)t.textContent='Tap again to quit';return false}
+function results(){
+  const exam=S.mode==='exam',right=S.res.filter(Boolean).length,missIdx=S.res.map((r,i)=>r?-1:i).filter(i=>i>=0);
+  topBar(`<button class="link" data-act="home">← Home</button><span class="sp"><b>${S.title}</b> · done</span>`,100);
+  const by={};S.items.forEach((it,i)=>{const b=by[it.unit]||(by[it.unit]={r:0,t:0});b.t++;if(S.res[i])b.r++});
+  const weak=Object.entries(by).filter(([u,b])=>b.t).sort((a,b)=>a[1].r/a[1].t-b[1].r/b[1].t)[0];
+  const mins=S.t0?Math.round((Date.now()-S.t0)/60000):null;
+  app.innerHTML=`<div class="card"><span class="tag">${esc(S.title)}${mins!==null?` · ${mins} min`:''}</span>
+   <div class="big2 mono">${right} / ${S.n}</div><p class="lead" style="margin:6px 0 12px">${Math.round(100*right/S.n)}% first-try correct</p>
+   ${Object.keys(by).length>1?Object.entries(by).map(([u,b])=>`<div class="ubar"><span>${UNIT[u].label}</span><div class="t"><i class="${b.r/b.t<.6?'lo':''}" style="width:${100*b.r/b.t}%"></i></div><span>${b.r}/${b.t}</span></div>`).join(''):''}
+   ${missIdx.length&&weak&&Object.keys(by).length>1?`<div class="fb bad"><span class="t">Study next: ${UNIT[weak[0]].label}, ${UNIT[weak[0]].name}</span>Your lowest score this time.</div>`:''}
+   ${missIdx.length?`<button class="btn main" data-act="redo">Practice my ${missIdx.length} miss${missIdx.length>1?'es':''} with new questions</button>`:'<div class="fb ok"><span class="t">No misses.</span>Nice work.</div>'}
+   <button class="btn" data-act="home">Home</button></div>
+   ${missIdx.length?`<div class="card"><h2>What you missed</h2>${missIdx.map(i=>{const it=S.items[i];return`<details class="miss"><summary><span class="u">${UNIT[it.unit].label} · ${esc(it.topic)}</span><br>${it.q.replace(/<span class="big[^"]*"/g,'<span').replace(/class="hint"/g,'')}</summary>
+     ${exam&&S.ans&&S.ans[i]!==undefined?`<p>Your answer: <b>${esc([].concat(S.ans[i]).join(it.type==='order'?' > ':', '))}</b></p>`:''}<p>Correct: <b>${it.answerHtml}</b></p>${stepsHtml(it,true)}</details>`}).join('')}</div>`:''}`;
+  S.missGens=missIdx.map(i=>S.items[i].gen);
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.unit)return unitPage(b.dataset.unit);
+  if(b.dataset.set){const[id,g]=b.dataset.set.split('|');return startSet('practice',genFor(id,g),10,g==='all'?`${UNIT[id].label} practice`:G[g].topic)}
+  if(b.dataset.ch!==undefined&&S&&!S.done){
+    const it=S.items[S.i],k=+b.dataset.ch,ok=it.choices[k]===it.answer;
+    if(S.mode==='exam'){S.ans=S.ans||[];S.ans[S.i]=b.textContent;record(ok);S.i++;return S.i<S.n?showQ():results()}
+    record(ok);
+    document.querySelectorAll('.ch').forEach((c,j)=>{if(it.choices[j]===it.answer)c.classList.add('right')});
+    if(!ok)b.classList.add('wrong');
+    const why=!ok&&it.why&&it.why[it.choices[k]]?it.why[it.choices[k]]:'';
+    return finishQ(ok,ok?'':NOT+why);
+  }
+  if(b.dataset.ord!==undefined&&S&&!S.done){const it=S.items[S.i],k=+b.dataset.ord;if(S.picked.includes(k))return;S.picked.push(k);b.classList.add('used');
+    document.getElementById('ord').innerHTML=S.picked.map(x=>`<span>${esc(it.items[x])}</span>`).join('<span class="ph">›</span>');return}
+  if(b.dataset.act==='redo'){const g=S.missGens;return startFix(g)}
+  if(b.dataset.act)act(b.dataset.act,b);
+});
+const REF=`<h3>Sig fig rules</h3><ol class="st"><li>Nonzero digits always count.</li><li>Zeros between nonzero digits count.</li><li>Leading zeros never count.</li><li>Trailing zeros count only if there is a decimal point.</li></ol>
+<h3>Metric ladder</h3><div class="ladder">${LAD.map(p=>`<span>${p||'base'}</span>`).join('')}</div><p class="hint">King Henry Drank (base) Dark Chocolate Milk. Moving right: decimal moves right.</p>
+<h3>Sublevels</h3><table><tr><td>s</td><td>1 orbital, 2 e⁻, sphere</td></tr><tr><td>p</td><td>3 orbitals, 6 e⁻, dumbbell</td></tr><tr><td>d</td><td>5 orbitals, 10 e⁻</td></tr><tr><td>f</td><td>7 orbitals, 14 e⁻</td></tr></table><p class="hint">Filling order: 1s 2s 2p 3s 3p 4s 3d 4p 5s</p>
+<h3>Polyatomic ions</h3><table class="mono">${Object.entries(PA).map(([k,v])=>`<tr><td>${ionH(k,-v[1])}</td><td style="font-family:'IBM Plex Sans'">${v[0]}</td></tr>`).join('')}<tr><td>${ionH('NH4',1)}</td><td style="font-family:'IBM Plex Sans'">ammonium</td></tr></table>
+<h3>Covalent prefixes</h3><p>1 mono, 2 di, 3 tri, 4 tetra, 5 penta, 6 hexa, 7 hepta, 8 octa, 9 nona, 10 deca</p>
+<h3>Acids</h3><table><tr><td>-ide ion</td><td>hydro-…-ic acid</td></tr><tr><td>-ate ion</td><td>…-ic acid</td></tr><tr><td>-ite ion</td><td>…-ous acid</td></tr></table>`;
+home();
+}
+</script></body></html>
