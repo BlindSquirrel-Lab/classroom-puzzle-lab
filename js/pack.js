@@ -5,7 +5,7 @@
 (function () {
   var STORAGE_KEY = "puzzleLab.customPack";
   var LINK_KEY = "puzzleLab.linkPack"; // sessionStorage: words from a class link, this tab only
-  var MIN_LEN = 4, MAX_LEN = 6;
+  var MIN_LEN = 4, MAX_LEN = 7;
 
   function safeGet(key) {
     try { return window.localStorage.getItem(key); } catch (e) { return null; }
@@ -69,7 +69,7 @@
         if (typeof word !== "string") { warnings.push("Word Guess item " + (i + 1) + " has no \"word\"; skipped."); return; }
         var clean = word.trim().toUpperCase();
         if (!/^[A-Z]+$/.test(clean)) { warnings.push("\"" + word + "\" has spaces, numbers, or symbols; skipped. Use letters only."); return; }
-        if (clean.length < MIN_LEN || clean.length > MAX_LEN) { warnings.push("\"" + word + "\" has " + clean.length + " letters; skipped. Use 4, 5, or 6 letters."); return; }
+        if (clean.length < MIN_LEN || clean.length > MAX_LEN) { warnings.push("\"" + word + "\" has " + clean.length + " letters; skipped. Use 4, 5, 6, or 7 letters."); return; }
         if (seen[clean]) { warnings.push("\"" + word + "\" is listed twice; the extra copy was skipped."); return; }
         seen[clean] = true;
         var lvl = item && typeof item === "object" ? readLevel(item.level, "Word \"" + word + "\"", warnings) : "";

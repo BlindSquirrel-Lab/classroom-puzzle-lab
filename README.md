@@ -3,7 +3,7 @@
 Simple puzzle games for the classroom. They run in one Chrome tab, with no logins, no student accounts, no ads, and no tracking. Nothing is sent over the internet.
 
 **Games**
-1. **Word Guess**: find a hidden 4, 5, or 6-letter word in 6 tries. Has clues and letter hints.
+1. **Word Guess**: find a hidden 4, 5, 6, or 7-letter word in 6 tries. Has clues and letter hints.
 2. **Category Match**: sort 16 words into 4 groups.
 3. **Number Logic**: number-grid puzzles at Easy, Medium, and Challenge levels. A new puzzle is made every time.
 4. **Fraction Lab**: rounds of 5 questions on least common denominators, equivalent fractions, simplifying, comparing, adding, and subtracting.
@@ -60,7 +60,7 @@ There are two ways. Use **Way 1** for words every student should get. Use **Way 
 3. Save, then refresh Chrome (press **Command + R**).
 4. Open the **Teacher** page (top right corner) to check for mistakes.
 
-**Word Guess words** go in this list. Words must be **4, 5, or 6 letters, letters only**. The clue is optional but helps a lot.
+**Word Guess words** go in this list. Words must be **4, 5, 6, or 7 letters, letters only**. The clue is optional but helps a lot.
 
 ```js
 "wordGuess": {
@@ -72,7 +72,7 @@ There are two ways. Use **Way 1** for words every student should get. Use **Way 
 },
 ```
 
-Students pick 4, 5, or 6 letters on the game screen. If a length has no words, that button is greyed out.
+Students pick 4, 5, 6, or 7 letters on the game screen. If a length has no words, that button is greyed out.
 
 **Category Match puzzles**: each puzzle needs a title and **exactly 4 groups of 4 words**. A word can only be in one group. Words can be anything short, including math facts like `"3 x 4"`.
 
