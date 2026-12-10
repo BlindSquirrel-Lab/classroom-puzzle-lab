@@ -4,17 +4,18 @@
 // Fold it: a good net closes up with every face once. Too few faces leave a hole; if two
 // faces land in the same spot, they turn red.
 //   Easy      - cube
-//   Medium    - rectangular prism, triangular prism, square pyramid
-//   Challenge - triangular pyramid, pentagonal pyramid, hexagonal prism
+//   Medium    - rectangular prism, triangular prism, square pyramid, rectangular pyramid, pentagonal prism
+//   Challenge - triangular pyramid, pentagonal pyramid, hexagonal pyramid, hexagonal prism, octagonal prism
 (function () {
   var el = PuzzleLab.el;
   var NS = "http://www.w3.org/2000/svg";
   var LEVEL_SHAPES = {
     easy: ["cube"],
-    medium: ["rectangularPrism", "triangularPrism", "squarePyramid"],
-    challenge: ["triangularPyramid", "pentagonalPyramid", "hexagonalPrism"]
+    medium: ["rectangularPrism", "triangularPrism", "squarePyramid", "rectangularPyramid", "pentagonalPrism"],
+    challenge: ["triangularPyramid", "pentagonalPyramid", "hexagonalPyramid", "hexagonalPrism", "octagonalPrism"]
   };
-  var NAMES = { cube: "cube", rectangularPrism: "rectangular prism", triangularPrism: "triangular prism", squarePyramid: "square pyramid", triangularPyramid: "triangular pyramid", pentagonalPyramid: "pentagonal pyramid", hexagonalPrism: "hexagonal prism" };
+  var NAMES = { cube: "cube", rectangularPrism: "rectangular prism", triangularPrism: "triangular prism", squarePyramid: "square pyramid", triangularPyramid: "triangular pyramid", pentagonalPyramid: "pentagonal pyramid", hexagonalPrism: "hexagonal prism",
+    rectangularPyramid: "rectangular pyramid", pentagonalPrism: "pentagonal prism", hexagonalPyramid: "hexagonal pyramid", octagonalPrism: "octagonal prism" };
   var TIPS = {
     cube: "6 squares, all the same size.",
     rectangularPrism: "6 rectangles in 3 matching pairs (opposite faces match).",
@@ -22,9 +23,14 @@
     squarePyramid: "1 square and 4 triangles.",
     triangularPyramid: "4 triangles.",
     pentagonalPyramid: "1 pentagon and 5 triangles.",
-    hexagonalPrism: "2 hexagons and 6 rectangles."
+    hexagonalPrism: "2 hexagons and 6 rectangles.",
+    rectangularPyramid: "1 rectangle and 4 triangles (opposite triangles match).",
+    pentagonalPrism: "2 pentagons and 5 rectangles.",
+    hexagonalPyramid: "1 hexagon and 6 triangles.",
+    octagonalPrism: "2 octagons and 8 rectangles."
   };
 
+  function aName(n, cap) { var a = /^[aeiou]/.test(n) ? "an " : "a "; return (cap ? a.charAt(0).toUpperCase() + a.slice(1) : a) + n; } // "an octagonal prism"
   function S(tag, attrs) { var n = document.createElementNS(NS, tag); for (var k in attrs) n.setAttribute(k, attrs[k]); return n; }
   function centroid(poly) { var x = 0, y = 0; poly.forEach(function (p) { x += p[0]; y += p[1]; }); return [x / poly.length, y / poly.length]; }
   function edgeKey(a, b) { return Math.min(a, b) + "-" + Math.max(a, b); }
@@ -137,8 +143,8 @@
       var list = LEVEL_SHAPES[level] || LEVEL_SHAPES.easy;
       var shape = PuzzleLab.pick(list.filter(function (s) { return !puzzle || s !== puzzle.shape || list.length === 1; }));
       puzzle = newPuzzle(shape); failed = false; solved = false; scored = false;
-      title.textContent = "Build a net for a " + NAMES[shape];
-      tip.textContent = "A " + NAMES[shape] + " has " + TIPS[shape];
+      title.textContent = "Build a net for " + aName(NAMES[shape]);
+      tip.textContent = aName(NAMES[shape], true) + " has " + TIPS[shape];
       backToBuild();
       setMessage("");
     }
@@ -187,7 +193,7 @@
         board.appendChild(g);
       });
       var need = puzzle.full.faces.length, have = puzzle.pieces.length;
-      countLine.textContent = "Faces in your net: " + have + (have === need ? " (a " + NAMES[puzzle.shape] + " needs " + need + ")" : " of " + need);
+      countLine.textContent = "Faces in your net: " + have + (have === need ? " (" + aName(NAMES[puzzle.shape]) + " needs " + need + ")" : " of " + need);
       undoBtn.disabled = clearBtn.disabled = have < 2;
     }
 
@@ -215,7 +221,7 @@
       var bits = [];
       if (result.dupes.length) bits.push("two faces land in the same spot (red)");
       if (result.missing.length) bits.push(result.missing.length === 1 ? "there is a hole where one face is missing" : "there are holes where " + result.missing.length + " faces are missing");
-      setMessage("Not quite: " + bits.join(", and ") + ". A " + name + " needs " + result.need + " faces, each in its own spot. Drag to look, then go back and fix your net.", "bad");
+      setMessage("Not quite: " + bits.join(", and ") + ". " + aName(name, true) + " needs " + result.need + " faces, each in its own spot. Drag to look, then go back and fix your net.", "bad");
       backBtn.textContent = "Back to building";
       backBtn.focus();
     }

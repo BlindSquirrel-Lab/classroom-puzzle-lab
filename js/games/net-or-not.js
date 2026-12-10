@@ -8,14 +8,20 @@
 // a face moved to an edge where it lands on top of another face.
 //   Easy      - cubes; broken nets have too few or too many squares.
 //   Medium    - cubes; every pattern has 6 squares, so students must picture the fold.
-//   Challenge - rectangular and triangular prisms, square and triangular pyramids.
+//   Challenge - rectangular, triangular, pentagonal, hexagonal and octagonal prisms;
+//               square, rectangular, triangular, pentagonal and hexagonal pyramids.
 // A round is 6 patterns; 5 right wins the round.
 (function () {
   var el = PuzzleLab.el;
   var ROUND = 6, WIN = 5;
-  var NAMES = { cube: "cube", rectangularPrism: "rectangular prism", triangularPrism: "triangular prism", squarePyramid: "square pyramid", triangularPyramid: "triangular pyramid" };
-  var FACES = { cube: 6, rectangularPrism: 6, triangularPrism: 5, squarePyramid: 5, triangularPyramid: 4 };
+  var NAMES = { cube: "cube", rectangularPrism: "rectangular prism", triangularPrism: "triangular prism", squarePyramid: "square pyramid", triangularPyramid: "triangular pyramid",
+    pentagonalPrism: "pentagonal prism", hexagonalPrism: "hexagonal prism", octagonalPrism: "octagonal prism", rectangularPyramid: "rectangular pyramid", pentagonalPyramid: "pentagonal pyramid", hexagonalPyramid: "hexagonal pyramid" };
+  var FACES = { cube: 6, rectangularPrism: 6, triangularPrism: 5, squarePyramid: 5, triangularPyramid: 4,
+    pentagonalPrism: 7, hexagonalPrism: 8, octagonalPrism: 10, rectangularPyramid: 5, pentagonalPyramid: 6, hexagonalPyramid: 7 };
+  var CHALLENGE = ["rectangularPrism", "triangularPrism", "pentagonalPrism", "hexagonalPrism", "octagonalPrism",
+    "squarePyramid", "rectangularPyramid", "triangularPyramid", "pentagonalPyramid", "hexagonalPyramid"];
 
+  function aName(n) { return (/^[aeiou]/.test(n) ? "an " : "a ") + n; } // "an octagonal prism"
   function shares(a, b) { return a.v.filter(function (k) { return b.v.indexOf(k) !== -1; }).length >= 2; }
 
   // A random way to cut the solid open: each face unfolds from a neighbor already in the net.
@@ -87,7 +93,7 @@
   function makeRound(level) {
     var list = [];
     for (var i = 0; i < ROUND; i++) {
-      var shape = level === "challenge" ? PuzzleLab.pick(["rectangularPrism", "triangularPrism", "squarePyramid", "triangularPyramid"]) : "cube";
+      var shape = level === "challenge" ? PuzzleLab.pick(CHALLENGE) : "cube";
       var kind = i < ROUND / 2 ? "net" : level === "easy" ? PuzzleLab.pick(["missing", "extra"]) : level === "medium" ? "moved" : PuzzleLab.pick(["missing", "extra", "moved", "moved"]);
       list.push({ shape: shape, kind: kind });
     }
@@ -97,8 +103,8 @@
   function reason(p) {
     var name = NAMES[p.shape], need = FACES[p.shape];
     if (p.kind === "net") return "It folds into a closed " + name + ". Every face has its own spot.";
-    if (p.kind === "missing") return "It has " + p.faces + " faces, but a " + name + " needs " + need + ". Folded up, it leaves a hole where face " + p.gone + " should be.";
-    if (p.kind === "extra") return "It has " + p.faces + " faces, but a " + name + " needs " + need + ". Two faces, both " + p.twice + ", land in the same spot (red).";
+    if (p.kind === "missing") return "It has " + p.faces + " faces, but " + aName(name) + " needs " + need + ". Folded up, it leaves a hole where face " + p.gone + " should be.";
+    if (p.kind === "extra") return "It has " + p.faces + " faces, but " + aName(name) + " needs " + need + ". Two faces, both " + p.twice + ", land in the same spot (red).";
     return "It has the right number of faces, but there are two " + p.twice + " faces and they land in the same spot (red). There is no face " + p.gone + ", so that side has a hole. Drag to find it.";
   }
 
@@ -125,7 +131,7 @@
     function show() {
       p = makePattern(round[index].shape, round[index].kind); answered = false;
       var name = NAMES[p.shape];
-      question.textContent = "Will this fold into a " + name + "?";
+      question.textContent = "Will this fold into " + aName(name) + "?";
       yesBtn.textContent = "Yes, it folds";
       if (!viewer) viewer = Solid3D.create(stage, p.solid, { name: "A flat pattern", onOpen: onOpen, idleSpin: false });
       else viewer.setShape(p.solid, "A flat pattern");
