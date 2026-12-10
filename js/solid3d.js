@@ -190,9 +190,13 @@
     rectangularPrism: function () { return letter(prism([[-1.5, -0.8], [1.5, -0.8], [1.5, 0.8], [-1.5, 0.8]], 1.8, true)); },
     triangularPrism: function () { return letter(prism([[-1.1, -0.7], [1.1, -0.7], [0, 0.9]], 2.6, false)); },
     hexagonalPrism: function () { return letter(prism(regular(6, 1.05), 2.2, true)); },
+    pentagonalPrism: function () { return letter(prism(regular(5, 1.1, Math.PI / 2), 2.2, true)); },
+    octagonalPrism: function () { return letter(prism(regular(8, 1.05, Math.PI / 8), 1.8, true)); },
     squarePyramid: function () { return letter(pyramid(regular(4, 1.5, Math.PI / 4), 2.1)); },
     triangularPyramid: function () { return letter(pyramid(regular(3, 1.35, Math.PI / 2), 2)); },
     pentagonalPyramid: function () { return letter(pyramid(regular(5, 1.3, Math.PI / 2), 2.1)); },
+    hexagonalPyramid: function () { return letter(pyramid(regular(6, 1.3), 2.1)); },
+    rectangularPyramid: function () { return letter(pyramid([[-1.6, -1], [1.6, -1], [1.6, 1], [-1.6, 1]], 2.1)); },
     cylinder: function () { return cylinder(1, 2.2); },
     cone: function () { return cone(1.15, 2.4); },
     sphere: function () { return sphere(1.4); }
