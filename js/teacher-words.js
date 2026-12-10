@@ -5,6 +5,7 @@
   var T = window.TeacherPage, make = T.make;
   var $ = function (id) { return document.getElementById(id); };
   var LEVELS = [["", "Any level"], ["easy", "Easy"], ["medium", "Medium"], ["challenge", "Challenge"]];
+  var LEVELS4 = [["", "Any level"], ["easy", "Easy"], ["medium", "Medium"], ["intermediate", "Intermediate"], ["challenge", "Challenge"]];
   var open = {}; // which sections are open, kept across re-draws
 
   function input(value, label, onInput, attrs) {
@@ -13,9 +14,9 @@
     n.addEventListener("input", function () { onInput(n.value); T.changed(); });
     return n;
   }
-  function levelSelect(value, label, onChange) {
+  function levelSelect(value, label, onChange, choices) {
     var s = make("select", { "aria-label": label, class: "level-in" });
-    LEVELS.forEach(function (l) { s.appendChild(make("option", { value: l[0] }, l[1])); });
+    (choices || LEVELS).forEach(function (l) { s.appendChild(make("option", { value: l[0] }, l[1])); });
     s.value = value || "";
     s.addEventListener("change", function () { onChange(s.value); T.changed(); });
     return s;
@@ -150,6 +151,31 @@
           removeBtn("Remove message " + (i + 1), cl, i)
         ]);
       }).concat([adder("+ Add a message", cl, function () { return { message: "", clue: "", level: "" }; }, ".cl-msg"), onlyLabel])));
+
+    // Silly Stories
+    var ss = w.sillyStories.stories;
+    var ssOnly = make("input", { type: "checkbox", id: "ss-only" });
+    ssOnly.checked = w.sillyStories.useOnlyMyStories;
+    ssOnly.addEventListener("change", function () { T.getWork().sillyStories.useOnlyMyStories = ssOnly.checked; T.changed(); });
+    var ssOnlyLabel = make("label", { for: "ss-only", class: "lock-label only-label" });
+    ssOnlyLabel.appendChild(ssOnly);
+    ssOnlyLabel.appendChild(make("span", {}, "Use only my stories (leave the built-in stories out)"));
+    wrap.appendChild(section("ss", "Silly Stories", ss.length,
+      "Write a short story and put each blank in square brackets, like [noun], [verb], [adjective], [plural noun], [place], [number], [verb ending in -ing], [adverb], [past-tense verb], [silly name] or [exclamation]. Students fill in every blank, then see the story. Up to 20 blanks.",
+      ss.map(function (x, i) {
+        var box = make("fieldset", { class: "word-card" });
+        box.appendChild(make("legend", {}, "Story " + (i + 1)));
+        box.appendChild(row([
+          input(x.title, "Story " + (i + 1) + " title", function (v) { x.title = v; }, { class: "text-in ss-title-in", placeholder: "Story title" }),
+          levelSelect(x.level, "Level for story " + (i + 1), function (v) { x.level = v; }, LEVELS4),
+          button("Remove story", "Remove story " + (i + 1), function () { ss.splice(i, 1); render(); })
+        ]));
+        var ta = make("textarea", { class: "tw-ss-story", "aria-label": "Story " + (i + 1), placeholder: "On field day, I ran to the [noun] and found a [adjective] [noun]..." });
+        ta.value = x.story;
+        ta.addEventListener("input", function () { x.story = ta.value; T.changed(); });
+        box.appendChild(ta);
+        return box;
+      }).concat([adder("+ Add a story", ss, function () { return { title: "", story: "", level: "" }; }, ".ss-title-in"), ssOnlyLabel])));
 
     wrap.appendChild(make("p", { class: "how-to word-help" },
       "Fraction Lab problems can still be added in a pack file (see Pack files and the Teacher guide)."));

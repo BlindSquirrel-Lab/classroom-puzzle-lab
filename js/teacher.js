@@ -28,7 +28,8 @@
     { key: "surfaceArea", id: "surface-area", name: "Surface Area Workshop" },
     { key: "netOrNot", id: "net-or-not", name: "Net or Not?" },
     { key: "buildTheNet", id: "build-the-net", name: "Build the Net" },
-    { key: "shapeDetective", id: "shape-detective", name: "Shape Detective" }
+    { key: "shapeDetective", id: "shape-detective", name: "Shape Detective" },
+    { key: "sillyStories", id: "silly-stories", name: "Silly Stories", levels: ["easy", "medium", "intermediate", "challenge"] }
   ];
   var ACT_NAMES = { race: "More energy, more speed", where: "Where did the energy go?", bump: "Bump!" };
   var CODE_NAMES = { caesar: "Caesar", atbash: "Atbash", pigpen: "Pigpen" };
@@ -40,7 +41,7 @@
   // Plain names for the parts of a pack, for "This link includes ...".
   var PART_NAMES = { packName: "pack name", wordGuess: "Word Guess words", categoryMatch: "Category Match puzzles", numberLogic: "Number Logic operations",
     crossword: "Crossword lists", wordSearch: "Word Search lists", crossNumber: "Cross-Number operations", fractions: "Fraction Lab problems and skills",
-    fractionMobiles: "Fraction Mobiles pieces", cipherLab: "Cipher Lab messages and codes", energyMotion: "Energy into Motion activities", settings: "class settings" };
+    fractionMobiles: "Fraction Mobiles pieces", cipherLab: "Cipher Lab messages and codes", energyMotion: "Energy into Motion activities", sillyStories: "Silly Stories stories", settings: "class settings" };
 
   function clone(x) { return JSON.parse(JSON.stringify(x || {})); }
   function make(tag, attrs, text) {
@@ -85,6 +86,9 @@
     p.cipherLab = p.cipherLab || {};
     p.cipherLab.messages = (Array.isArray(p.cipherLab.messages) ? p.cipherLab.messages : []).map(function (m) { var o = obj(m, "message"); return { message: o.message || "", clue: o.clue || "", level: o.level || "" }; });
     p.cipherLab.useOnlyMyMessages = p.cipherLab.useOnlyMyMessages === true;
+    p.sillyStories = p.sillyStories || {};
+    p.sillyStories.stories = (Array.isArray(p.sillyStories.stories) ? p.sillyStories.stories : []).map(function (s) { var o = obj(s, "story"); return { title: o.title || "", story: o.story || "", level: o.level || "" }; });
+    p.sillyStories.useOnlyMyStories = p.sillyStories.useOnlyMyStories === true;
     return p;
   }
 
@@ -107,6 +111,7 @@
       return strip({ title: trim(q.title), level: q.level, words: q.words.map(trim).filter(Boolean) });
     }).filter(function (q) { return q.words.length; });
     p.cipherLab.messages = p.cipherLab.messages.filter(function (m) { return trim(m.message); }).map(function (m) { return strip({ message: trim(m.message), clue: trim(m.clue), level: m.level }); });
+    p.sillyStories.stories = p.sillyStories.stories.filter(function (s) { return trim(s.story); }).map(function (s) { return strip({ title: trim(s.title), story: trim(s.story), level: s.level }); });
     return p;
   }
 
@@ -304,6 +309,7 @@
       "Cipher Lab: codes on: " + p.cipherLab.codes.map(function (c) { return CODE_NAMES[c]; }).join(", ") + "; " + p.cipherLab.messages.length + " message(s) of your own" +
         (p.cipherLab.useOnlyMyMessages ? " (only these are used)" : " (plus built-in messages)"),
       "Energy into Motion activities: " + p.energyMotion.activities.map(function (a) { return ACT_NAMES[a]; }).join(", "),
+      "Silly Stories: " + p.sillyStories.stories.length + " story(ies) of your own" + (p.sillyStories.useOnlyMyStories ? " (only these are used)" : " (plus built-in stories)"),
       "Starting levels: " + GAMES.map(function (g) {
         var s = p.settings[g.key];
         return g.name + " " + (s.level ? s.level + (s.lockLevel ? " (locked)" : "") : "students choose");

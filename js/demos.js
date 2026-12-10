@@ -500,4 +500,24 @@
     await d.say("You can spin the shape to check the clues for yourself.", d.$(".sd-reveal"));
     return "That's Shape Detective! Solve cases on your first guess to win a round. Medium and Challenge have harder clues.";
   });
+
+  // ---------- Silly Stories ----------
+  Demo.register("silly-stories", async function (d) {
+    var items = d.$$(".ss-item");
+    await d.say("Silly Stories asks you for words, but it keeps the story a secret until the end.", d.$(".ss-list"));
+    await d.say("Each box says what kind of word to type, with a hint. This one wants a " + items[0].querySelector(".ss-label").textContent.toLowerCase() + ".", items[0]);
+    await d.say("On Easy, you can tap a word from the word bank, or type your own.", items[0].querySelector(".ss-bank"));
+    for (var i = 0; i < items.length; i++) {
+      var chips = Array.prototype.slice.call(items[i].querySelectorAll(".ss-chip"));
+      if (i === 1) await d.typeInto(items[i].querySelector(".ss-input"), chips.length ? chips[0].textContent : "giggle");
+      else await d.click(chips[i % chips.length], 350);
+    }
+    await d.say("Every blank has a word. Now press Show my story.");
+    await d.click(d.button("Show my story"));
+    await d.say("Here's the story! The words you picked are highlighted.", d.$(".ss-story"));
+    var read = d.button("🔊");
+    if (read) await d.say("Press Read it to me to hear it out loud.", read);
+    await d.say("Change my words lets you try different words in the same story. New story gives you a different one.", d.button("Change my words"));
+    return "That's Silly Stories! Medium adds plural nouns, places, numbers and -ing verbs. Intermediate and Challenge add even more kinds of words.";
+  });
 })();

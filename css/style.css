@@ -1143,3 +1143,24 @@ body.one-game .back-link, body.one-game .teacher-link, body.one-game .skip-link 
   .game-card-tags { grid-area: tags; margin-top: 4px; }
   .game-card .tag { font-size: 0.72rem; padding: 1px 8px; }
 }
+
+/* ---------- Silly Stories ---------- */
+.ss-area { max-width: 760px; margin: 0 auto; }
+.ss-heading { font-size: 1.1rem; text-align: center; margin: 4px 0 12px; }
+.ss-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; counter-reset: ss; }
+.ss-item { background: var(--surface); border-radius: var(--radius); padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; counter-increment: ss; }
+.ss-label { font-weight: 800; font-size: 1.05rem; }
+.ss-label::before { content: counter(ss) ". "; color: var(--text-soft); font-weight: 700; }
+.ss-hint { color: var(--text-soft); font-size: 0.85rem; }
+.ss-input { width: 100%; font-size: 1.1rem; padding: 8px 10px; margin-top: 4px; }
+.ss-input.ss-missing { border-color: var(--bad); background: var(--bad-bg); }
+.ss-bank { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.ss-bank[hidden] { display: none; }
+.ss-chip { min-height: 36px; padding: 4px 10px; font-size: 0.9rem; }
+.ss-result { background: var(--surface); border-radius: 14px; padding: 18px 22px; margin-top: 8px; }
+.ss-title { margin: 0 0 10px; font-size: 1.35rem; text-align: center; }
+.ss-title:focus { outline: none; }
+.ss-story { font-size: 1.15rem; line-height: 1.9; margin: 0; }
+.ss-word { background: #fde68a; color: #1f2328; font-weight: 800; padding: 1px 6px; border-radius: 6px; }
+.ss-note { color: var(--text-soft); font-size: 0.85rem; text-align: center; margin: 10px 0 0; }
+.tw-ss-story { min-height: 140px; font-family: inherit; font-size: 1rem; }
