@@ -184,6 +184,87 @@ window.TEACHER_PACK = {
           { "name": "Equals 18", "words": ["9 x 2", "9 + 9", "25 - 7", "36 / 2"] },
           { "name": "Equals 20", "words": ["4 x 5", "11 + 9", "28 - 8", "40 / 2"] }
         ]
+      },
+      // Added 2026-12-10: Challenge puzzles for junior high and high school, with red herrings.
+      {
+        "title": "Element Families",
+        "level": "challenge",
+        "groups": [
+          { "name": "Noble gases", "words": ["neon", "argon", "krypton", "xenon"] },
+          { "name": "Alkali metals", "words": ["lithium", "sodium", "potassium", "cesium"] },
+          { "name": "Halogens", "words": ["fluorine", "chlorine", "bromine", "iodine"] },
+          { "name": "Named after planets", "words": ["uranium", "neptunium", "plutonium", "mercury"] }
+        ]
+      },
+      {
+        "title": "Physics Words",
+        "level": "challenge",
+        "groups": [
+          { "name": "Units named after scientists", "words": ["newton", "joule", "watt", "kelvin"] },
+          { "name": "Simple machines", "words": ["lever", "pulley", "wedge", "screw"] },
+          { "name": "Forms of energy", "words": ["kinetic", "thermal", "nuclear", "sound"] },
+          { "name": "Parts of a wave", "words": ["crest", "trough", "amplitude", "wavelength"] }
+        ]
+      },
+      {
+        "title": "Double Meanings",
+        "level": "challenge",
+        "groups": [
+          { "name": "Bones", "words": ["femur", "tibia", "radius", "ulna"] },
+          { "name": "Parts of a circle", "words": ["arc", "diameter", "sector", "tangent"] },
+          { "name": "Music terms", "words": ["tempo", "forte", "octave", "chord"] },
+          { "name": "Cell organelles", "words": ["nucleus", "ribosome", "vacuole", "lysosome"] }
+        ]
+      },
+      {
+        "title": "Number Personalities",
+        "level": "challenge",
+        "groups": [
+          { "name": "Prime numbers", "words": ["31", "47", "59", "97"] },
+          { "name": "Perfect squares", "words": ["49", "64", "81", "121"] },
+          { "name": "Perfect cubes", "words": ["8", "27", "125", "216"] },
+          { "name": "Fibonacci numbers", "words": ["13", "21", "34", "55"] }
+        ]
+      },
+      {
+        "title": "Wordplay",
+        "level": "challenge",
+        "groups": [
+          { "name": "Hides an animal (CATalog)", "words": ["catalog", "pigment", "beard", "anthem"] },
+          { "name": "Sounds like a letter", "words": ["bee", "sea", "tea", "you"] },
+          { "name": "Palindromes", "words": ["level", "radar", "kayak", "civic"] },
+          { "name": "___board", "words": ["key", "chalk", "card", "surf"] }
+        ]
+      },
+      {
+        "title": "Gods, Days and Plays",
+        "level": "challenge",
+        "groups": [
+          { "name": "Greek letters", "words": ["alpha", "delta", "sigma", "omega"] },
+          { "name": "Planets named for Roman gods", "words": ["mars", "venus", "saturn", "jupiter"] },
+          { "name": "Days named for gods", "words": ["tuesday", "wednesday", "thursday", "friday"] },
+          { "name": "Shakespeare title characters", "words": ["hamlet", "macbeth", "othello", "lear"] }
+        ]
+      },
+      {
+        "title": "American History",
+        "level": "challenge",
+        "groups": [
+          { "name": "First four presidents", "words": ["washington", "adams", "jefferson", "madison"] },
+          { "name": "State capitals", "words": ["austin", "denver", "boston", "salem"] },
+          { "name": "Words in the Preamble", "words": ["union", "justice", "liberty", "welfare"] },
+          { "name": "Ancient American peoples", "words": ["aztec", "maya", "inca", "olmec"] }
+        ]
+      },
+      {
+        "title": "Around the World",
+        "level": "challenge",
+        "groups": [
+          { "name": "Rivers", "words": ["nile", "danube", "ganges", "amazon"] },
+          { "name": "Deserts", "words": ["sahara", "gobi", "mojave", "atacama"] },
+          { "name": "Mountain ranges", "words": ["andes", "alps", "urals", "rockies"] },
+          { "name": "Brands named after Greek myths", "words": ["nike", "pandora", "ajax", "hermes"] }
+        ]
       }
     ]
   },
