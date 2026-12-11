@@ -20,5 +20,6 @@ window.PuzzleCatalog = {
   "surface-area":     { subjects: ["Math"],              grades: [6, 6], thinking: false, words: "surface area, area of rectangles, area of triangles, nets, geometry, 3D shapes" },
   "net-or-not":       { subjects: ["Math"],              grades: [6, 6], thinking: true,  words: "nets, 3D shapes, geometry, folding, spatial reasoning" },
   "build-the-net":    { subjects: ["Math"],              grades: [6, 6], thinking: true,  words: "nets, 3D shapes, geometry, folding, spatial reasoning" },
-  "shape-detective":  { subjects: ["Math"],              grades: [6, 6], thinking: true,  words: "3D shapes, faces, edges, vertices, riddles, clues, geometry vocabulary" }
+  "shape-detective":  { subjects: ["Math"],              grades: [6, 6], thinking: true,  words: "3D shapes, faces, edges, vertices, riddles, clues, geometry vocabulary" },
+  "silly-stories":    { subjects: ["Language"],          grades: [3, 5], thinking: false, words: "parts of speech, nouns, verbs, adjectives, adverbs, grammar, fill in the blank, funny stories, holidays, Christmas, New Year, Valentine, St. Patrick, Easter, animals, space, planets, sports, football, baseball, basketball" }
 };

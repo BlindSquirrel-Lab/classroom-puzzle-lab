@@ -21,7 +21,7 @@
   // Check a raw pack object. Returns { pack, errors, warnings }.
   // Bad items are skipped with a message instead of breaking the app.
   var LEVELS = ["easy", "medium", "challenge"];
-  var GAME_KEYS = ["wordGuess", "categoryMatch", "numberLogic", "fractions", "crossword", "wordSearch", "crossNumber", "factorDrop", "balanceMobiles", "fractionMobiles", "cipherLab", "energyMotion", "chainReaction", "surfaceArea", "netOrNot", "buildTheNet", "shapeDetective"];
+  var GAME_KEYS = ["wordGuess", "categoryMatch", "numberLogic", "fractions", "crossword", "wordSearch", "crossNumber", "factorDrop", "balanceMobiles", "fractionMobiles", "cipherLab", "energyMotion", "chainReaction", "surfaceArea", "netOrNot", "buildTheNet", "shapeDetective", "sillyStories"];
 
   // Reads an optional "level" tag. Returns "easy", "medium", "challenge", or "" (all levels).
   function readLevel(value, label, warnings) {
@@ -46,7 +46,8 @@
       fractionMobiles: { pieces: [2, 3, 4, 6, 8, 12] },
       cipherLab: { codes: ["caesar", "atbash", "pigpen"], messages: [], useOnlyMyMessages: false },
       energyMotion: { activities: ["race", "where", "bump"] },
-      settings: { mastery: true, sound: "on", wordGuess: { level: "", lockLevel: false }, categoryMatch: { level: "", lockLevel: false }, numberLogic: { level: "", lockLevel: false }, fractions: { level: "", lockLevel: false }, crossword: { level: "", lockLevel: false }, wordSearch: { level: "", lockLevel: false }, crossNumber: { level: "", lockLevel: false }, factorDrop: { level: "", lockLevel: false }, balanceMobiles: { level: "", lockLevel: false }, fractionMobiles: { level: "", lockLevel: false }, cipherLab: { level: "", lockLevel: false }, energyMotion: { level: "", lockLevel: false }, chainReaction: { level: "", lockLevel: false }, surfaceArea: { level: "", lockLevel: false }, netOrNot: { level: "", lockLevel: false }, buildTheNet: { level: "", lockLevel: false }, shapeDetective: { level: "", lockLevel: false } }
+      sillyStories: { stories: [], useOnlyMyStories: false, checkWords: true },
+      settings: { mastery: true, sound: "on", wordGuess: { level: "", lockLevel: false }, categoryMatch: { level: "", lockLevel: false }, numberLogic: { level: "", lockLevel: false }, fractions: { level: "", lockLevel: false }, crossword: { level: "", lockLevel: false }, wordSearch: { level: "", lockLevel: false }, crossNumber: { level: "", lockLevel: false }, factorDrop: { level: "", lockLevel: false }, balanceMobiles: { level: "", lockLevel: false }, fractionMobiles: { level: "", lockLevel: false }, cipherLab: { level: "", lockLevel: false }, energyMotion: { level: "", lockLevel: false }, chainReaction: { level: "", lockLevel: false }, surfaceArea: { level: "", lockLevel: false }, netOrNot: { level: "", lockLevel: false }, buildTheNet: { level: "", lockLevel: false }, shapeDetective: { level: "", lockLevel: false }, sillyStories: { level: "", lockLevel: false } }
     };
 
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
@@ -287,6 +288,33 @@
       }
     }
 
+    // ---- Silly Stories: the teacher's own stories with [noun] style blanks ----
+    var ss = raw.sillyStories;
+    if (ss !== undefined) {
+      if (!ss || typeof ss !== "object" || Array.isArray(ss)) warnings.push("\"sillyStories\" should be in { curly brackets }; ignored.");
+      else {
+        pack.sillyStories.useOnlyMyStories = ss.useOnlyMyStories === true;
+        pack.sillyStories.checkWords = ss.checkWords !== false;
+        if (ss.stories !== undefined && !Array.isArray(ss.stories)) errors.push("\"sillyStories\" → \"stories\" must be a list in [ square brackets ].");
+        else (ss.stories || []).forEach(function (item, i) {
+          var text = typeof item === "string" ? item : item && item.story;
+          var name = item && typeof item === "object" && typeof item.title === "string" && item.title.trim() ? item.title.trim() : "Story " + (i + 1);
+          if (typeof text !== "string" || !text.trim()) { warnings.push("Silly Stories: \"" + name + "\" has no story; skipped."); return; }
+          text = text.replace(/\s+/g, " ").trim();
+          if (text.length > 2000) { warnings.push("Silly Stories: \"" + name + "\" is longer than 2000 characters; skipped."); return; }
+          var blanks = text.match(/\[[^\]]+\]/g) || [];
+          if (blanks.length < 2) { warnings.push("Silly Stories: \"" + name + "\" needs at least 2 blanks, like [noun] or [verb]; skipped."); return; }
+          if (blanks.length > 20) { warnings.push("Silly Stories: \"" + name + "\" has " + blanks.length + " blanks; skipped. Use 20 or fewer."); return; }
+          var lv = "";
+          if (item && typeof item === "object" && item.level !== undefined && item.level !== "") {
+            lv = String(item.level).trim().toLowerCase();
+            if (lv !== "intermediate") lv = readLevel(item.level, "Silly Stories \"" + name + "\"", warnings);
+          }
+          pack.sillyStories.stories.push({ title: name, story: text, level: lv });
+        });
+      }
+    }
+
     // ---- Class settings (starting level and lock for each game) ----
     if (raw.settings !== undefined) {
       if (!raw.settings || typeof raw.settings !== "object") warnings.push("\"settings\" should be in { curly brackets }; ignored.");
@@ -299,8 +327,8 @@
       if (raw.settings && typeof raw.settings === "object") GAME_KEYS.forEach(function (key) {
         var s = raw.settings[key];
         if (!s) return;
-        // Energy into Motion also has Intermediate (sub race only).
-        if (key === "energyMotion" && String(s.level || "").trim().toLowerCase() === "intermediate") pack.settings[key].level = "intermediate";
+        // Energy into Motion and Silly Stories also have Intermediate.
+        if ((key === "energyMotion" || key === "sillyStories") && String(s.level || "").trim().toLowerCase() === "intermediate") pack.settings[key].level = "intermediate";
         else pack.settings[key].level = readLevel(s.level, "Settings for " + key, warnings);
         pack.settings[key].lockLevel = s.lockLevel === true;
         if (pack.settings[key].lockLevel && !pack.settings[key].level) {

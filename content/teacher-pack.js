@@ -25,6 +25,12 @@
 //     . , ! ? ' - only; up to 160 characters). Add a "clue" and a "level" if
 //     you like. "codes" picks which codes students see: "caesar", "atbash",
 //     "pigpen". "useOnlyMyMessages": true skips the built-in messages.
+//   - Silly Stories "stories": your own fill-in stories. Put each blank in
+//     [square brackets], like [noun], [verb], [adjective], [plural noun],
+//     [place], [number], [verb ending in -ing], [adverb], [past-tense verb],
+//     [silly name], [exclamation]. Students fill in every blank you write.
+//     "useOnlyMyStories": true skips the built-in stories.
+//     "checkWords": false turns off the "Look again" spelling and word-type check.
 //   - "settings" at the bottom sets each game's starting level and lock.
 //     "level": "" means students choose. The Teacher page can fill this in.
 //     "mastery": true offers a level up after 3 wins in a row (false = off).
@@ -367,6 +373,14 @@ window.TEACHER_PACK = {
     "activities": ["race", "where", "bump"]
   },
 
+  // Silly Stories: your own stories, for example
+  //   { "title": "Field Day", "story": "On field day, I ran to the [noun] ...", "level": "" }
+  "sillyStories": {
+    "useOnlyMyStories": false,
+    "checkWords": true,
+    "stories": []
+  },
+
   "settings": {
     "mastery": true,
     "sound": "on",
@@ -386,6 +400,7 @@ window.TEACHER_PACK = {
     "surfaceArea":     { "level": "", "lockLevel": false },
     "netOrNot":        { "level": "", "lockLevel": false },
     "buildTheNet":     { "level": "", "lockLevel": false },
-    "shapeDetective":  { "level": "", "lockLevel": false }
+    "shapeDetective":  { "level": "", "lockLevel": false },
+    "sillyStories":    { "level": "", "lockLevel": false }
   }
 };
