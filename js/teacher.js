@@ -29,7 +29,13 @@
     { key: "netOrNot", id: "net-or-not", name: "Net or Not?" },
     { key: "buildTheNet", id: "build-the-net", name: "Build the Net" },
     { key: "shapeDetective", id: "shape-detective", name: "Shape Detective" },
-    { key: "sillyStories", id: "silly-stories", name: "Silly Stories", levels: ["easy", "medium", "intermediate", "challenge"] }
+    { key: "sillyStories", id: "silly-stories", name: "Silly Stories", levels: ["easy", "medium", "intermediate", "challenge"] },
+    { key: "areaModel", id: "area-model", name: "Area Model Builder", levels: ["easy", "medium", "challenge", "expert"] },
+    { key: "rectangleCutter", id: "rect-cutter", name: "Rectangle Cutter", levels: ["easy", "medium", "challenge", "expert"] },
+    { key: "missingDigit", id: "missing-digit", name: "Missing Digit Detective" },
+    { key: "estimateCheck", id: "estimate-check", name: "Estimate and Check" },
+    { key: "fractionLineup", id: "fraction-lineup", name: "Fraction Line-Up" },
+    { key: "placeValueVault", id: "place-value-vault", name: "Place Value Vault" }
   ];
   var ACT_NAMES = { race: "More energy, more speed", where: "Where did the energy go?", bump: "Bump!" };
   var CODE_NAMES = { caesar: "Caesar", atbash: "Atbash", pigpen: "Pigpen" };

@@ -480,6 +480,12 @@ window.TEACHER_PACK = {
     "netOrNot":        { "level": "", "lockLevel": false },
     "buildTheNet":     { "level": "", "lockLevel": false },
     "shapeDetective":  { "level": "", "lockLevel": false },
-    "sillyStories":    { "level": "", "lockLevel": false }
+    "sillyStories":    { "level": "", "lockLevel": false },
+    "areaModel": { "level": "", "lockLevel": false },
+    "rectangleCutter": { "level": "", "lockLevel": false },
+    "missingDigit": { "level": "", "lockLevel": false },
+    "estimateCheck": { "level": "", "lockLevel": false },
+    "fractionLineup": { "level": "", "lockLevel": false },
+    "placeValueVault": { "level": "", "lockLevel": false }
   }
 };

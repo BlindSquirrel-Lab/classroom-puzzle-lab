@@ -21,7 +21,7 @@
   // Check a raw pack object. Returns { pack, errors, warnings }.
   // Bad items are skipped with a message instead of breaking the app.
   var LEVELS = ["easy", "medium", "challenge"];
-  var GAME_KEYS = ["wordGuess", "categoryMatch", "numberLogic", "fractions", "crossword", "wordSearch", "crossNumber", "factorDrop", "balanceMobiles", "fractionMobiles", "cipherLab", "energyMotion", "chainReaction", "surfaceArea", "netOrNot", "buildTheNet", "shapeDetective", "sillyStories"];
+  var GAME_KEYS = ["wordGuess", "categoryMatch", "numberLogic", "fractions", "crossword", "wordSearch", "crossNumber", "factorDrop", "balanceMobiles", "fractionMobiles", "cipherLab", "energyMotion", "chainReaction", "surfaceArea", "netOrNot", "buildTheNet", "shapeDetective", "sillyStories", "areaModel", "rectangleCutter", "missingDigit", "estimateCheck", "fractionLineup", "placeValueVault"];
 
   // Reads an optional "level" tag. Returns "easy", "medium", "challenge", or "" (all levels).
   function readLevel(value, label, warnings) {
@@ -47,7 +47,7 @@
       cipherLab: { codes: ["caesar", "atbash", "pigpen"], messages: [], useOnlyMyMessages: false },
       energyMotion: { activities: ["race", "where", "bump"] },
       sillyStories: { stories: [], useOnlyMyStories: false, checkWords: true },
-      settings: { mastery: true, sound: "on", wordGuess: { level: "", lockLevel: false }, categoryMatch: { level: "", lockLevel: false }, numberLogic: { level: "", lockLevel: false }, fractions: { level: "", lockLevel: false }, crossword: { level: "", lockLevel: false }, wordSearch: { level: "", lockLevel: false }, crossNumber: { level: "", lockLevel: false }, factorDrop: { level: "", lockLevel: false }, balanceMobiles: { level: "", lockLevel: false }, fractionMobiles: { level: "", lockLevel: false }, cipherLab: { level: "", lockLevel: false }, energyMotion: { level: "", lockLevel: false }, chainReaction: { level: "", lockLevel: false }, surfaceArea: { level: "", lockLevel: false }, netOrNot: { level: "", lockLevel: false }, buildTheNet: { level: "", lockLevel: false }, shapeDetective: { level: "", lockLevel: false }, sillyStories: { level: "", lockLevel: false } }
+      settings: { mastery: true, sound: "on", wordGuess: { level: "", lockLevel: false }, categoryMatch: { level: "", lockLevel: false }, numberLogic: { level: "", lockLevel: false }, fractions: { level: "", lockLevel: false }, crossword: { level: "", lockLevel: false }, wordSearch: { level: "", lockLevel: false }, crossNumber: { level: "", lockLevel: false }, factorDrop: { level: "", lockLevel: false }, balanceMobiles: { level: "", lockLevel: false }, fractionMobiles: { level: "", lockLevel: false }, cipherLab: { level: "", lockLevel: false }, energyMotion: { level: "", lockLevel: false }, chainReaction: { level: "", lockLevel: false }, surfaceArea: { level: "", lockLevel: false }, netOrNot: { level: "", lockLevel: false }, buildTheNet: { level: "", lockLevel: false }, shapeDetective: { level: "", lockLevel: false }, sillyStories: { level: "", lockLevel: false }, areaModel: { level: "", lockLevel: false }, rectangleCutter: { level: "", lockLevel: false }, missingDigit: { level: "", lockLevel: false }, estimateCheck: { level: "", lockLevel: false }, fractionLineup: { level: "", lockLevel: false }, placeValueVault: { level: "", lockLevel: false } }
     };
 
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
@@ -331,8 +331,8 @@
         // Energy into Motion and Silly Stories also have Intermediate.
         var lvRaw = String(s.level || "").trim().toLowerCase();
         if ((key === "energyMotion" || key === "sillyStories") && lvRaw === "intermediate") pack.settings[key].level = "intermediate";
-        // Factor Drop also has Expert.
-        else if (key === "factorDrop" && lvRaw === "expert") pack.settings[key].level = "expert";
+        // Factor Drop, Area Model Builder and Rectangle Cutter also have Expert.
+        else if ((key === "factorDrop" || key === "areaModel" || key === "rectangleCutter") && lvRaw === "expert") pack.settings[key].level = "expert";
         else pack.settings[key].level = readLevel(s.level, "Settings for " + key, warnings);
         pack.settings[key].lockLevel = s.lockLevel === true;
         if (pack.settings[key].lockLevel && !pack.settings[key].level) {

@@ -21,5 +21,11 @@ window.PuzzleCatalog = {
   "net-or-not":       { subjects: ["Math"],              grades: [6, 6], thinking: true,  words: "nets, 3D shapes, geometry, folding, spatial reasoning" },
   "build-the-net":    { subjects: ["Math"],              grades: [6, 6], thinking: true,  words: "nets, 3D shapes, geometry, folding, spatial reasoning" },
   "shape-detective":  { subjects: ["Math"],              grades: [6, 6], thinking: true,  words: "3D shapes, faces, edges, vertices, riddles, clues, geometry vocabulary" },
-  "silly-stories":    { subjects: ["Language"],          grades: [3, 5], thinking: false, words: "parts of speech, nouns, verbs, adjectives, adverbs, grammar, fill in the blank, funny stories, holidays, Christmas, New Year, Valentine, St. Patrick, Easter, animals, space, planets, sports, football, baseball, basketball" }
+  "silly-stories":    { subjects: ["Language"],          grades: [3, 5], thinking: false, words: "parts of speech, nouns, verbs, adjectives, adverbs, grammar, fill in the blank, funny stories, holidays, Christmas, New Year, Valentine, St. Patrick, Easter, animals, space, planets, sports, football, baseball, basketball" },
+  "area-model":        { subjects: ["Math"],           grades: [4, 5], thinking: false, words: "multiplication, multi-digit multiplication, area model, partial products, place value, 4th grade, unit 6" },
+  "rect-cutter":       { subjects: ["Math"],           grades: [4, 5], thinking: true,  words: "multiplication, area, rectangles, partial products, distributive property, area model, 4th grade, unit 6" },
+  "missing-digit":     { subjects: ["Math", "Logic"],  grades: [4, 6], thinking: true,  words: "multiplication, division, missing digits, number sense, puzzles, 4th grade, unit 6" },
+  "estimate-check":    { subjects: ["Math"],           grades: [4, 5], thinking: true,  words: "estimating, rounding, multiplication, division, reasonableness, does it make sense, 4th grade" },
+  "fraction-lineup":   { subjects: ["Math"],           grades: [3, 5], thinking: false, words: "fractions, number line, comparing fractions, ordering fractions, equivalent fractions, mixed numbers, decimals, benchmarks, 4th grade, unit 2" },
+  "place-value-vault": { subjects: ["Math", "Logic"],  grades: [4, 5], thinking: true,  words: "place value, rounding, large numbers, decimals, tenths, hundredths, expanded form, 4th grade, unit 4" }
 };
