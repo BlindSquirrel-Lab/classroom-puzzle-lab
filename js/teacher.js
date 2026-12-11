@@ -62,7 +62,7 @@
       var o = {}; o[key] = item === undefined || item === null ? "" : String(item); return o;
     }
     p.wordGuess = p.wordGuess || {};
-    p.wordGuess.words = (Array.isArray(p.wordGuess.words) ? p.wordGuess.words : []).map(function (w) { var o = obj(w, "word"); return { word: o.word || "", hint: o.hint || "", level: o.level || "" }; });
+    p.wordGuess.words = (Array.isArray(p.wordGuess.words) ? p.wordGuess.words : []).map(function (w) { var o = obj(w, "word"); return { word: o.word || "", hint: o.hint || "", level: o.level || "", theme: o.theme || "" }; });
     p.categoryMatch = p.categoryMatch || {};
     p.categoryMatch.puzzles = (Array.isArray(p.categoryMatch.puzzles) ? p.categoryMatch.puzzles : []).map(function (q) {
       var groups = (q && Array.isArray(q.groups) ? q.groups : []).slice(0, 4);
@@ -99,7 +99,7 @@
     function trim(v) { return String(v || "").trim(); }
     function strip(o) { Object.keys(o).forEach(function (k) { if (o[k] === "" || o[k] === undefined) delete o[k]; }); return o; }
     p.packName = trim(p.packName) || "My Class Pack";
-    p.wordGuess.words = p.wordGuess.words.filter(function (x) { return trim(x.word); }).map(function (x) { return strip({ word: trim(x.word), hint: trim(x.hint), level: x.level }); });
+    p.wordGuess.words = p.wordGuess.words.filter(function (x) { return trim(x.word); }).map(function (x) { return strip({ word: trim(x.word), hint: trim(x.hint), level: x.level, theme: trim(x.theme) }); });
     p.categoryMatch.puzzles = p.categoryMatch.puzzles.filter(function (q) {
       return trim(q.title) || q.groups.some(function (g) { return trim(g.name) || g.words.some(trim); });
     }).map(function (q) {

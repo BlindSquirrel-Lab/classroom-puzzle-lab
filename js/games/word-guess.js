@@ -56,6 +56,17 @@
     });
     root.appendChild(lengthRow);
 
+    // Word sets: words with a "theme" (like "Christmas") can be played on their own.
+    var themes = [];
+    all.forEach(function (w) { if (w.theme && themes.indexOf(w.theme) === -1) themes.push(w.theme); });
+    var theme = "";
+    var themePicker = el("select", { id: "wg-theme", onchange: function () {
+      if (!done && guesses && guesses.length) levels.mastery.result(false);
+      theme = themePicker.value; usedWords = {}; setupLevel();
+    } }, [el("option", { value: "", text: "All words" })].concat(themes.map(function (t) { return el("option", { value: t, text: t }); })));
+    var themeWrap = el("div", { class: "select-wrap", hidden: !themes.length }, [el("label", { class: "label", for: "wg-theme", text: "Words:" }), themePicker]);
+    root.appendChild(themeWrap);
+
     var noWords = el("p", { class: "empty-note", hidden: true });
     var board = el("div", { class: "wg-board", "aria-live": "off" });
     var hintBox = el("div", { class: "wg-hint", hidden: true });
@@ -105,7 +116,7 @@
 
     // Pick the words for this level and turn length buttons on or off.
     function setupLevel() {
-      var words = PuzzleLab.forLevel(all, level);
+      var words = PuzzleLab.forLevel(all, level).filter(function (w) { return !theme || w.theme === theme; });
       LENGTHS.forEach(function (n) {
         byLength[n] = words.filter(function (w) { return w.word.length === n; });
         lengthButtons[n].disabled = byLength[n].length === 0;
@@ -117,7 +128,7 @@
       if (!length) {
         length = 5;
         done = true;
-        noWords.textContent = "There are no words for the " + PuzzleLab.LEVEL_NAMES[level] + " level yet. Ask your teacher to add some.";
+        noWords.textContent = "There are no " + (theme ? theme + " " : "") + "words for the " + PuzzleLab.LEVEL_NAMES[level] + " level yet." + (theme ? " Pick All words, or ask your teacher to add some." : " Ask your teacher to add some.");
         noWords.hidden = false;
         layout.hidden = true;
         lengthRow.hidden = true;

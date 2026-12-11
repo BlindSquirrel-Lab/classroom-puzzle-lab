@@ -7,7 +7,9 @@
 //  Rules of thumb:
 //   - Put each word and hint in "double quotes".
 //   - Put a comma after every item except the last one in a list.
-//   - Word Guess words must be 4, 5, or 6 letters (letters only).
+//   - Word Guess words must be 4, 5, 6, or 7 letters (letters only). Add
+//     "theme": "Christmas" (or any name) to a word to give students a
+//     "Words" menu for playing just that set.
 //   - Each Category Match puzzle needs exactly 4 groups of 4 words.
 //   - Optional: add "level": "easy", "medium", or "challenge" to a word or
 //     puzzle to show it only at that level. Untagged items show at every level.
@@ -180,7 +182,35 @@ window.TEACHER_PACK = {
       { "word": "pegasus", "hint": "In Greek myths, a horse with wings.", "level": "challenge" },
       { "word": "cyclops", "hint": "In Greek myths, a giant with one eye in the middle of its forehead.", "level": "challenge" },
       { "word": "phoenix", "hint": "A bird that bursts into flame and is born again from its ashes.", "level": "challenge" },
-      { "word": "olympus", "hint": "In Greek myths, the mountain where the gods lived.", "level": "challenge" }
+      { "word": "olympus", "hint": "In Greek myths, the mountain where the gods lived.", "level": "challenge" },
+
+      // Added 2026-12-11: Christmas words. Students can pick "Christmas" in the Words menu.
+      { "word": "noel", "hint": "Another word for Christmas, heard in carols.", "theme": "Christmas" },
+      { "word": "gift", "hint": "Something you give to someone. Also called a present.", "theme": "Christmas" },
+      { "word": "sled", "hint": "You ride it down a snowy hill.", "theme": "Christmas" },
+      { "word": "tree", "hint": "Families decorate this with lights and ornaments.", "theme": "Christmas" },
+      { "word": "wish", "hint": "You make one on your list to Santa.", "theme": "Christmas" },
+      { "word": "toys", "hint": "Elves make these in Santa's workshop.", "theme": "Christmas" },
+      { "word": "angel", "hint": "A figure with wings that some families put on top of the tree.", "theme": "Christmas" },
+      { "word": "carol", "hint": "A song people sing at Christmas.", "theme": "Christmas" },
+      { "word": "holly", "hint": "A plant with shiny, prickly leaves and red berries.", "theme": "Christmas" },
+      { "word": "jolly", "hint": "Happy and cheerful, like Santa.", "theme": "Christmas" },
+      { "word": "santa", "hint": "He brings presents on Christmas Eve.", "theme": "Christmas" },
+      { "word": "cocoa", "hint": "A hot chocolate drink for a cold day.", "theme": "Christmas" },
+      { "word": "elves", "hint": "Santa's helpers in the toy workshop.", "theme": "Christmas" },
+      { "word": "sleigh", "hint": "Santa rides in this. Reindeer pull it.", "theme": "Christmas" },
+      { "word": "tinsel", "hint": "Shiny silver strands hung on a tree.", "theme": "Christmas" },
+      { "word": "wreath", "hint": "A ring of evergreen branches hung on a door.", "theme": "Christmas" },
+      { "word": "ribbon", "hint": "You tie this in a bow on a present.", "theme": "Christmas" },
+      { "word": "cookie", "hint": "Kids leave these out for Santa with milk.", "theme": "Christmas" },
+      { "word": "mitten", "hint": "It keeps your hand warm. Your thumb has its own spot.", "theme": "Christmas" },
+      { "word": "candle", "hint": "It gives light with a small flame.", "theme": "Christmas" },
+      { "word": "snowman", "hint": "You build this out of snow, with a carrot nose.", "theme": "Christmas" },
+      { "word": "chimney", "hint": "Santa comes down this into the house.", "theme": "Christmas" },
+      { "word": "present", "hint": "Something wrapped up to give someone.", "theme": "Christmas" },
+      { "word": "holiday", "hint": "A special day, like Christmas, when many people don't work or go to school.", "theme": "Christmas" },
+      { "word": "rudolph", "hint": "The reindeer with a red nose.", "theme": "Christmas" },
+      { "word": "sparkle", "hint": "To shine with little flashes of light, like tinsel.", "theme": "Christmas" }
     ]
   },
 
@@ -333,6 +363,23 @@ window.TEACHER_PACK = {
   "crossword": {
     "puzzles": [
       {
+        "title": "Christmas",
+        "words": [
+          { "word": "reindeer", "clue": "These animals pull Santa's sleigh." },
+          { "word": "stocking", "clue": "A big sock you hang up for Santa to fill." },
+          { "word": "ornament", "clue": "A decoration you hang on the tree." },
+          { "word": "mistletoe", "clue": "A plant hung over a doorway. Some people kiss under it." },
+          { "word": "gingerbread", "clue": "A spiced cookie, often made into a little man or a house." },
+          { "word": "snowflake", "clue": "Every one is a six-sided shape, and no two look the same." },
+          { "word": "nutcracker", "clue": "A wooden soldier toy that opens nuts. There is a famous ballet about it." },
+          { "word": "chimney", "clue": "Santa comes down this into the house." },
+          { "word": "sleigh", "clue": "Santa rides in this through the sky." },
+          { "word": "wreath", "clue": "A ring of evergreen branches hung on a door." },
+          { "word": "carol", "clue": "A song people sing at Christmas." },
+          { "word": "present", "clue": "Something wrapped up to give someone." }
+        ]
+      },
+      {
         "title": "Weather and Sky",
         "words": [
           { "word": "cloud",    "clue": "White or gray, floating in the sky." },
@@ -354,6 +401,10 @@ window.TEACHER_PACK = {
 
   "wordSearch": {
     "puzzles": [
+      {
+        "title": "Christmas",
+        "words": ["christmas", "reindeer", "snowman", "stocking", "ornament", "tinsel", "wreath", "sleigh", "presents", "gingerbread", "mittens", "snowflake"]
+      },
       {
         "title": "Around School",
         "words": ["pencil", "folder", "eraser", "library", "teacher", "recess", "lunch", "music", "science", "reading", "math", "desk"]
