@@ -8,7 +8,12 @@
 //
 // Levels: Easy 8 wide, numbers to 20, slow, 6 rows to win.
 //         Medium 10 wide, to 30, 8 rows.
-//         Challenge 12 wide, to 40, speeds up, no landing shadow, no shape list, 10 rows.
+//         Challenge 12 wide, to 40, speeds up, no landing shadow, no shape list,
+//                   no "Next" list, 2 skips, 10 rows.
+//         Expert    12 wide, to 72, fewer small helper blocks, no "Next" list,
+//                   1 skip, 12 rows. Each block shows a multiplication (4 × 9)
+//                   instead of its number, so students work out the number and
+//                   find a shape that fits.
 //
 // When a row clears, it pours away as falling sand with a soft sand sound.
 // Optional switch "Show multiplication": the falling block shows its shape as a
@@ -62,9 +67,12 @@
 
   // ---------- Factor Drop: number blocks ----------
   var FACTOR_RULES = {
-    easy:      { w: 8,  h: 14, max: 20, speed: 1000, speedUp: 0,  minSpeed: 1000, rows: 6,  skips: 6, lockDelay: 900, ghost: true,  options: true },
-    medium:    { w: 10, h: 16, max: 30, speed: 800,  speedUp: 15, minSpeed: 450,  rows: 8,  skips: 4, lockDelay: 700, ghost: true,  options: true },
-    challenge: { w: 12, h: 18, max: 40, speed: 620,  speedUp: 25, minSpeed: 280,  rows: 10, skips: 3, lockDelay: 550, ghost: false, options: false }
+    // helpers: how often a small block (2 to 6) comes. preview: show the "Next" list.
+    // asProduct: show each block as a multiplication instead of its number.
+    easy:      { w: 8,  h: 14, max: 20, speed: 1000, speedUp: 0,  minSpeed: 1000, rows: 6,  skips: 6, lockDelay: 900, ghost: true,  options: true,  helpers: 0.3, preview: true },
+    medium:    { w: 10, h: 16, max: 30, speed: 800,  speedUp: 15, minSpeed: 450,  rows: 8,  skips: 4, lockDelay: 700, ghost: true,  options: true,  helpers: 0.3, preview: true },
+    challenge: { w: 12, h: 18, max: 40, speed: 620,  speedUp: 25, minSpeed: 280,  rows: 10, skips: 2, lockDelay: 550, ghost: false, options: false, helpers: 0.3, preview: false },
+    expert:    { w: 12, h: 18, max: 72, speed: 620,  speedUp: 25, minSpeed: 280,  rows: 12, skips: 1, lockDelay: 550, ghost: false, options: false, helpers: 0.1, preview: false, asProduct: true }
   };
 
   // Every rows × columns rectangle for n that fits on the board, flattest first.
@@ -78,6 +86,18 @@
     return out;
   }
 
+  // A multiplication for n to show on Expert, such as 4 × 9 for 36. Uses factors
+  // of 2 or more when n has them, and is not the shape the block starts in.
+  function productFor(n, startShape) {
+    var pairs = [];
+    for (var a = 2; a * a <= n; a++) if (n % a === 0) pairs.push([a, n / a]);
+    var other = pairs.filter(function (q) {
+      return !startShape || !((q[0] === startShape.rows && q[1] === startShape.cols) || (q[1] === startShape.rows && q[0] === startShape.cols));
+    });
+    var q = PuzzleLab.pick(other.length ? other : pairs.length ? pairs : [[1, n]]);
+    return Math.random() < 0.5 ? q[0] + " × " + q[1] : q[1] + " × " + q[0];
+  }
+
   var FACTOR = {
     rules: FACTOR_RULES,
     howTo: "Each block is a number. As it falls, change its shape to another factor pair (12 = 3 × 4 = 2 × 6). Fill whole rows to clear them.",
@@ -88,21 +108,23 @@
         for (var k = 2; k <= rules.max; k++) if (factorShapes(k, rules).length) rules._numbers.push(k);
       }
       // Small numbers now and then help fill the gaps.
-      var n = Math.random() < 0.3 ? randInt(2, 6) : PuzzleLab.pick(rules._numbers);
+      var n = Math.random() < rules.helpers ? randInt(2, 6) : PuzzleLab.pick(rules._numbers);
       var shapes = factorShapes(n, rules);
       var start = 0; // the squarest shape that is not taller than wide
       shapes.forEach(function (s, i) { if (s.rows <= s.cols) start = i; });
-      return { value: n, shapes: shapes, si: start };
+      var p = { value: n, shapes: shapes, si: start };
+      if (rules.asProduct) p.product = productFor(n, shapes[start]);
+      return p;
     },
-    nextText: function (p) { return String(p.value); },
+    nextText: function (p) { return p.product || String(p.value); },
     labelNodes: function (p, s) {
       return [
-        el("p", { class: "fd-big", text: p.value + " = " + s.rows + " × " + s.cols }),
+        el("p", { class: "fd-big", text: (p.product ? p.product + " → " : p.value + " = ") + s.rows + " × " + s.cols }),
         el("p", { class: "fd-sub", text: s.rows === 1 ? "1 row of " + s.cols : s.rows + " rows of " + s.cols })
       ];
     },
-    say: function (p, s) { return "Block " + p.value + ": " + (s.rows === 1 ? "1 row of " + s.cols : s.rows + " rows of " + s.cols) + "."; },
-    pieceText: function (p) { return String(p.value); },
+    say: function (p, s) { return "Block " + (p.product || p.value) + ": " + (s.rows === 1 ? "1 row of " + s.cols : s.rows + " rows of " + s.cols) + "."; },
+    pieceText: function (p) { return p.product || String(p.value); },
     placedLabel: function () { return ""; },
     part: function () { return 1; },
     rowMessage: function () { return "Row cleared!"; }
@@ -524,8 +546,9 @@
         var midY = Math.max(piece.y + s.rows / 2, s.rows === 1 ? 0.5 : 1);
         var tx = (piece.x + s.cols / 2) * cell, ty = midY * cell, tw = s.cols * cell;
         // Multiplication on the block (if switched on): "3 × 4", or "3×4" if narrow, else the number.
-        var shown = showMath && (text(s.rows + " × " + s.cols, tx, ty, tw, C.ptext) || text(s.rows + "×" + s.cols, tx, ty, tw, C.ptext));
-        if (!shown && showMath && s.rows >= 3) {
+        var mathOn = showMath && !rules.asProduct; // Expert always shows its own multiplication
+        var shown = mathOn && (text(s.rows + " × " + s.cols, tx, ty, tw, C.ptext) || text(s.rows + "×" + s.cols, tx, ty, tw, C.ptext));
+        if (!shown && mathOn && s.rows >= 3) {
           // Tall and narrow: stack it, one part per square (5 / × / 1).
           var top = Math.max(piece.y, 0) + (s.rows - 3) / 2;
           [String(s.rows), "×", String(s.cols)].forEach(function (part, i) { text(part, tx, (top + i + 0.5) * cell, tw, C.ptext); });
@@ -546,7 +569,9 @@
             onclick: function (e) { setShape(i); e.currentTarget.blur(); }
           }));
         });
-        nextLine.textContent = "Next: " + queue.slice(0, 3).map(kind.nextText).join(", ");
+        nextLine.hidden = !rules.preview;
+        mathBtn.hidden = !!rules.asProduct;
+        nextLine.textContent = rules.preview ? "Next: " + queue.slice(0, 3).map(kind.nextText).join(", ") : "";
         stats.innerHTML = "";
         stats.appendChild(el("span", { text: "Rows: " + cleared + " of " + rules.rows }));
         stats.appendChild(el("span", { text: "Points: " + points }));
@@ -609,6 +634,7 @@
     tagline: "Falling blocks and factor pairs",
     settingsKey: "factorDrop",
     defaultLevel: "easy",
+    levels: ["easy", "medium", "challenge", "expert"],
     title: "Factor Drop",
     description: "Number blocks fall. Change each one to a factor-pair shape and fill whole rows.",
     accent: 2,

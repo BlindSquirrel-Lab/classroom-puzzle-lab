@@ -19,7 +19,7 @@
     { key: "crossword", id: "crossword", name: "Crossword" },
     { key: "wordSearch", id: "word-search", name: "Word Search" },
     { key: "crossNumber", id: "cross-number", name: "Cross-Number" },
-    { key: "factorDrop", id: "factor-drop", name: "Factor Drop" },
+    { key: "factorDrop", id: "factor-drop", name: "Factor Drop", levels: ["easy", "medium", "challenge", "expert"] },
     { key: "balanceMobiles", id: "balance-mobiles", name: "Balance Mobiles" },
     { key: "fractionMobiles", id: "fraction-mobiles", name: "Fraction Mobiles" },
     { key: "cipherLab", id: "cipher-lab", name: "Cipher Lab" },
@@ -33,7 +33,7 @@
   ];
   var ACT_NAMES = { race: "More energy, more speed", where: "Where did the energy go?", bump: "Bump!" };
   var CODE_NAMES = { caesar: "Caesar", atbash: "Atbash", pigpen: "Pigpen" };
-  var LEVEL_NAMES = { easy: "Easy", medium: "Medium", intermediate: "Intermediate", challenge: "Challenge" };
+  var LEVEL_NAMES = { easy: "Easy", medium: "Medium", intermediate: "Intermediate", challenge: "Challenge", expert: "Expert" };
   function levelsOf(g) { return g.levels || ["easy", "medium", "challenge"]; }
   var LEVEL_NOTES = { "energy-motion": { intermediate: " (sub race only)" } };
   function levelLabel(g, k) { return LEVEL_NAMES[k] + (((LEVEL_NOTES[g.id] || {})[k]) || ""); }
