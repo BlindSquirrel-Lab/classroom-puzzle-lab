@@ -74,7 +74,8 @@
         if (seen[clean]) { warnings.push("\"" + word + "\" is listed twice; the extra copy was skipped."); return; }
         seen[clean] = true;
         var lvl = item && typeof item === "object" ? readLevel(item.level, "Word \"" + word + "\"", warnings) : "";
-        pack.wordGuess.words.push({ word: clean, hint: hint, level: lvl });
+        var theme = item && typeof item === "object" && typeof item.theme === "string" ? item.theme.trim().slice(0, 40) : "";
+        pack.wordGuess.words.push({ word: clean, hint: hint, level: lvl, theme: theme });
       });
     }
 
