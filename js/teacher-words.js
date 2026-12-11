@@ -57,10 +57,10 @@
     // Word Guess
     var wg = w.wordGuess.words;
     wrap.appendChild(section("wg", "Word Guess words", wg.length,
-      "Words of 4, 5 or 6 letters, letters only. A clue is a hint students can ask for. Crossword also uses words that have a clue, and Word Search uses all of them.",
+      "Words of 4, 5, 6 or 7 letters, letters only. A clue is a hint students can ask for. Crossword also uses words that have a clue, and Word Search uses all of them.",
       wg.map(function (x, i) {
         return row([
-          input(x.word, "Word " + (i + 1), function (v) { x.word = v; }, { class: "text-in word-in wg-word", maxlength: "6", autocapitalize: "characters" }),
+          input(x.word, "Word " + (i + 1), function (v) { x.word = v; }, { class: "text-in word-in wg-word", maxlength: "7", autocapitalize: "characters" }),
           input(x.hint, "Clue for word " + (i + 1), function (v) { x.hint = v; }, { class: "text-in clue-in", placeholder: "Clue (optional)" }),
           levelSelect(x.level, "Level for word " + (i + 1), function (v) { x.level = v; }),
           removeBtn("Remove word " + (i + 1), wg, i)

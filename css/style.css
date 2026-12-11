@@ -212,6 +212,7 @@ main:focus { outline: none; }
 /* Extra shape cues so color is not the only signal */
 .wg-tile.correct { box-shadow: inset 0 -6px 0 rgba(0,0,0,0.25); }
 .wg-tile.present { border-style: dashed; border-color: var(--present-text); }
+.wg-board.len-7 .wg-tile { width: 52px; height: 52px; }
 
 .wg-hint { background: var(--surface); border-radius: var(--radius); padding: 10px 14px; margin: 8px auto; max-width: 560px; text-align: center; }
 .wg-legend { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; font-size: 0.8rem; color: var(--text-soft); margin-top: 6px; }
@@ -485,6 +486,8 @@ textarea { width: 100%; min-height: 260px; font-family: ui-monospace, Menlo, Con
   .wg-board, .wg-row { gap: 6px; }
   .wg-tile { width: 52px; height: 52px; }
   .wg-board.tries-7 .wg-tile { width: 44px; height: 44px; font-size: 1.35rem; }
+  .wg-board.len-7 .wg-tile { width: 46px; height: 46px; }
+  .wg-board.tries-7.len-7 .wg-tile { width: 42px; height: 42px; }
   .level-locked { margin: 4px 0; }
   .topbar { padding: 6px 16px; }
   .cm-word { min-height: 58px; }
@@ -498,6 +501,8 @@ textarea { width: 100%; min-height: 260px; font-family: ui-monospace, Menlo, Con
 @media (max-width: 520px) {
   html { font-size: 18px; }
   .wg-tile { width: 48px; height: 48px; font-size: 1.3rem; }
+  .wg-board.len-7, .wg-board.len-7 .wg-row { gap: 5px; }
+  .wg-board.len-7 .wg-tile { width: 42px; height: 42px; font-size: 1.15rem; }
   .key { min-width: 0; height: 52px; font-size: 0.85rem; }
   .nl-cell { width: 54px; height: 54px; font-size: 1.4rem; }
   .cm-word { font-size: 0.72rem; min-height: 64px; text-transform: none; padding: 4px 2px; }
@@ -616,6 +621,7 @@ rect.mb-pc-grid { fill: none; }
 .mb-drag-ghost .mb-pc-icon.bars { width: 60px; height: 20px; }
 .mb-stage.mb-drop-hot { outline: 3px dashed var(--focus); outline-offset: -3px; }
 .mb-sound-row { display: flex; justify-content: flex-end; margin-top: 8px; }
+.fd-sound-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 @keyframes mb-sum-pop { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .mb-pc-sum-row { animation: none; } }
 .mb-pc-label { font: 800 22px var(--font); fill: var(--text); }
@@ -1167,6 +1173,7 @@ body.one-game .back-link, body.one-game .teacher-link, body.one-game .skip-link 
 .ss-input.ss-flag { border-color: #b7791f; }
 .ss-issue { background: #fef3c7; color: #1f2328; border-radius: 8px; padding: 8px 10px; margin-top: 6px; }
 .ss-issue[hidden] { display: none; }
+.ss-issue.ss-rude { background: var(--bad-bg); color: var(--bad); border: 1px solid var(--bad); }
 .ss-issue-text { margin: 0 0 6px; font-size: 0.95rem; }
 .ss-issue-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .ss-issue .ss-chip { background: #fff; color: #1f2328; border-color: #b7791f; }

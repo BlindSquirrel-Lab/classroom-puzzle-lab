@@ -62,7 +62,125 @@ window.TEACHER_PACK = {
       { "word": "friend", "hint": "Someone you like and trust." },
       { "word": "number", "hint": "Seven, ten, and one hundred are all one of these." },
       { "word": "listen", "hint": "To pay attention to sounds or words.", "level": "challenge" },
-      { "word": "travel", "hint": "To go from one place to another, often far away." }
+      { "word": "travel", "hint": "To go from one place to another, often far away." },
+
+      // Added 2026-12-10: 20 new words per level, plus mythology for Challenge.
+      { "word": "duck",    "hint": "A bird that swims and says quack.", "level": "easy" },
+      { "word": "cake",    "hint": "A sweet treat you eat at a birthday party.", "level": "easy" },
+      { "word": "rain",    "hint": "Water that falls from the clouds.", "level": "easy" },
+      { "word": "star",    "hint": "It twinkles in the night sky.", "level": "easy" },
+      { "word": "fish",    "hint": "It lives in water and breathes with gills.", "level": "easy" },
+      { "word": "nest",    "hint": "A bird builds this to hold its eggs.", "level": "easy" },
+      { "word": "bell",    "hint": "It rings: ding, dong!", "level": "easy" },
+      { "word": "apple",   "hint": "A red or green fruit that grows on trees.", "level": "easy" },
+      { "word": "horse",   "hint": "A big animal you can ride. It says neigh.", "level": "easy" },
+      { "word": "smile",   "hint": "What your face does when you are happy.", "level": "easy" },
+      { "word": "beach",   "hint": "Sand next to the ocean.", "level": "easy" },
+      { "word": "train",   "hint": "It runs on tracks and pulls cars.", "level": "easy" },
+      { "word": "grass",   "hint": "Green plants that cover a lawn.", "level": "easy" },
+      { "word": "chair",   "hint": "You sit on it.", "level": "easy" },
+      { "word": "pencil",  "hint": "You write with it and can erase the marks.", "level": "easy" },
+      { "word": "garden",  "hint": "A place where flowers and vegetables grow.", "level": "easy" },
+      { "word": "rabbit",  "hint": "A small animal with long ears that hops.", "level": "easy" },
+      { "word": "winter",  "hint": "The coldest season of the year.", "level": "easy" },
+      { "word": "orange",  "hint": "A fruit and a color.", "level": "easy" },
+      { "word": "school",  "hint": "The place where you go to learn.", "level": "easy" },
+
+      { "word": "calm",    "hint": "Quiet and peaceful, not upset.", "level": "medium" },
+      { "word": "echo",    "hint": "A sound that bounces back to you.", "level": "medium" },
+      { "word": "herd",    "hint": "A big group of cows or elephants.", "level": "medium" },
+      { "word": "coin",    "hint": "A small, round piece of metal money.", "level": "medium" },
+      { "word": "glow",    "hint": "To shine with a soft, steady light.", "level": "medium" },
+      { "word": "canoe",   "hint": "A narrow boat you move with a paddle.", "level": "medium" },
+      { "word": "giant",   "hint": "Very, very big.", "level": "medium" },
+      { "word": "pride",   "hint": "A group of lions. Also a good feeling about what you did.", "level": "medium" },
+      { "word": "honey",   "hint": "Sweet, sticky food made by bees.", "level": "medium" },
+      { "word": "shark",   "hint": "A big ocean fish with sharp teeth.", "level": "medium" },
+      { "word": "quiet",   "hint": "Making little or no sound.", "level": "medium" },
+      { "word": "eagle",   "hint": "A large bird with sharp eyes. It hunts from the sky.", "level": "medium" },
+      { "word": "bridge",  "hint": "It goes over a river so you can cross.", "level": "medium" },
+      { "word": "island",  "hint": "Land with water all around it.", "level": "medium" },
+      { "word": "castle",  "hint": "A big stone building where kings and queens lived.", "level": "medium" },
+      { "word": "puzzle",  "hint": "A game or problem you solve by thinking.", "level": "medium" },
+      { "word": "rocket",  "hint": "It blasts off into space.", "level": "medium" },
+      { "word": "silent",  "hint": "Making no sound at all.", "level": "medium" },
+      { "word": "desert",  "hint": "A dry place that gets very little rain.", "level": "medium" },
+      { "word": "magnet",  "hint": "It pulls on iron and steel.", "level": "medium" },
+
+      { "word": "zeal",    "hint": "Great energy and eagerness for something.", "level": "challenge" },
+      { "word": "oath",    "hint": "A serious promise.", "level": "challenge" },
+      { "word": "knot",    "hint": "What you tie in a rope or a shoelace.", "level": "challenge" },
+      { "word": "wisp",    "hint": "A thin, curling bit of smoke or hair.", "level": "challenge" },
+      { "word": "glyph",   "hint": "A picture or symbol used as writing.", "level": "challenge" },
+      { "word": "rhyme",   "hint": "Cat and hat do this.", "level": "challenge" },
+      { "word": "crypt",   "hint": "An underground room, often under a church.", "level": "challenge" },
+      { "word": "vivid",   "hint": "Very bright and clear.", "level": "challenge" },
+      { "word": "query",   "hint": "A question.", "level": "challenge" },
+      { "word": "fjord",   "hint": "A long, narrow sea inlet between steep cliffs, as in Norway.", "level": "challenge" },
+      { "word": "waltz",   "hint": "A smooth dance counted in threes.", "level": "challenge" },
+      { "word": "rhythm",  "hint": "The beat in music or a poem.", "level": "challenge" },
+      { "word": "oxygen",  "hint": "The gas in the air that we need to breathe.", "level": "challenge" },
+      { "word": "zigzag",  "hint": "A line that turns sharply back and forth.", "level": "challenge" },
+      { "word": "quartz",  "hint": "A hard, clear mineral. It is used in watches.", "level": "challenge" },
+      { "word": "frenzy",  "hint": "Wild, excited activity.", "level": "challenge" },
+      { "word": "jigsaw",  "hint": "A picture puzzle cut into pieces.", "level": "challenge" },
+      { "word": "voyage",  "hint": "A long trip, often by sea or into space.", "level": "challenge" },
+      { "word": "sizzle",  "hint": "The hissing sound of food frying.", "level": "challenge" },
+      { "word": "galaxy",  "hint": "A huge group of stars. Ours is the Milky Way.", "level": "challenge" },
+      { "word": "eclipse", "hint": "When the Moon blocks the Sun, or Earth's shadow covers the Moon.", "level": "challenge" },
+      { "word": "glacier", "hint": "A huge, slow river of ice.", "level": "challenge" },
+      { "word": "volcano", "hint": "A mountain that can erupt with hot lava.", "level": "challenge" },
+      { "word": "gravity", "hint": "The force that pulls things down to the ground.", "level": "challenge" },
+      { "word": "mystery", "hint": "Something that is hard to explain or figure out.", "level": "challenge" },
+
+      // 7-letter words for Easy and Medium
+      { "word": "rainbow", "hint": "Colors in the sky after the rain.", "level": "easy" },
+      { "word": "dolphin", "hint": "A smart sea animal that clicks and whistles.", "level": "easy" },
+      { "word": "kitchen", "hint": "The room where food is cooked.", "level": "easy" },
+      { "word": "blanket", "hint": "It keeps you warm in bed.", "level": "easy" },
+      { "word": "chicken", "hint": "A farm bird that lays eggs.", "level": "easy" },
+      { "word": "pumpkin", "hint": "A big orange fruit you can carve.", "level": "easy" },
+      { "word": "monster", "hint": "A scary creature in a story.", "level": "easy" },
+      { "word": "giraffe", "hint": "The tallest animal, with a very long neck.", "level": "easy" },
+      { "word": "popcorn", "hint": "A snack that pops when it gets hot.", "level": "easy" },
+      { "word": "teacher", "hint": "A person who helps you learn.", "level": "easy" },
+      { "word": "lantern", "hint": "A light you can carry, often with a handle.", "level": "medium" },
+      { "word": "compass", "hint": "It shows which way is north.", "level": "medium" },
+      { "word": "harvest", "hint": "Picking crops when they are ready.", "level": "medium" },
+      { "word": "thunder", "hint": "The loud boom you hear in a storm.", "level": "medium" },
+      { "word": "captain", "hint": "The leader of a ship or a team.", "level": "medium" },
+      { "word": "penguin", "hint": "A bird that swims but cannot fly.", "level": "medium" },
+      { "word": "library", "hint": "A place where you can borrow books.", "level": "medium" },
+      { "word": "freedom", "hint": "Being free to make your own choices.", "level": "medium" },
+      { "word": "journey", "hint": "A long trip from one place to another.", "level": "medium" },
+      { "word": "crystal", "hint": "A clear, shiny stone with flat sides.", "level": "medium" },
+
+      // Mythology (Challenge)
+      { "word": "zeus",    "hint": "In Greek myths, king of the gods, who threw lightning bolts.", "level": "challenge" },
+      { "word": "hera",    "hint": "In Greek myths, queen of the gods, wife of Zeus.", "level": "challenge" },
+      { "word": "thor",    "hint": "In Norse myths, god of thunder, who carried a hammer.", "level": "challenge" },
+      { "word": "odin",    "hint": "In Norse myths, the wise chief of the gods, with one eye.", "level": "challenge" },
+      { "word": "loki",    "hint": "In Norse myths, a tricky shape-changing god.", "level": "challenge" },
+      { "word": "ares",    "hint": "In Greek myths, god of war.", "level": "challenge" },
+      { "word": "hades",   "hint": "In Greek myths, ruler of the underworld.", "level": "challenge" },
+      { "word": "titan",   "hint": "In Greek myths, one of the giant gods who ruled before Zeus.", "level": "challenge" },
+      { "word": "atlas",   "hint": "In Greek myths, a Titan who held up the sky. Also a book of maps.", "level": "challenge" },
+      { "word": "hydra",   "hint": "In Greek myths, a monster that grew two heads for each one cut off.", "level": "challenge" },
+      { "word": "satyr",   "hint": "In Greek myths, half man, half goat, who loved music.", "level": "challenge" },
+      { "word": "freya",   "hint": "In Norse myths, goddess of love, who rode in a cart pulled by cats.", "level": "challenge" },
+      { "word": "siren",   "hint": "In Greek myths, a creature whose song lured sailors onto rocks.", "level": "challenge" },
+      { "word": "medusa",  "hint": "In Greek myths, a monster with snakes for hair. Her look turned people to stone.", "level": "challenge" },
+      { "word": "apollo",  "hint": "In Greek myths, god of the sun, music, and poetry.", "level": "challenge" },
+      { "word": "athena",  "hint": "In Greek myths, goddess of wisdom. Athens is named for her.", "level": "challenge" },
+      { "word": "hermes",  "hint": "In Greek myths, the messenger god, with winged sandals.", "level": "challenge" },
+      { "word": "sphinx",  "hint": "A creature with a lion's body and a human head. It asked riddles.", "level": "challenge" },
+      { "word": "kraken",  "hint": "In Norse legends, a giant sea monster like a huge squid.", "level": "challenge" },
+      { "word": "nectar",  "hint": "In Greek myths, the drink of the gods. Also the sweet juice in flowers.", "level": "challenge" },
+      { "word": "centaur", "hint": "In Greek myths, half human, half horse.", "level": "challenge" },
+      { "word": "pegasus", "hint": "In Greek myths, a horse with wings.", "level": "challenge" },
+      { "word": "cyclops", "hint": "In Greek myths, a giant with one eye in the middle of its forehead.", "level": "challenge" },
+      { "word": "phoenix", "hint": "A bird that bursts into flame and is born again from its ashes.", "level": "challenge" },
+      { "word": "olympus", "hint": "In Greek myths, the mountain where the gods lived.", "level": "challenge" }
     ]
   },
 
@@ -93,6 +211,87 @@ window.TEACHER_PACK = {
           { "name": "Equals 10", "words": ["5 x 2", "7 + 3", "15 - 5", "30 / 3"] },
           { "name": "Equals 18", "words": ["9 x 2", "9 + 9", "25 - 7", "36 / 2"] },
           { "name": "Equals 20", "words": ["4 x 5", "11 + 9", "28 - 8", "40 / 2"] }
+        ]
+      },
+      // Added 2026-12-10: Challenge puzzles for junior high and high school, with red herrings.
+      {
+        "title": "Element Families",
+        "level": "challenge",
+        "groups": [
+          { "name": "Noble gases", "words": ["neon", "argon", "krypton", "xenon"] },
+          { "name": "Alkali metals", "words": ["lithium", "sodium", "potassium", "cesium"] },
+          { "name": "Halogens", "words": ["fluorine", "chlorine", "bromine", "iodine"] },
+          { "name": "Named after planets", "words": ["uranium", "neptunium", "plutonium", "mercury"] }
+        ]
+      },
+      {
+        "title": "Physics Words",
+        "level": "challenge",
+        "groups": [
+          { "name": "Units named after scientists", "words": ["newton", "joule", "watt", "kelvin"] },
+          { "name": "Simple machines", "words": ["lever", "pulley", "wedge", "screw"] },
+          { "name": "Forms of energy", "words": ["kinetic", "thermal", "nuclear", "sound"] },
+          { "name": "Parts of a wave", "words": ["crest", "trough", "amplitude", "wavelength"] }
+        ]
+      },
+      {
+        "title": "Double Meanings",
+        "level": "challenge",
+        "groups": [
+          { "name": "Bones", "words": ["femur", "tibia", "radius", "ulna"] },
+          { "name": "Parts of a circle", "words": ["arc", "diameter", "sector", "tangent"] },
+          { "name": "Music terms", "words": ["tempo", "forte", "octave", "chord"] },
+          { "name": "Cell organelles", "words": ["nucleus", "ribosome", "vacuole", "lysosome"] }
+        ]
+      },
+      {
+        "title": "Number Personalities",
+        "level": "challenge",
+        "groups": [
+          { "name": "Prime numbers", "words": ["31", "47", "59", "97"] },
+          { "name": "Perfect squares", "words": ["49", "64", "81", "121"] },
+          { "name": "Perfect cubes", "words": ["8", "27", "125", "216"] },
+          { "name": "Fibonacci numbers", "words": ["13", "21", "34", "55"] }
+        ]
+      },
+      {
+        "title": "Wordplay",
+        "level": "challenge",
+        "groups": [
+          { "name": "Hides an animal (CATalog)", "words": ["catalog", "pigment", "beard", "anthem"] },
+          { "name": "Sounds like a letter", "words": ["bee", "sea", "tea", "you"] },
+          { "name": "Palindromes", "words": ["level", "radar", "kayak", "civic"] },
+          { "name": "___board", "words": ["key", "chalk", "card", "surf"] }
+        ]
+      },
+      {
+        "title": "Gods, Days and Plays",
+        "level": "challenge",
+        "groups": [
+          { "name": "Greek letters", "words": ["alpha", "delta", "sigma", "omega"] },
+          { "name": "Planets named for Roman gods", "words": ["mars", "venus", "saturn", "jupiter"] },
+          { "name": "Days named for gods", "words": ["tuesday", "wednesday", "thursday", "friday"] },
+          { "name": "Shakespeare title characters", "words": ["hamlet", "macbeth", "othello", "lear"] }
+        ]
+      },
+      {
+        "title": "American History",
+        "level": "challenge",
+        "groups": [
+          { "name": "First four presidents", "words": ["washington", "adams", "jefferson", "madison"] },
+          { "name": "State capitals", "words": ["austin", "denver", "boston", "salem"] },
+          { "name": "Words in the Preamble", "words": ["union", "justice", "liberty", "welfare"] },
+          { "name": "Ancient American peoples", "words": ["aztec", "maya", "inca", "olmec"] }
+        ]
+      },
+      {
+        "title": "Around the World",
+        "level": "challenge",
+        "groups": [
+          { "name": "Rivers", "words": ["nile", "danube", "ganges", "amazon"] },
+          { "name": "Deserts", "words": ["sahara", "gobi", "mojave", "atacama"] },
+          { "name": "Mountain ranges", "words": ["andes", "alps", "urals", "rockies"] },
+          { "name": "Brands named after Greek myths", "words": ["nike", "pandora", "ajax", "hermes"] }
         ]
       }
     ]

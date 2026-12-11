@@ -228,6 +228,17 @@
         missing[0].focus();
         return;
       }
+      // Blocked words (swears, potty words, name-calling) can't be kept, whatever the settings.
+      if (window.WordFilter) {
+        var rude = inputs.filter(function (i) { return showBlocked(i); });
+        if (rude.length) {
+          var rm = holder.querySelector(".ss-form").msg;
+          rm.textContent = rude.length === 1 ? "One word isn't a school word. Please pick a different one." : rude.length + " words aren't school words. Please pick different ones.";
+          rm.className = "message bad";
+          rude[0].focus();
+          return;
+        }
+      }
       // "Look again": spelling and word-type nudges. Students can fix the word or keep it.
       if (checking) {
         var flagged = inputs.filter(function (i) { return i.kept !== i.value.trim() && showIssue(i); });
@@ -244,7 +255,19 @@
       levels.mastery.result(true);
     }
 
-    function clearIssue(input) { input.issue.hidden = true; input.issue.innerHTML = ""; input.classList.remove("ss-flag"); }
+    function clearIssue(input) { input.issue.hidden = true; input.issue.innerHTML = ""; input.issue.classList.remove("ss-rude"); input.classList.remove("ss-flag", "ss-missing"); }
+    // Shows a red note under a box with a blocked word. There is no "keep my word" here.
+    function showBlocked(input) {
+      var bad = window.WordFilter.blocked(input.value);
+      if (!bad) return false;
+      clearIssue(input);
+      input.kept = null;
+      input.issue.appendChild(el("p", { class: "ss-issue-text", text: "\"" + bad + "\" isn't a school word. Please pick a different word." }));
+      input.issue.classList.add("ss-rude");
+      input.issue.hidden = false;
+      input.classList.add("ss-missing");
+      return true;
+    }
     // Shows a yellow note under a box if the word may be misspelled or the wrong type.
     function showIssue(input) {
       var value = input.value.trim(), r = window.WordCheck.check(value, input.blank.type || "");
