@@ -329,7 +329,10 @@
         var s = raw.settings[key];
         if (!s) return;
         // Energy into Motion and Silly Stories also have Intermediate.
-        if ((key === "energyMotion" || key === "sillyStories") && String(s.level || "").trim().toLowerCase() === "intermediate") pack.settings[key].level = "intermediate";
+        var lvRaw = String(s.level || "").trim().toLowerCase();
+        if ((key === "energyMotion" || key === "sillyStories") && lvRaw === "intermediate") pack.settings[key].level = "intermediate";
+        // Factor Drop also has Expert.
+        else if (key === "factorDrop" && lvRaw === "expert") pack.settings[key].level = "expert";
         else pack.settings[key].level = readLevel(s.level, "Settings for " + key, warnings);
         pack.settings[key].lockLevel = s.lockLevel === true;
         if (pack.settings[key].lockLevel && !pack.settings[key].level) {

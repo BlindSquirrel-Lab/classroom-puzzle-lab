@@ -45,7 +45,7 @@
   // ---------- Levels ----------
   // Most games have 3 levels. A game can list its own (for example
   // levels: ["easy", "medium", "intermediate", "challenge"]) when it registers.
-  var LEVEL_NAMES = { easy: "Easy", medium: "Medium", intermediate: "Intermediate", challenge: "Challenge" };
+  var LEVEL_NAMES = { easy: "Easy", medium: "Medium", intermediate: "Intermediate", challenge: "Challenge", expert: "Expert" };
   var LEVEL_ORDER = ["easy", "medium", "challenge"];
   function gameLevels(game) { return (game && game.levels) || LEVEL_ORDER; }
   function findGame(id) { for (var i = 0; i < games.length; i++) if (games[i].id === id) return games[i]; return null; }
@@ -94,10 +94,13 @@
 
     function save() { window.PackLoader.safeSet("puzzleLab.mastery." + gameId, JSON.stringify(state)); }
 
+    // The hardest level shown (Challenge, or Expert in Factor Drop) has no level above it.
+    function top() { var list = order(); return list[list.length - 1]; }
+
     function drawNote() {
       note.innerHTML = "";
-      if (state.level === "challenge") {
-        note.appendChild(document.createTextNode("Wins in a row at Challenge: " + state.wins + " "));
+      if (state.level === top()) {
+        note.appendChild(document.createTextNode("Wins in a row at " + LEVEL_NAMES[state.level] + ": " + state.wins + " "));
         note.appendChild(el("span", { class: "mastery-star earned", "aria-hidden": "true", text: "★" }));
         return;
       }
@@ -139,7 +142,7 @@
       result: function (won) {
         if (won) { state.wins++; state.misses = 0; } else { state.misses++; state.wins = 0; }
         save(); drawNote();
-        if (state.wins >= WINS_TO_MOVE_UP && state.level !== "challenge") offer("up");
+        if (state.wins >= WINS_TO_MOVE_UP && state.level !== top()) offer("up");
         else if (state.misses >= MISSES_TO_MOVE_DOWN && state.level !== "easy") offer("down");
         else banner.hidden = true;
       },
