@@ -291,8 +291,8 @@ G.lab={unit:'1',topic:'Lab safety, equipment, method',make:bankGen('1','Lab safe
  p=>`Which piece of lab equipment is this?<span class="big" style="font-size:20px">${p}</span>`)};
 G.method={unit:'1',topic:'Lab safety, equipment, method',make:bankGen('1','Lab safety, equipment, method',[
  ['A student tests how water temperature affects how fast sugar dissolves. What is the water temperature?','Independent variable','The variable you change on purpose.'],
- ['In the same experiment, what is the time it takes the sugar to dissolve?','Dependent variable','The variable you measure; it depends on what you changed.'],
- ['In the same experiment, the amount of sugar and water stays the same each time. These are…','Controlled variables (constants)','Kept the same so the test is fair.'],
+ ['A student tests how water temperature affects how fast sugar dissolves. What is the time it takes the sugar to dissolve?','Dependent variable','The variable you measure; it depends on what you changed.'],
+ ['A student tests how water temperature affects how fast sugar dissolves. The amount of sugar and water stays the same each time. These are…','Controlled variables (constants)','Kept the same so the test is fair.'],
  ['A testable, if-then prediction is a…','Hypothesis','A testable explanation or prediction.'],
  ['A well-tested explanation supported by many experiments is a…','Theory','Theories explain why; they are supported by lots of evidence.'],
  ['A statement that describes what always happens, without explaining why, is a…','Scientific law','Laws describe; theories explain.']],
@@ -363,8 +363,9 @@ G.atomicMass={unit:'3',topic:'Average atomic mass',make(){
 }};
 const MG=[['H',1,1,'hydrogen'],['Li',1,3,'lithium'],['Na',1,11,'sodium'],['K',1,19,'potassium'],['Be',2,4,'beryllium'],['Mg',2,12,'magnesium'],['Ca',2,20,'calcium'],['B',13,5,'boron'],['Al',13,13,'aluminum'],['C',14,6,'carbon'],['Si',14,14,'silicon'],['N',15,7,'nitrogen'],['P',15,15,'phosphorus'],['O',16,8,'oxygen'],['S',16,16,'sulfur'],['F',17,9,'fluorine'],['Cl',17,17,'chlorine'],['Br',17,35,'bromine'],['I',17,53,'iodine'],['Ne',18,10,'neon'],['Ar',18,18,'argon']];
 G.valence={unit:'3',topic:'Valence electrons & ions',make(){
-  const e=pick(MG.filter(x=>x[0]!=='H')),g=e[1],ve=g>12?g-10:g;
   const t=ri(0,2);
+  /* B, C and Si share electrons instead of forming ions, so they only get the valence-count question */
+  const e=pick(MG.filter(x=>x[0]!=='H'&&(t===0||!['B','C','Si'].includes(x[0])))),g=e[1],ve=g>12?g-10:g;
   if(t===0)return{unit:'3',topic:'Valence electrons & ions',type:'text',q:`How many valence electrons does <b>${e[3]} (${e[0]})</b> have?`,placeholder:'A number',inputmode:'numeric',answerHtml:String(ve),
     steps:['Valence electrons are the electrons in the outermost energy level.',`${cap(e[3])} is in group ${g}. ${g>12?`For groups 13–18, subtract 10: ${g} − 10 = ${ve}.`:`Groups 1 and 2: the group number.`}`,`That's also the number of dots in its Lewis dot structure: <b>${ve}</b>.`],
     check(v){const n=parseInt(v,10);if(n===ve)return{ok:true};if(n===e[2])return{ok:false,msg:NOT+'That\'s the total number of electrons. Valence means only the outer level.'};return{ok:false,msg:NOT+'Use the group number (for groups 13–18, subtract 10).'}}};
@@ -682,7 +683,7 @@ function startSet(mode,gens,n,title){
   for(let k=0;k<n;k++){const g=typeof gens==='function'?pick(gens(k)):gens[k];const it=G[g].make();it.gen=g;S.items.push(it)}
   showQ();
 }
-function startExam(){const list=[];UNITS.forEach(u=>{for(let k=0;k<u.exam;k++)list.push(u.gens[k%u.gens.length])});S=null;startSet('exam',shuffle(list),list.length,'Practice exam');S.t0=Date.now()}
+function startExam(){const list=[];UNITS.forEach(u=>{const g=shuffle(u.gens);for(let k=0;k<u.exam;k++)list.push(g[k%g.length])});S=null;startSet('exam',shuffle(list),list.length,'Practice exam');S.t0=Date.now()}
 function startFix(gens){
   const pool=gens||Object.entries(P.miss).flatMap(([g,c])=>Array(Math.min(c,3)).fill(g));
   if(!pool.length)return home();
@@ -702,6 +703,7 @@ function showQ(){
   else if(it.type==='order')body=`<div class="tray">${it.items.map((x,k)=>it.tiles?`<button class="el ${PT[x][3]}" data-ord="${k}">${x}</button>`:`<button class="ch" data-ord="${k}" style="width:100%">${x}</button>`).join('')}</div>
     <div class="order" id="ord"><span class="ph">Tap in order…</span></div>
     <div class="row"><button class="btn" data-act="reset">Start over</button><button class="btn main" data-act="check">${exam?'Save answer':'Check'}</button></div>`;
+  if(exam)body+=`<div class="row"><button class="btn" data-act="skip">Skip this question</button></div>`;
   app.innerHTML=`<div class="card"><span class="tag">${UNIT[it.unit].label} · ${esc(it.topic)}</span><p class="q">${it.q}</p>${body}<div id="fb"></div></div>
   <div id="nx"></div>`;
   const a=document.getElementById('ans');if(a){a.focus({preventScroll:true});a.addEventListener('keydown',e=>{if(e.key==='Enter')act('check')});if(it.preview)a.addEventListener('input',()=>{document.getElementById('pv').innerHTML=it.preview(a.value)?'You typed: '+it.preview(a.value):''})}
@@ -736,6 +738,7 @@ function act(a,el){
   if(a==='next'){S.i++;return S.i<S.n?showQ():results()}
   if(a==='reset'){S.picked=[];document.querySelectorAll('[data-ord]').forEach(b=>b.classList.remove('used'));document.getElementById('ord').innerHTML='<span class="ph">Tap in order…</span>';return}
   if(a==='reveal'){record(false);return finishQ(false,'')}
+  if(a==='skip'&&S.mode==='exam'){S.ans=S.ans||[];S.ans[S.i]='(skipped)';record(false);S.i++;return S.i<S.n?showQ():results()}
   if(a==='check'){
     if(S.done)return;
     const r=evaluate(it,getVal(it));
