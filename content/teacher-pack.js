@@ -213,6 +213,34 @@ window.TEACHER_PACK = {
           { "name": "Equals 20", "words": ["4 x 5", "11 + 9", "28 - 8", "40 / 2"] }
         ]
       },
+      // Added 2026-12-11: Christmas puzzles (all levels). Each category is in 2 puzzles with different words.
+      {
+        "title": "Christmas 1: Sweets and Trimmings",
+        "groups": [
+          { "name": "Christmas candy",       "words": ["candy cane", "gumdrops", "peppermint bark", "ribbon candy"] },
+          { "name": "Christmas decorations", "words": ["wreath", "tinsel", "garland", "nutcracker"] },
+          { "name": "Christmas food",        "words": ["ham", "turkey", "stuffing", "gravy"] },
+          { "name": "Christmas movies",      "words": ["Home Alone", "Elf", "The Polar Express", "Klaus"] }
+        ]
+      },
+      {
+        "title": "Christmas 2: Treats and Tales",
+        "groups": [
+          { "name": "Christmas candy",            "words": ["peanut brittle", "chocolate coins", "toffee", "rock candy"] },
+          { "name": "Christmas decorations",      "words": ["ornament", "stocking", "lights", "mistletoe"] },
+          { "name": "Christmas desserts",         "words": ["gingerbread", "fruitcake", "yule log", "pecan pie"] },
+          { "name": "Christmas story characters", "words": ["Scrooge", "Tiny Tim", "the Grinch", "Cindy Lou Who"] }
+        ]
+      },
+      {
+        "title": "Christmas 3: Dinner and a Movie",
+        "groups": [
+          { "name": "Christmas food",             "words": ["mashed potatoes", "cranberry sauce", "dinner rolls", "green beans"] },
+          { "name": "Christmas desserts",         "words": ["sugar cookies", "pumpkin pie", "snickerdoodles", "Christmas pudding"] },
+          { "name": "Christmas movies",           "words": ["The Santa Clause", "Jingle All the Way", "It's a Wonderful Life", "Miracle on 34th Street"] },
+          { "name": "Christmas story characters", "words": ["Rudolph", "Frosty", "Mrs. Claus", "Jacob Marley"] }
+        ]
+      },
       // Added 2026-12-10: Challenge puzzles for junior high and high school, with red herrings.
       {
         "title": "Element Families",
