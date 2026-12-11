@@ -1287,3 +1287,9 @@ body.one-game .back-link, body.one-game .teacher-link, body.one-game .skip-link 
 .pv-sep { font-size: 2rem; font-weight: 800; align-self: flex-start; margin-top: 18px; flex: none; }
 .pv-clues { max-width: 560px; margin: 10px auto; padding-left: 1.4em; line-height: 1.6; font-size: 1.05rem; }
 @media (max-width: 520px) { .pv-place { width: 40px; } .pv-dial { width: 36px; height: 48px; font-size: 1.4rem; } .pv-name { font-size: 0.62rem; } }
+
+/* Teacher page: games by unit */
+.unit-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.unit { background: var(--bg); border-radius: var(--radius); padding: 10px 14px; }
+.unit h3 { margin: 0 0 6px; font-size: 1rem; }
+.unit ul { margin: 0; padding-left: 1.2em; line-height: 1.55; }
