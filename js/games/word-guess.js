@@ -186,9 +186,25 @@
       }
     }
 
+    // A spot is known if a hint showed it or a guess already got it green.
+    function known(i) {
+      if (revealed[i]) return true;
+      for (var g = 0; g < guesses.length; g++) if (guesses[g].result[i] === "correct") return true;
+      return false;
+    }
+
+    // Letters the student has already seen in a guess (green or yellow).
+    function seenLetters() {
+      var seen = {};
+      guesses.forEach(function (g) {
+        for (var i = 0; i < g.word.length; i++) if (g.result[i] !== "absent") seen[g.word[i]] = true;
+      });
+      return seen;
+    }
+
     function unknownCount() {
       var n = 0;
-      for (var i = 0; i < length; i++) if (!revealed[i]) n++;
+      for (var i = 0; i < length; i++) if (!known(i)) n++;
       return n;
     }
 
@@ -214,9 +230,14 @@
       if (done || !rules.hints) return;
       if (!clueShown && answer.hint) clueShown = true;
       else {
-        var open = [];
-        for (var i = 0; i < length; i++) if (!revealed[i]) open.push(i);
-        if (open.length > 1) revealed[PuzzleLab.pick(open)] = true;
+        // Reveal something new: never a green spot, and a letter they have not found yet if possible.
+        var open = [], fresh = [], seen = seenLetters();
+        for (var i = 0; i < length; i++) {
+          if (known(i)) continue;
+          open.push(i);
+          if (!seen[answer.word[i]]) fresh.push(i);
+        }
+        if (open.length > 1) revealed[PuzzleLab.pick(fresh.length ? fresh : open)] = true;
       }
       drawHints();
       updateHintButton();
