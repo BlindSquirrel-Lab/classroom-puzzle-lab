@@ -10,7 +10,7 @@
 //         Medium 10 wide, to 30, 8 rows.
 //         Challenge 12 wide, to 40, speeds up, no landing shadow, no shape list,
 //                   no "Next" list, 2 skips, 10 rows.
-//         Expert    12 wide, to 72, fewer small helper blocks, no "Next" list,
+//         Expert    16 wide, to 72, fewer small helper blocks, no "Next" list,
 //                   1 skip, 12 rows. Each block shows a multiplication (4 × 9)
 //                   instead of its number, so students work out the number and
 //                   find a shape that fits.
@@ -72,7 +72,7 @@
     easy:      { w: 8,  h: 14, max: 20, speed: 1000, speedUp: 0,  minSpeed: 1000, rows: 6,  skips: 6, lockDelay: 900, ghost: true,  options: true,  helpers: 0.3, preview: true },
     medium:    { w: 10, h: 16, max: 30, speed: 800,  speedUp: 15, minSpeed: 450,  rows: 8,  skips: 4, lockDelay: 700, ghost: true,  options: true,  helpers: 0.3, preview: true },
     challenge: { w: 12, h: 18, max: 40, speed: 620,  speedUp: 25, minSpeed: 280,  rows: 10, skips: 2, lockDelay: 550, ghost: false, options: false, helpers: 0.3, preview: false },
-    expert:    { w: 12, h: 18, max: 72, speed: 620,  speedUp: 25, minSpeed: 280,  rows: 12, skips: 1, lockDelay: 550, ghost: false, options: false, helpers: 0.1, preview: false, asProduct: true }
+    expert:    { w: 16, h: 18, max: 72, speed: 620,  speedUp: 25, minSpeed: 280,  rows: 12, skips: 1, lockDelay: 550, ghost: false, options: false, helpers: 0.1, preview: false, asProduct: true }
   };
 
   // Every rows × columns rectangle for n that fits on the board, flattest first.
