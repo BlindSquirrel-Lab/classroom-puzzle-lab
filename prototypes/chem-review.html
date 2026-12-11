@@ -174,16 +174,22 @@ G.sigCount={unit:'1',topic:'Counting sig figs',make(){
 }};
 G.sigRound={unit:'1',topic:'Rounding to sig figs',make(){
   for(;;){
-    const n=ri(2,4),small=Math.random()<.45,D=mkDigits(n+ri(1,3));const R=roundDigits(D,n);if(R.length>n)continue;
+    const n=ri(2,4),small=Math.random()<.45;
+    /* about 1 in 6: all kept digits are 9 and the next rounds up, so the answer gains a digit (9.96 → 10.) */
+    const D=Math.random()<.17?'9'.repeat(n)+ri(5,9)+(Math.random()<.5?ri(0,9):''):mkDigits(n+ri(1,3));
+    const R=roundDigits(D,n),carry=R.length>n;
     let s,ans;
-    if(small){const z='0'.repeat(ri(1,3));s='0.'+z+D;ans='0.'+z+R}
-    else{const il=ri(1,Math.min(3,n));if(il===n&&R.endsWith('0'))continue;s=D.slice(0,il)+'.'+D.slice(il);ans=R.slice(0,il)+(n>il?'.'+R.slice(il):'')}
+    if(small){const z='0'.repeat(ri(1,3));s='0.'+z+D;ans=carry?'0.'+z.slice(1)+'1'+'0'.repeat(n-1):'0.'+z+R}
+    else{const il=ri(1,Math.min(3,n));
+      if(carry){if(il>=n)continue;s=D.slice(0,il)+'.'+D.slice(il);ans='1'+'0'.repeat(il)+'.'+'0'.repeat(n-il-1)}
+      else{if(il===n&&R.endsWith('0'))continue;s=D.slice(0,il)+'.'+D.slice(il);ans=R.slice(0,il)+(n>il?'.'+R.slice(il):'')}}
     const nd=D[n],up=+nd>=5;
     return{unit:'1',topic:'Rounding to sig figs',type:'text',q:`Round <span class="mono">${s}</span> to <b>${n}</b> significant figures.`,placeholder:'Your rounded number',inputmode:'decimal',answerHtml:`<span class="mono">${ans}</span>`,
-      steps:[`Significant digits: ${sigMark(s)}`,`Keep the first ${n}: <span class="mono">${D.slice(0,n).split('').join(' ')}</span>`,`The next digit is <b>${nd}</b>, so ${up?'round up':'leave the last kept digit alone'}.`,`Answer: <b class="mono">${ans}</b>${/0$/.test(ans)&&ans.includes('.')?' (keep that last zero: it is significant)':''}`],
+      steps:[`Significant digits: ${sigMark(s)}`,`Keep the first ${n}: <span class="mono">${D.slice(0,n).split('').join(' ')}</span>`,`The next digit is <b>${nd}</b>, so ${up?'round up':'leave the last kept digit alone'}.`,...(carry?[`Rounding up the 9s carries over into a new place, so the number becomes <span class="mono">${ans.replace(/\.$/,'')}</span>. It still needs exactly ${n} significant figures.${/\.$/.test(ans)?' A decimal point at the end shows the zeros count.':''}`]:[]),`Answer: <b class="mono">${ans}</b>${/\.$/.test(ans)?' (the decimal point at the end makes the zero significant)':/0$/.test(ans)&&ans.includes('.')?' (keep the last zero: it is significant)':''}`],
       check(v){v=plainDigits(v).replace(/\s/g,'');if(/^\./.test(v))v='0'+v;
         if(v===ans)return{ok:true};
         const p=parseNum(v);if(!p)return{ok:false,msg:'Type a number, like 0.00457.'};
+        if(p.sci&&close(p.val,+ans)&&sigCountStr(p.ms)===n)return{ok:true};
         if(close(p.val,+ans))return{ok:false,msg:NOT+`Right value, but it must show exactly ${n} sig figs: ${ans}.`};
         const k=sigCountStr(v);if(k!==n)return{ok:false,msg:NOT+`Your answer has ${k} significant figure${k===1?'':'s'}. You need ${n}. Leading zeros don't count.`};
         return{ok:false,msg:NOT+'Check the rounding: look at the digit right after the last one you keep. 5 or more rounds up.'}}};
@@ -211,18 +217,26 @@ G.sciConvert={unit:'1',topic:'Scientific notation',make(){
       return{ok:false,msg:NOT+`Move the decimal ${dir}.`}}};
 }};
 G.sciMath={unit:'1',topic:'Multiply & divide in sci. notation',make(){
-  const a=ri(11,99)/10,b=ri(11,99)/10,m=ri(-8,8),n=ri(-8,8),mul=Math.random()<.5;
-  let raw=mul?a*b:a/b,E=mul?m+n:m-n,adj='';
-  if(raw>=10){raw/=10;E++;adj=`The front number is 10 or more, so divide it by 10 and add 1 to the exponent.`}
-  else if(raw<1){raw*=10;E--;adj=`The front number is less than 1, so multiply it by 10 and subtract 1 from the exponent.`}
-  let r=+raw.toPrecision(2);if(r>=10){r=1;E++}
-  const rs=r.toFixed(1);
-  const opS=mul?'×':'÷';
+  const a10=ri(11,99),b10=ri(11,99),a=a10/10,b=b10/10,m=ri(-8,8),n=ri(-8,8),mul=Math.random()<.5;
+  /* exact math with whole numbers, so rounding is never thrown off by computer decimals (1.5 × 2.3 = 3.45 → 3.5) */
+  const num=mul?a10*b10:a10,den=mul?100:b10;
+  let E=mul?m+n:m-n,adj='';
+  const raw=num/den;
+  if(num>=10*den){E++;adj='The front number is 10 or more, so divide it by 10 and add 1 to the exponent.'}
+  else if(num<den){E--;adj='The front number is less than 1, so multiply it by 10 and subtract 1 from the exponent.'}
+  const sh=raw>=10?-1:raw<1?1:0;                    /* front = raw × 10^sh, between 1 and 10 */
+  const N=num*Math.pow(10,1+sh),D2=den;              /* round(front × 10) exactly, half up */
+  let q=Math.floor(N/D2);if(2*(N-q*D2)>=D2)q++;
+  let carry=false;if(q>=100){q=10;E++;carry=true}
+  const rs=(q/10).toFixed(1),front=raw*Math.pow(10,sh);
+  const opS=mul?'×':'÷',nice=x=>x.toFixed(4).replace(/\.?0+$/,'');
   return{unit:'1',topic:'Multiply & divide in sci. notation',type:'text',q:`Solve. Give the answer in scientific notation with 2 sig figs.<span class="big mono" style="font-size:22px">(${sci(a.toFixed(1),m)}) ${opS} (${sci(b.toFixed(1),n)})</span>`,placeholder:'like 3.4 x 10^5',hint:'Type x10^ for "× 10 to the".',answerHtml:`<span class="mono">${sci(rs,E)}</span>`,
-    steps:[`${mul?'Multiply':'Divide'} the front numbers: ${a.toFixed(1)} ${opS} ${b.toFixed(1)} = ${(mul?a*b:a/b).toFixed(4).replace(/0+$/,'')}`,`${mul?'Add':'Subtract'} the exponents: ${m} ${mul?'+':'−'} ${n<0&&!mul?'('+n+')':n<0?'('+n+')':n} = ${mul?m+n:m-n}`,adj||'The front number is already between 1 and 10.',`Round to 2 sig figs (each starting number has 2): <b class="mono">${sci(rs,E)}</b>`].filter(Boolean),
+    steps:[`${mul?'Multiply':'Divide'} the front numbers: ${a.toFixed(1)} ${opS} ${b.toFixed(1)} = ${nice(raw)}${mul||Number.isInteger(num*10000/den)?'':'…'}`,`${mul?'Add':'Subtract'} the exponents: ${m} ${mul?'+':'−'} ${n<0?'('+n+')':n} = ${mul?m+n:m-n}`,adj||'The front number is already between 1 and 10.',
+      carry?`Round to 2 sig figs (each starting number has 2): ${nice(front)} rounds up to 10.0, which is 1.0 × 10, so add 1 more to the exponent: <b class="mono">${sci(rs,E)}</b>`:`Round to 2 sig figs (each starting number has 2): <b class="mono">${sci(rs,E)}</b>`],
     check(v){const p=parseNum(v);if(!p||!p.sci)return{ok:false,msg:'Write it like 3.4x10^5.'};
-      if(p.e===E&&Math.abs(p.m-raw)<=0.051)return{ok:true};
-      if(close(p.val,raw*Math.pow(10,E),0.01))return{ok:false,msg:NOT+'Right value, but the front number must be at least 1 and less than 10.'};
+      if(p.e===E&&close(p.m,+rs)){if(sigCountStr(p.ms)===2)return{ok:true};return{ok:false,msg:NOT+`Right value, but show exactly 2 sig figs: ${rs}.`}}
+      if(close(p.val,+rs*Math.pow(10,E),1e-6))return{ok:false,msg:NOT+'Right value, but the front number must be at least 1 and less than 10.'};
+      if(p.e===E&&Math.abs(p.m-front)<0.051)return{ok:false,msg:NOT+`Round the front number to 2 sig figs: ${rs}.`};
       if(!mul&&p.e===m+n)return{ok:false,msg:NOT+'When you divide, subtract the exponents.'};
       if(mul&&p.e===m-n)return{ok:false,msg:NOT+'When you multiply, add the exponents.'};
       if(p.e===E)return{ok:false,msg:NOT+`The exponent is right. Check the front number: ${a.toFixed(1)} ${opS} ${b.toFixed(1)}.`};
@@ -245,12 +259,30 @@ G.qualQuant={unit:'1',topic:'Qualitative or quantitative',make:bankGen('1','Qual
  ['The solution turned blue.','Qualitative','Describes a quality, with no number.'],['The mass is 12.5 g.','Quantitative','It has a number and a unit.'],['The gas smells like rotten eggs.','Qualitative','Describes a quality, with no number.'],['The temperature rose 8 °C.','Quantitative','It has a number and a unit.'],['The metal is shiny.','Qualitative','Describes a quality, with no number.'],['It took 45 seconds to dissolve.','Quantitative','It has a number and a unit.'],['Bubbles formed.','Qualitative','Describes what was seen, with no number.'],['The volume is 25.0 mL.','Quantitative','It has a number and a unit.']],
  p=>`Is this observation qualitative or quantitative?<span class="big" style="font-size:22px">“${p}”</span>`)};
 G.accPrec={unit:'1',topic:'Accuracy vs. precision',make(){
-  const T=pick([10.0,25.0,50.0,5.00]),k=ri(0,3),f=x=>x.toFixed(T<10?2:1);
-  const sets=[[T-.1,T,T+.1],[T*1.2-.1,T*1.2,T*1.2+.1],[T*.85,T*1.16,T*.99],[T*.7,T*1.35,T*1.2]];
+  /* Rules (checked on the numbers shown): accurate = average within 2% of the true value; not accurate = average off by 15% or more,
+     with every value on the same side of the true value; precise = all values within 4% of the true value of each other;
+     not precise = spread of 25% or more. Nothing in between is ever made, so there is one clear answer. */
   const labels=['Accurate and precise','Precise but not accurate','Accurate but not precise','Neither accurate nor precise'];
-  const data=shuffle(sets[k]).map(f);
-  return choiceItem({unit:'1',topic:'Accuracy vs. precision',q:`The true mass is <b>${f(T)} g</b>. A student measured:<span class="big mono" style="font-size:22px">${data.join(' g, ')} g</span>How would you describe these results?`,answer:labels[k],wrong:labels,
-    steps:['Accuracy: how close the measurements are to the true value (look at the average).','Precision: how close the measurements are to each other.',`Average ≈ ${f(sets[k].reduce((a,b)=>a+b)/3)} g; spread from ${f(Math.min(...sets[k]))} to ${f(Math.max(...sets[k]))} g → <b>${labels[k]}</b>.`]});
+  const k=ri(0,3),acc=k===0||k===2,prec=k<2,u=(a,b)=>a+Math.random()*(b-a);
+  for(;;){
+    const T=pick([10.0,25.0,50.0,5.00]),dp=T<10?2:1,f=x=>x.toFixed(dp);
+    const sign=Math.random()<.5?-1:1;let raw;
+    if(prec){const c=acc?T*(1+u(-.008,.008)):T*(1+sign*u(.16,.3));raw=[c-T*u(.005,.015),c,c+T*u(.005,.015)]}
+    else if(acc){const lo=-u(.15,.3),hi=u(.15,.3);raw=[T*(1+lo),T*(1+hi),T*(1-lo-hi+u(-.005,.005))]}
+    else{const c=T*(1+sign*u(.2,.3)),w=T*u(.13,.18);raw=[c-w,c+u(-.02,.02)*T,c+w]}
+    const data=shuffle(raw).map(f),nums=data.map(Number);
+    const avg=nums.reduce((a,b)=>a+b)/3,err=Math.abs(avg-T)/T,spread=(Math.max(...nums)-Math.min(...nums))/T;
+    if(nums.some(x=>x<=0))continue;
+    if(acc?err>0.02:err<0.15)continue;
+    if(!acc&&!(nums.every(x=>x>T)||nums.every(x=>x<T)))continue;
+    if(prec?spread>0.04:spread<0.25)continue;
+    const pct=(err*100).toFixed(err<.1?1:0),sp=(spread*100).toFixed(0);
+    return choiceItem({unit:'1',topic:'Accuracy vs. precision',q:`The true mass is <b>${f(T)} g</b>. A student measured:<span class="big mono" style="font-size:22px">${data.join(' g, ')} g</span>How would you describe these results?`,answer:labels[k],wrong:labels,
+      steps:['Accuracy: how close the average is to the true value. Precision: how close the measurements are to each other.',
+        `Average = (${data.join(' + ')}) ÷ 3 ≈ ${f(avg)} g. That is ${pct}% from the true value, so ${acc?'<b>accurate</b> (very close)':'<b>not accurate</b> (far off)'}.`,
+        `Spread: ${f(Math.min(...nums))} to ${f(Math.max(...nums))} g. ${prec?'The values are very close together, so <b>precise</b>.':'The values are far apart, so <b>not precise</b>.'}`,
+        `Answer: <b>${labels[k]}</b>`]});
+  }
 }};
 G.lab={unit:'1',topic:'Lab safety, equipment, method',make:bankGen('1','Lab safety, equipment, method',[
  ['Tall, narrow cylinder with markings, used to measure liquid volume.','Graduated cylinder'],['Long tube with a stopcock that delivers exact, adjustable volumes.','Buret'],['Cone-shaped flask you can swirl without spilling.','Erlenmeyer flask'],['Small heat-proof cup for heating solids to very high temperatures.','Crucible'],['Measures mass.','Electronic balance'],['Wide container with a spout, used to hold and roughly measure liquids.','Beaker'],
@@ -315,7 +347,9 @@ const ISO=[['chlorine','Cl',[[34.969,75.78],[36.966,24.22]]],['copper','Cu',[[62
 G.atomicMass={unit:'3',topic:'Average atomic mass',make(){
   let name,sym,iso;
   if(Math.random()<.5){[name,sym,iso]=pick(ISO)}else{name='element X';sym='X';const m=ri(20,80),a=+(ri(100,900)/10).toFixed(1);iso=[[m+.98,a],[m+2.97,+(100-a).toFixed(1)]]}
-  const parts=iso.map(([m,p])=>m*p/100),ans=parts.reduce((a,b)=>a+b),A=ans.toFixed(2);
+  const parts=iso.map(([m,p])=>m*p/100),ans=parts.reduce((a,b)=>a+b);
+  /* round exactly (whole numbers), so 59.975 becomes 59.98, not 59.97 */
+  const A=(Math.round(iso.reduce((t,[m,p])=>t+Math.round(m*1000)*Math.round(p*100),0)/1e5)/100).toFixed(2);
   const rows=iso.map(([m,p],i)=>`<tr><td>${m.toFixed(3)}</td><td>${p}%</td></tr>`).join('');
   return{unit:'3',topic:'Average atomic mass',type:'text',q:`Find the average atomic mass of <b>${name}</b>.<table class="mono" style="margin-top:8px"><tr><th>Isotope mass (amu)</th><th>Abundance</th></tr>${rows}</table>`,placeholder:'amu, to 2 decimal places',inputmode:'decimal',answerHtml:`<span class="mono">${A} amu</span>`,
     steps:['Change each percent to a decimal (divide by 100).',`Multiply each mass by its decimal: ${iso.map(([m,p],i)=>`${m.toFixed(3)} × ${(p/100).toFixed(4).replace(/0+$/,'')} = ${parts[i].toFixed(3)}`).join('; ')}`,`Add them: <b class="mono">${A} amu</b>`,'Check: the answer should be closest to the most common isotope.'],
