@@ -441,7 +441,9 @@
     var text = "Words from: " + packResult.pack.packName;
     if (packResult.source === "saved") text += " (saved on this computer)";
     if (packResult.source === "link") text += " (from your teacher's link)";
-    f.textContent = text;
+    f.textContent = text + " · ";
+    // Student feedback form (Google Form; collects no names or emails).
+    f.appendChild(el("a", { href: "https://docs.google.com/forms/d/e/1FAIpQLSd2hrOaZwJljYKCFvnPyqlJmJ6u1ceRWDWuk3B2MrMlRvh_dA/viewform", target: "_blank", rel: "noopener", text: "Tell us what you think" }));
   }
 
   function start() {
