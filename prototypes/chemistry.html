@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Chemistry</title>
+<style>
+/* System fonts only: nothing loads from another site. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f7,#0d1014);--card:light-dark(#fff,#161a20);--ink:light-dark(#12161c,#eef1f5);--soft:light-dark(#4c5563,#aab3c0);--line:light-dark(#d4d9e0,#2e353f);--blue:light-dark(#0b4f8a,#7fb6ee);--blueBg:light-dark(#e7f0f9,#14273a);--p:light-dark(#d9a21b,#f0c454)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 18px 60px}
+.back{display:inline-flex;align-items:center;min-height:44px;color:var(--blue);font-weight:600;text-decoration:none}
+h1{font-size:clamp(30px,6vw,40px);line-height:1.1;margin:6px 0 8px}
+.lead{color:var(--soft);margin:0 0 18px}
+.note{background:var(--blueBg);border-radius:12px;padding:12px 14px;margin-bottom:18px}
+h2{font-size:14px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--soft);margin:22px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+a.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;color:inherit;text-decoration:none;min-height:44px}
+a.card:hover,a.card:focus-visible{border-color:var(--blue);outline:none;box-shadow:0 0 0 2px var(--blue)}
+a.card b{display:block;font-size:20px;color:var(--blue)}
+a.card span{color:var(--soft);font-size:15px}
+.new{font-size:11px;font-weight:700;background:var(--p);color:#1a1300;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:3px}
+.soon{border:1px dashed var(--line);border-radius:16px;padding:14px 18px;color:var(--soft);font-size:15px}
+.soon ul{margin:6px 0 0;padding-left:20px}
+footer{color:var(--soft);font-size:14px;margin-top:28px}
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="index.html">← Prototypes</a>
+<h1>Chemistry</h1>
+<p class="lead">Puzzles, simulations and academic games for high school chemistry, grouped by unit.</p>
+<div class="note"><b>These are prototypes.</b> The chemistry has not yet been checked by a chemistry teacher. Scores are saved only in your own browser; nothing is collected.</div>
+
+<h2>Unit 4 · Electron configurations</h2>
+<div class="grid">
+<a class="card" href="orbital-filler.html"><b>Orbital Filler<span class="new">NEW</span></b><span>Tap boxes to add electron arrows. The game names the rule when a move is wrong. Easy, Medium, Challenge, and a demo.</span></a>
+</div>
+
+<h2>Unit 7 · Ionic formulas and naming</h2>
+<div class="grid">
+<a class="card" href="naming.html"><b>Naming Compounds</b><span>Write formulas and names: ionic, polyatomic, transition metals, covalent and acids.</span></a>
+</div>
+
+<h2>Coming soon</h2>
+<div class="soon">More games are being built:
+<ul><li>Metric Ladder (Unit 2 · metric conversions)</li><li>Periodic Table Painter (Unit 5 · metals, families, trends)</li><li>Ion Puzzle Pieces (Unit 7 · ionic formulas)</li><li>Acid Name Path (Unit 7 · naming acids)</li></ul></div>
+
+<footer>Classroom Puzzle Lab · prototypes, December 2026</footer>
+</main>
+</body>
+</html>

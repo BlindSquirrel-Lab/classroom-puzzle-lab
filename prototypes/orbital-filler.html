@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Orbital Filler</title>
+<style>
+/* Same calm study-tool look as Naming Compounds, with system fonts only (nothing loads from another site). */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f5f7,#0d1014);--card:light-dark(#ffffff,#161a20);--ink:light-dark(#12161c,#eef1f5);--soft:light-dark(#4c5563,#aab3c0);
+--line:light-dark(#d4d9e0,#2e353f);--blue:light-dark(#0b4f8a,#7fb6ee);--blueBg:light-dark(#e7f0f9,#14273a);--onBlue:light-dark(#ffffff,#0d1014);
+--s:light-dark(#e2725b,#f08f7a);--p:light-dark(#d9a21b,#f0c454);--d:light-dark(#5b8fd9,#8db4ec);
+--ok:light-dark(#18794e,#5fd49a);--okBg:light-dark(#e6f4ec,#12291e);--bad:light-dark(#c1121f,#ff8a8a);--badBg:light-dark(#fdecee,#33171a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.mono,input.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.topin{max-width:680px;margin:0 auto;padding:6px 16px;display:flex;align-items:center;gap:10px;font-size:14px;color:var(--soft);min-height:52px}
+.topin b{color:var(--ink)}.topin .sp{margin-left:auto;text-align:right}
+.prog{height:4px;background:var(--line)}.prog i{display:block;height:100%;background:var(--blue);transition:width .3s}
+main{max-width:680px;margin:0 auto;padding:18px 16px 140px;position:relative}
+h1{font-size:clamp(30px,6vw,40px);line-height:1.05;margin:4px 0 6px;text-wrap:balance}
+h2{font-size:22px;margin:0 0 10px;line-height:1.2}
+.lead{color:var(--soft);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.btn{display:block;width:100%;min-height:48px;text-align:center;border-radius:12px;padding:10px 14px;font-weight:600;border:1px solid var(--line);background:var(--card);margin-top:10px}
+.btn.main{background:var(--blue);color:var(--onBlue);border-color:var(--blue)}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row .btn{flex:1 1 140px;width:auto}
+.link{white-space:nowrap;flex:none;background:none;border:0;color:var(--blue);font-weight:600;padding:8px 0;min-height:44px;display:inline-flex;align-items:center;text-decoration:none}
+.tag{display:inline-block;background:var(--blueBg);color:var(--blue);border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600;margin-bottom:10px}
+.lv{display:grid;gap:8px}
+.lvb{display:grid;text-align:left;border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--card);min-height:56px}
+.lvb span{font-size:15px}.lvb small{color:var(--soft);font-size:13px}
+.lvb[aria-pressed=true]{border-color:var(--blue);background:var(--blueBg);box-shadow:inset 4px 0 0 var(--blue)}
+/* element */
+.elrow{display:flex;gap:14px;align-items:center;margin-bottom:12px}
+.tile{flex:none;width:64px;height:64px;border-radius:10px;display:grid;place-items:center;line-height:1;font-weight:700;font-size:26px;color:#14161a;position:relative}
+.tile small{position:absolute;top:5px;left:6px;font-size:11px;font-weight:600}
+.tile.s{background:var(--s)}.tile.p{background:var(--p)}.tile.d{background:var(--d)}
+.elrow h2{margin:0}
+.counter{font-weight:700}
+/* orbital boxes */
+.orb{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:8px 0}
+.orb .lab{width:30px;font-weight:700;text-align:right;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.bxs{display:flex}
+.box{width:44px;height:46px;border:2px solid var(--line);background:var(--card);margin-left:-2px;display:flex;align-items:center;justify-content:center;font-size:22px;line-height:1;color:var(--ink);padding:0;border-radius:0}
+.box:first-child{margin-left:0;border-radius:8px 0 0 8px}.box:last-child{border-radius:0 8px 8px 0}.box:only-child{border-radius:8px}
+.box.full{border-color:var(--blue);position:relative;z-index:1}
+.box.hint{border:2px dashed var(--blue);background:var(--blueBg);position:relative;z-index:2}
+.box.flash{background:var(--badBg);border-color:var(--bad);position:relative;z-index:3}
+.box .ar{display:inline-block;width:.55em;text-align:center}
+.nx{color:var(--blue);font-size:14px;font-weight:600}
+.core{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:8px 0;padding:8px 10px;border:1px dashed var(--line);border-radius:10px;color:var(--soft);font-size:14px}
+.core b{color:var(--ink);font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:16px}
+input.ans{width:100%;font-size:18px;border:2px solid var(--line);border-radius:12px;padding:11px 12px;background:var(--bg);color:var(--ink)}
+input.ans.ok{border-color:var(--ok)}input.ans.bad{border-color:var(--bad)}
+.hint{font-size:13px;color:var(--soft);margin:6px 0 0}
+.preview{font-size:15px;color:var(--soft);margin-top:6px;min-height:1.4em}.preview b{color:var(--ink);font-size:18px}
+.choices{display:grid;gap:8px}
+.ch{text-align:left;border:1.5px solid var(--line);border-radius:12px;padding:11px 14px;background:var(--card);min-height:48px;font-size:16px}
+.ch.right{border-color:var(--ok);background:var(--okBg);font-weight:600}.ch.wrong{border-color:var(--bad);background:var(--badBg);text-decoration:line-through}
+.ch:disabled{cursor:default;color:var(--ink)}
+.fb{border-radius:12px;padding:12px 14px;margin-top:12px;font-size:16px}
+.fb.ok{background:var(--okBg)}.fb.bad{background:var(--badBg)}.fb.info{background:var(--blueBg)}
+.fb .t{display:block;font-weight:700;margin-bottom:2px}.fb.ok .t{color:var(--ok)}.fb.bad .t{color:var(--bad)}.fb.info .t{color:var(--blue)}
+.step2 .mono{white-space:nowrap}
+.step2{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}
+.big2{font-size:52px;font-weight:700;line-height:1}
+details.how summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+ol.st{margin:4px 0 0;padding-left:22px}ol.st li{margin-bottom:6px}
+.order{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--blueBg);border-radius:8px;padding:6px 10px;display:inline-block}
+.note{font-size:13px;color:var(--soft);margin-top:18px}
+/* demo bar (same idea as the main site's demo player) */
+.demo-bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:3px solid var(--p);padding:10px 16px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -4px 18px rgba(0,0,0,.15)}
+.demo-in{max-width:680px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.demo-tag{font-size:12px;font-weight:800;background:var(--p);color:#1a1300;border-radius:6px;padding:2px 8px;letter-spacing:.04em}
+.demo-cap{margin:0;flex:1 1 240px;font-size:16px}
+.demo-btns{display:flex;gap:8px;flex-wrap:wrap}
+.demo-btns .btn{width:auto;margin:0;min-height:44px;padding:8px 14px}
+.demo-shield{position:absolute;inset:0;z-index:10;cursor:not-allowed}
+.demo-ring{position:absolute;z-index:15;border:3px solid var(--p);border-radius:12px;pointer-events:none;transition:all .25s;box-shadow:0 0 0 4px rgba(217,162,27,.25)}
+@media (max-width:420px){.card{padding:14px}.box{width:42px}.tile{width:56px;height:56px;font-size:22px}}
+@media (prefers-reduced-motion:reduce){.prog i,.demo-ring{transition:none}}
+</style>
+</head>
+<body>
+<div class="top"><div class="topin" id="top"></div><div class="prog"><i id="prog" style="width:0"></i></div></div>
+<main id="app"><h1>Orbital Filler</h1><p class="lead">Loading…</p></main>
+<script>
+{
+/*CORE-START*/
+/* ---------- chemistry core (also loaded by tools/chem-checks/orbital-filler-check.js) ---------- */
+const SYM=['','H','He','Li','Be','B','C','N','O','F','Ne','Na','Mg','Al','Si','P','S','Cl','Ar','K','Ca','Sc','Ti','V','Cr','Mn','Fe','Co','Ni','Cu','Zn','Ga','Ge','As','Se','Br','Kr'];
+const NAME=['','hydrogen','helium','lithium','beryllium','boron','carbon','nitrogen','oxygen','fluorine','neon','sodium','magnesium','aluminum','silicon','phosphorus','sulfur','chlorine','argon','potassium','calcium','scandium','titanium','vanadium','chromium','manganese','iron','cobalt','nickel','copper','zinc','gallium','germanium','arsenic','selenium','bromine','krypton'];
+/* Filling order (Aufbau) and how many electrons each sublevel holds. */
+const SUBS=[['1s',2],['2s',2],['2p',6],['3s',2],['3p',6],['4s',2],['3d',10],['4p',6]];
+const CAP={};SUBS.forEach(([s,c])=>CAP[s]=c);
+const CAPS={s:2,p:6,d:10,f:14};
+const NG={He:2,Ne:10,Ar:18,Kr:36};
+const NOT='Not quite. ';
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const SUPD='⁰¹²³⁴⁵⁶⁷⁸⁹',SUBD='₀₁₂₃₄₅₆₇₈₉';
+const plainDigits=s=>String(s).split('').map(ch=>{let k=SUPD.indexOf(ch);if(k>=0)return String(k);k=SUBD.indexOf(ch);if(k>=0)return String(k);return ch}).join('');
+/* Ground-state configuration by the Aufbau order. Chromium (24) and copper (29) break this pattern, so the game leaves them out. */
+function cfg(Z){const out=[];let left=Z;for(const[s,c]of SUBS){if(left<=0)break;const k=Math.min(c,left);out.push([s,k]);left-=k}return out}
+const cfgText=l=>l.map(([s,k])=>s+k).join(' ');
+const nobleBefore=Z=>Object.keys(NG).filter(g=>NG[g]<Z).pop()||null;
+function shortcut(Z){const core=nobleBefore(Z);if(!core)return null;return{core,rest:cfg(Z).slice(cfg(NG[core]).length)}}
+function parseCfg(v){
+  v=plainDigits(v);let core=null;const cm=v.match(/\[\s*([A-Za-z]{2})\s*\]/);
+  if(cm){core=cap(cm[1].toLowerCase());v=v.replace(cm[0],' ')}
+  const map={},order=[];const re=/(\d)\s*([spdf])\s*\^?\s*(\d+)/gi;let m;
+  while((m=re.exec(v))){const k=m[1]+m[2].toLowerCase();map[k]=(map[k]||0)+ +m[3];order.push(k)}
+  const rest=v.replace(re,'').replace(/[\s,]/g,'');
+  return{core,map,order,junk:rest.length>0};
+}
+/* Check a typed configuration. wantCore: the noble gas shortcut is required. */
+function cfgCheck(v,Z,wantCore){
+  const p=parseCfg(v);if(p.junk||(!p.order.length&&!p.core))return{ok:false,msg:'Write it like 1s2 2s2 2p6 (a space between sublevels).'};
+  const corr={};cfg(Z).forEach(([s,k])=>corr[s]=k);
+  const map={...p.map};
+  if(p.core){if(!(p.core in NG))return{ok:false,msg:'Only noble gases go in brackets: [He], [Ne], [Ar], [Kr].'};cfg(NG[p.core]).forEach(([s,k])=>map[s]=(map[s]||0)+k)}
+  for(const s in p.map)if(p.map[s]>CAPS[s[1]])return{ok:false,msg:NOT+`A ${s[1]} sublevel holds at most ${CAPS[s[1]]} electrons (s 2, p 6, d 10).`};
+  const tot=Object.values(map).reduce((a,b)=>a+b,0);
+  if(tot!==Z)return{ok:false,msg:NOT+`Your electrons add up to ${tot}, but ${NAME[Z]} has ${Z}.`};
+  const same=Object.keys({...map,...corr}).every(s=>(map[s]||0)===(corr[s]||0));
+  if(!same)return{ok:false,msg:NOT+'Right total, but follow the filling order: 1s 2s 2p 3s 3p 4s 3d 4p. Fill each sublevel before the next.'};
+  if(wantCore){const want=nobleBefore(Z);if(p.core!==want)return{ok:false,msg:NOT+`Use the noble gas shortcut. Start with the noble gas just before ${NAME[Z]}: [${want}].`}}
+  return{ok:true};
+}
+const range=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+const LEVELS=[
+ {id:'easy',name:'Easy',what:'Hydrogen to neon',ex:'The hint box shows where the next arrow goes.',zs:range(1,10),core:0,subs:['1s','2s','2p'],hint:'auto',type:'full'},
+ {id:'medium',name:'Medium',what:'Sodium to calcium',ex:'Then type the noble gas shortcut, like [Ne] 3s2 3p3.',zs:range(11,20),core:10,subs:['3s','3p','4s'],hint:'button',type:'shortcut'},
+ {id:'challenge',name:'Challenge',what:'Scandium to krypton (the 3d boxes)',ex:'No hints, plus "which quantum numbers are not allowed?"',zs:range(21,36).filter(z=>z!==24&&z!==29),core:18,subs:['4s','3d','4p'],hint:'none',type:'either',quantumAt:[2,5]}];
+/* A fresh board: one array per sublevel, one number (0, 1 or 2 arrows) per box. */
+function newBoard(lv){const b={};lv.subs.forEach(s=>b[s]=Array(CAP[s]/2).fill(0));return b}
+const boardSum=b=>Object.values(b).reduce((t,a)=>t+a.reduce((x,y)=>x+y,0),0);
+const placed=(b,lv)=>lv.core+boardSum(b);
+function lowestOpen(b,lv){return lv.subs.find(s=>b[s].reduce((x,y)=>x+y,0)<CAP[s])||null}
+/* Try to add one electron to box i of sublevel sub. Returns ok, or the rule it breaks. Changes b only when ok. */
+function tryMove(b,lv,Z,sub,i){
+  if(placed(b,lv)>=Z)return{ok:false,rule:'done',title:`All ${Z} electrons are placed.`,msg:'Now type the configuration below.'};
+  const box=b[sub][i];
+  if(box>=2)return{ok:false,rule:'pauli',title:NOT+'Pauli exclusion principle.',msg:'A box holds only 2 electrons, one up and one down. This box is full.'};
+  const low=lowestOpen(b,lv);
+  if(sub!==low)return{ok:false,rule:'aufbau',title:NOT+'Aufbau principle.',msg:`Fill the lowest energy sublevel first. ${low} is not full yet, so fill ${low} before ${sub}.`};
+  if(box===1&&b[sub].some(x=>x===0))return{ok:false,rule:'hund',title:NOT+'Hund\'s rule.',msg:`Put one arrow in each ${sub} box before you pair them.`};
+  b[sub][i]++;return{ok:true};
+}
+/* One correct next move: the first empty box of the lowest open sublevel, or else its first half-full box. */
+function nextMove(b,lv,Z){if(placed(b,lv)>=Z)return null;const s=lowestOpen(b,lv);let i=b[s].indexOf(0);if(i<0)i=b[s].indexOf(1);return[s,i]}
+function blockOf(Z){const last=cfg(Z).pop()[0];return last[1]}
+/* Quantum numbers: three allowed sets and one that breaks a rule. */
+function quantumQ(rnd){
+  rnd=rnd||Math.random;const ri=(a,b)=>a+Math.floor(rnd()*(b-a+1));const pk=a=>a[Math.floor(rnd()*a.length)];
+  const fmt=(n,l,ml,ms)=>`n = ${n}, l = ${l}, mₗ = ${ml<0?'−'+(-ml):ml}, mₛ = ${ms}`;
+  const t=ri(0,2);let bad,why;
+  if(t===0){const n=ri(1,3);bad=fmt(n,n,0,'+½');why=`l must be less than n. For n = ${n}, l can be ${range(0,n-1).join(', ')}.`}
+  else if(t===1){const l=ri(1,2),ml=pk([l+1,-(l+1)]),n=l+ri(1,2);bad=fmt(n,l,ml,'−½');why=`mₗ must be between −l and +l. For l = ${l}, mₗ can be ${range(-l,l).map(x=>x<0?'−'+(-x):x).join(', ')}.`}
+  else{const n=ri(1,3),l=ri(0,n-1);bad=fmt(n,l,0,'+1');why='mₛ (spin) can only be +½ or −½.'}
+  const ok=[];let guard=0;
+  while(ok.length<3&&guard++<200){const n=ri(1,4),l=ri(0,n-1),ml=ri(-l,l),s=fmt(n,l,ml,pk(['+½','−½']));if(!ok.includes(s)&&s!==bad)ok.push(s)}
+  return{bad,why,ok,options:[bad,...ok]};
+}
+/*CORE-END*/
+
+/* ---------- page ---------- */
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cfgH=l=>l.map(([s,k])=>`${s}<sup>${k}</sup>`).join(' ');
+const KEY='orbitalFiller.v1';
+let B;try{B=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){B={}}
+const saveB=()=>{try{localStorage.setItem(KEY,JSON.stringify(B))}catch(e){}};
+const app=document.getElementById('app'),top=document.getElementById('top'),prog=document.getElementById('prog');
+let lvl=LEVELS.some(l=>l.id===B.lvl)?B.lvl:'easy',S=null,DEMO=null;
+const L=id=>LEVELS.find(l=>l.id===id);
+function bar(h,p){top.innerHTML=h;prog.style.width=(p||0)+'%'}
+const HOW=`<ol class="st"><li>Each box is an orbital. Tap a box to add one electron (an arrow).</li>
+<li><b>Aufbau principle:</b> fill the lowest energy sublevel first. The order is <span class="order">1s 2s 2p 3s 3p 4s 3d 4p</span></li>
+<li><b>Pauli exclusion principle:</b> a box holds at most 2 electrons, one up ↑ and one down ↓.</li>
+<li><b>Hund's rule:</b> in p and d, put one arrow in each box before you pair them.</li>
+<li>When all the electrons are placed, type the configuration, like <span class="mono">1s2 2s2 2p3</span>.</li>
+<li>A <b>clean</b> element has no blocked moves, no hints, and the right answer on the first try.</li></ol>
+<p class="hint">Chromium and copper are left out. Their real configurations break the usual order.</p>`;
+
+function menu(){
+  S=null;
+  bar('<a class="link" href="chemistry.html">← Chemistry</a><span class="sp"><b>Orbital Filler</b></span>',0);
+  app.innerHTML=`<h1>Orbital Filler</h1><p class="lead">Electron configurations. Tap the boxes to add electron arrows. If a move breaks a rule, the game stops it and tells you which rule.</p>
+  <div class="card"><h2>Level</h2><div class="lv">${LEVELS.map(l=>`<button class="lvb" data-lvl="${l.id}" aria-pressed="${l.id===lvl}"><b>${l.name}</b><span>${l.what}</span><small>${l.ex}${B['best_'+l.id]!=null?` · Best: ${B['best_'+l.id]} of 8 clean`:''}</small></button>`).join('')}</div></div>
+  <button class="btn main" data-act="play">Play ${L(lvl).name} (8 ${lvl==='challenge'?'questions':'elements'})</button>
+  <button class="btn" data-act="demo">Watch a demo</button>
+  <details class="card how" style="margin-top:14px"><summary>How to play</summary>${HOW}</details>
+  <p class="note">Scores are saved only on this device. A demo never counts.</p>`;
+}
+
+function startRound(demoZ){
+  const lv=demoZ?L('easy'):L(lvl);
+  let items;
+  if(demoZ)items=[{kind:'el',Z:demoZ}];
+  else if(lv.quantumAt){const zs=shuffle(lv.zs).slice(0,8-lv.quantumAt.length).sort((a,b)=>a-b);items=[];let k=0;for(let i=0;i<8;i++)items.push(lv.quantumAt.includes(i)?{kind:'q'}:{kind:'el',Z:zs[k++]})}
+  else items=shuffle(lv.zs).slice(0,8).sort((a,b)=>a-b).map(Z=>({kind:'el',Z}));
+  S={lv,items,i:0,clean:0,res:[],demo:!!demoZ};
+  showItem();
+}
+function topBar(){
+  const it=S.items[S.i],n=S.items.length;
+  const what=S.lv.quantumAt?'Question':'Element';
+  bar(`<button class="link" data-act="menu">← Menu</button><span class="sp"><b>${S.demo?'Demo':S.lv.name}</b> · ${what} ${S.i+1} of ${n} · Clean: ${S.clean}</span>`,100*S.i/n);
+}
+function showItem(){
+  const it=S.items[S.i];topBar();
+  it.slip=false;it.done=false;it.tries=0;
+  if(it.kind==='q')return showQuantum(it);
+  it.board=newBoard(S.lv);it.typing=false;it.msg=null;
+  renderEl();
+}
+function renderEl(){
+  const it=S.items[S.i],lv=S.lv,Z=it.Z,b=it.board,n=placed(b,lv);
+  const nm=nextMove(b,lv,Z),showHint=nm&&(lv.hint==='auto'||it.showNext);
+  const rows=lv.subs.slice().reverse().map(s=>{
+    const boxes=b[s].map((k,i)=>{const h=showHint&&nm[0]===s&&nm[1]===i;
+      const arrows=k===0?'':k===1?'<span class="ar">↑</span>':'<span class="ar">↑</span><span class="ar">↓</span>';
+      return`<button class="box${k?' full':''}${h?' hint':''}" data-sub="${s}" data-i="${i}" aria-label="${s} box ${i+1}: ${['empty','one arrow','full'][k]}">${arrows}</button>`}).join('');
+    const here=showHint&&nm[0]===s;
+    return`<div class="orb"><span class="lab">${s}</span><div class="bxs">${boxes}</div>${here?'<span class="nx">← next one goes here</span>':''}</div>`}).join('');
+  const core=lv.core?`<div class="core"><b>[${lv.core===10?'Ne':'Ar'}]</b><span>${cfgH(cfg(lv.core))}: ${lv.core} electrons, filled for you</span></div>`:'';
+  const full=n>=Z;
+  const fb=it.msg?`<div class="fb ${it.msg.rule==='done'?'info':'bad'}" role="alert"><span class="t">${esc(it.msg.title)}</span>${esc(it.msg.msg)}</div>`:'';
+  const typePrompt=lv.type==='shortcut'?'Type the noble gas shortcut, like <span class="mono">[Ne] 3s2 3p3</span>.':lv.type==='either'?'Type the configuration. The full one or the noble gas shortcut, like <span class="mono">[Ar] 4s2 3d3</span>.':'Type the configuration, like <span class="mono">1s2 2s2 2p3</span>.';
+  app.innerHTML=`<div class="card" id="elcard">
+    <div class="elrow"><div class="tile ${blockOf(Z)}"><small>${Z}</small>${SYM[Z]}</div><div><h2>${cap(NAME[Z])}</h2><span class="counter" id="count">${n} of ${Z} electron${Z===1?'':'s'} placed</span></div></div>
+    <div id="boxes">${rows}${core}</div>
+    ${lv.hint==='button'&&!full?'<button class="btn" data-act="shownext" style="margin-top:6px">Hint: show the next box</button>':''}
+    <div id="fb">${fb}</div>
+    ${full?`<div class="step2"><p style="margin:0 0 8px"><b>Step 2.</b> ${typePrompt}</p>
+      <input class="ans mono" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${lv.type==='shortcut'?'like [Ne] 3s2':'like 1s2 2s2'}" aria-label="Your configuration">
+      <div class="preview" id="pv"></div>
+      <div class="row"><button class="btn main" data-act="check">Check</button><button class="btn" data-act="reveal">Show answer</button></div>
+      <div id="fb2"></div></div>`:''}
+  </div><div id="nx"></div>`;
+  if(full){const a=document.getElementById('ans');if(!DEMO)a.focus({preventScroll:true});
+    a.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();act(it.done?'next':'check')}});
+    a.addEventListener('input',()=>{const p=parseCfg(a.value);const h=(p.core?`[${esc(p.core)}] `:'')+cfgH(p.order.map(s=>[s,p.map[s]]));document.getElementById('pv').innerHTML=a.value.trim()?'You typed: <b class="mono">'+h+'</b>':''})}
+}
+function tapBox(sub,i){
+  const it=S.items[S.i];if(!it||it.kind!=='el'||it.done)return;
+  const r=tryMove(it.board,S.lv,it.Z,sub,i);
+  if(r.ok){it.msg=null}else{it.msg=r;if(r.rule!=='done')it.slip=true}
+  renderEl();
+  const btn=app.querySelector(`.box[data-sub="${sub}"][data-i="${i}"]`);
+  if(!r.ok&&r.rule!=='done'&&btn){btn.classList.add('flash');setTimeout(()=>btn.classList.remove('flash'),700)}
+  if(btn&&!DEMO){const a=document.getElementById('ans');if(a)a.focus({preventScroll:true});else btn.focus({preventScroll:true})}
+}
+function answerHtml(it){const lv=S.lv,sc=shortcut(it.Z);
+  if(lv.type==='shortcut')return`<span class="mono">[${sc.core}] ${cfgH(sc.rest)}</span>`;
+  if(lv.type==='either')return`<span class="mono">${cfgH(cfg(it.Z))}</span> or <span class="mono">[${sc.core}] ${cfgH(sc.rest)}</span>`;
+  return`<span class="mono">${cfgH(cfg(it.Z))}</span>`}
+function finishItem(ok,head,body){
+  const it=S.items[S.i];it.done=true;
+  const clean=ok&&!it.slip&&it.tries===0;
+  if(clean)S.clean++;S.res.push(clean);topBar();
+  document.querySelectorAll('[data-act=check],[data-act=reveal],.ch').forEach(b=>b.disabled=true);
+  const a=document.getElementById('ans');if(a){a.disabled=true;a.classList.remove('ok','bad');a.classList.add(ok?'ok':'bad')}
+  const target=document.getElementById(it.kind==='q'?'fb':'fb2');
+  target.innerHTML=`<div class="fb ${ok?'ok':'bad'}" role="alert"><span class="t">${head}</span>${body}${ok?(clean?' <b>Clean!</b>':' Not clean this time: there was a blocked move, a hint, or a second try.'):''}</div>`;
+  if(S.demo)return;
+  const last=S.i>=S.items.length-1;
+  document.getElementById('nx').innerHTML=`<button class="btn main" data-act="next">${last?'See results':S.items[S.i+1].kind==='q'?'Next question':'Next element'}</button>`;
+  document.getElementById('nx').querySelector('button').focus({preventScroll:true});
+}
+function checkTyped(){
+  const it=S.items[S.i];if(it.done)return;const a=document.getElementById('ans'),v=a.value;
+  if(!v.trim()){document.getElementById('fb2').innerHTML='<div class="fb info">Type the configuration first.</div>';return}
+  const r=cfgCheck(v,it.Z,S.lv.type==='shortcut');
+  if(r.ok)return finishItem(true,'Correct.',`${cap(NAME[it.Z])}: ${answerHtml(it)}.`);
+  it.tries++;a.classList.add('bad');
+  document.getElementById('fb2').innerHTML=`<div class="fb bad" role="alert"><span class="t">${esc(r.msg)}</span>Count the arrows in each sublevel and try again.</div>`;
+  if(!DEMO){a.focus();a.select()}
+}
+function showQuantum(it){
+  const q=quantumQ();it.q=q;it.opts=shuffle(q.options);
+  app.innerHTML=`<div class="card"><span class="tag">Quantum numbers</span><p style="font-size:18px;margin:0 0 12px">Which set of quantum numbers is <b>not</b> allowed?</p>
+   <div class="choices">${it.opts.map((o,i)=>`<button class="ch mono" data-q="${i}">${o}</button>`).join('')}</div>
+   <div id="fb"></div>
+   <details class="how" style="margin-top:8px"><summary>The rules</summary><ol class="st"><li>n (energy level): 1, 2, 3, 4…</li><li>l (sublevel): 0 up to n − 1 (0 = s, 1 = p, 2 = d).</li><li>mₗ (orbital): from −l to +l.</li><li>mₛ (spin): +½ or −½.</li></ol></details></div><div id="nx"></div>`;
+}
+function pickQ(i,btn){
+  const it=S.items[S.i];if(it.done)return;const o=it.opts[i];
+  if(o===it.q.bad){btn.classList.add('right');return finishItem(true,'Correct. That set is not allowed.',esc(it.q.why))}
+  it.tries++;btn.classList.add('wrong');btn.disabled=true;
+  document.getElementById('fb').innerHTML=`<div class="fb bad" role="alert"><span class="t">Not quite. That set is allowed.</span>Check each number against the rules. Try another one.</div>`;
+}
+function results(){
+  const lv=S.lv,n=S.items.length;let newBest=false;
+  const k='best_'+lv.id;if(B[k]==null||S.clean>B[k]){B[k]=S.clean;newBest=true}saveB();
+  const li=LEVELS.indexOf(lv),up=S.clean>=6&&li<LEVELS.length-1;
+  bar(`<button class="link" data-act="menu">← Menu</button><span class="sp"><b>${lv.name}</b> · done</span>`,100);
+  app.innerHTML=`<div class="card"><span class="tag">${lv.name} round</span>
+   <div class="big2 mono">${S.clean}<span style="font-size:22px;color:var(--soft)"> of ${n} clean</span></div>
+   <p class="lead" style="margin:6px 0 12px">${newBest?'<b style="color:var(--ok)">New best!</b> ':''}A clean ${lv.quantumAt?'question':'element'} has no blocked moves, no hints, and no second tries.</p>
+   ${up?`<div class="fb ok"><span class="t">Ready for ${LEVELS[li+1].name}.</span>You had 6 or more clean.</div><button class="btn main" data-up="${LEVELS[li+1].id}">Play ${LEVELS[li+1].name}</button>`:''}
+   <button class="btn ${up?'':'main'}" data-act="play">Play again</button><button class="btn" data-act="menu">Menu</button></div>`;
+}
+function act(a){
+  if(a==='menu'){if(DEMO)demoStop();return menu()}
+  if(a==='play')return startRound();
+  if(a==='demo')return demoStart();
+  if(!S)return;const it=S.items[S.i];
+  if(a==='next'){if(S.demo)return;if(S.i<S.items.length-1){S.i++;return showItem()}return results()}
+  if(a==='shownext'){it.showNext=true;it.slip=true;return renderEl()}
+  if(a==='check')return checkTyped();
+  if(a==='reveal'){if(it.done)return;it.tries++;return finishItem(false,'Here is the answer.',`${cap(NAME[it.Z])}: ${answerHtml(it)}.`)}
+}
+document.addEventListener('click',e=>{
+  if(DEMO&&e.isTrusted&&!e.target.closest('.demo-bar'))return; /* the demo is playing */
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.lvl){lvl=b.dataset.lvl;B.lvl=lvl;saveB();return menu()}
+  if(b.dataset.up){lvl=b.dataset.up;B.lvl=lvl;saveB();return startRound()}
+  if(b.dataset.sub)return tapBox(b.dataset.sub,+b.dataset.i);
+  if(b.dataset.q!==undefined)return pickQ(+b.dataset.q,b);
+  if(b.dataset.act)act(b.dataset.act);
+},true);
+
+/* ---------- demo player: same feel as js/demo.js on the main site ---------- */
+const STOP={stop:true};
+function demoStart(){
+  DEMO={paused:false,stopped:false,skip:false};
+  const barEl=document.createElement('div');barEl.className='demo-bar';barEl.setAttribute('role','region');barEl.setAttribute('aria-label','Demo');
+  barEl.innerHTML=`<div class="demo-in"><span class="demo-tag">DEMO</span><p class="demo-cap" id="dcap" aria-live="polite">Starting the demo…</p><div class="demo-btns" id="dbtns">
+   <button class="btn" id="dpause">Pause</button><button class="btn" id="dnext">Next step</button><button class="btn main" id="dstop">Stop demo</button></div></div>`;
+  document.body.appendChild(barEl);DEMO.bar=barEl;
+  const ring=document.createElement('div');ring.className='demo-ring';ring.hidden=true;document.body.appendChild(ring);DEMO.ring=ring;
+  barEl.querySelector('#dpause').onclick=()=>{DEMO.paused=!DEMO.paused;barEl.querySelector('#dpause').textContent=DEMO.paused?'Play':'Pause'};
+  barEl.querySelector('#dnext').onclick=()=>{DEMO.skip=true;DEMO.paused=false;barEl.querySelector('#dpause').textContent='Pause'};
+  barEl.querySelector('#dstop').onclick=()=>{demoStop();menu()};
+  DEMO.keys=e=>{if(!e.isTrusted||barEl.contains(e.target))return;if(e.key==='Escape'){demoStop();menu();return}if(e.key==='Tab')return;e.stopImmediatePropagation();e.preventDefault()};
+  document.addEventListener('keydown',DEMO.keys,true);
+  startRound(7);addShield();
+  runDemo().then(demoFinish).catch(err=>{if(err!==STOP){console.error('Demo stopped:',err);demoFinish('The demo could not finish. Press Play it myself to try the game.')}});
+}
+function addShield(){if(!DEMO)return;const sh=document.createElement('div');sh.className='demo-shield';sh.title='This is a demo. Press Stop demo to play.';app.appendChild(sh)}
+function demoStop(){if(!DEMO)return;DEMO.stopped=true;document.removeEventListener('keydown',DEMO.keys,true);DEMO.bar.remove();DEMO.ring.remove();DEMO=null}
+function demoFinish(text){
+  if(!DEMO||DEMO.stopped)return;DEMO.ring.hidden=true;
+  document.getElementById('dcap').textContent=text||'That\'s how to play! A demo never counts toward your score.';
+  const bt=document.getElementById('dbtns');bt.innerHTML='<button class="btn" id="dagain">Watch again</button><button class="btn main" id="dplay">Play it myself</button>';
+  document.getElementById('dagain').onclick=()=>{demoStop();demoStart()};
+  document.getElementById('dplay').onclick=()=>{demoStop();lvl='easy';B.lvl='easy';saveB();startRound()};
+}
+function gate(){if(!DEMO||DEMO.stopped)return Promise.reject(STOP);if(!DEMO.paused)return Promise.resolve();
+  return new Promise((res,rej)=>{(function t(){if(!DEMO||DEMO.stopped)rej(STOP);else if(!DEMO.paused)res();else setTimeout(t,100)})()})}
+function wait(ms){return gate().then(()=>new Promise((res,rej)=>{let left=ms;(function t(){if(!DEMO||DEMO.stopped)return rej(STOP);if(DEMO.skip||left<=0)return res();if(!DEMO.paused)left-=50;setTimeout(t,50)})()})).then(gate)}
+function ringOn(el){const r0=DEMO.ring;if(!el){r0.hidden=true;return}let r=el.getBoundingClientRect();
+  if(r.top<70||r.bottom>innerHeight-DEMO.bar.offsetHeight-10){el.scrollIntoView({block:'center'});r=el.getBoundingClientRect()}
+  Object.assign(r0.style,{left:(r.left+scrollX-6)+'px',top:(r.top+scrollY-6)+'px',width:(r.width+12)+'px',height:(r.height+12)+'px'});r0.hidden=false}
+let dStep=0,dTotal=0;
+function say(text,el){return gate().then(()=>{DEMO.skip=false;dStep++;document.getElementById('dcap').textContent=`Step ${dStep} of ${dTotal}: ${text}`;ringOn(el||null);return wait(1600+text.length*45)})}
+const boxEl=(s,i)=>app.querySelector(`.box[data-sub="${s}"][data-i="${i}"]`);
+function tap(s,i){return gate().then(()=>{ringOn(boxEl(s,i));return wait(600)}).then(()=>{tapBox(s,i);addShield();ringOn(boxEl(s,i));return wait(500)})}
+async function runDemo(){
+  dStep=0;dTotal=9;
+  await say('Nitrogen has 7 electrons. We put them in the boxes, lowest energy first.',app.querySelector('.elrow'));
+  await say('1s fills first. Tap the 1s box twice: one arrow up, one arrow down.',boxEl('1s',0));
+  await tap('1s',0);await tap('1s',0);
+  await say('Next is 2s. It also holds 2 electrons.',boxEl('2s',0));
+  await tap('2s',0);await tap('2s',0);
+  await say('2p has 3 boxes. Put one arrow in each box first (Hund\'s rule).',app.querySelector('.box[data-sub="2p"]').parentElement);
+  await tap('2p',0);
+  await say('What if we pair them now? Let\'s tap the same 2p box again.',boxEl('2p',0));
+  await tap('2p',0);
+  await say('The game stops that move and names the rule it breaks: Hund\'s rule.',document.getElementById('fb'));
+  await tap('2p',1);await tap('2p',2);
+  await say('All 7 electrons are placed: 2 in 1s, 2 in 2s, and 3 in 2p.',document.getElementById('boxes'));
+  const a=document.getElementById('ans');
+  await say('Now type the configuration. The number after each sublevel is how many electrons it has.',a);
+  await gate();ringOn(a);a.value='';
+  for(const ch of '1s2 2s2 2p3'){a.value+=ch;a.dispatchEvent(new Event('input',{bubbles:true}));await wait(200)}
+  await wait(500);ringOn(app.querySelector('[data-act=check]'));await wait(600);checkTyped();addShield();
+  await say('Correct: 1s2 2s2 2p3. In a real round, a move the game stops means that element is not clean.',document.getElementById('fb2'));
+  return 'That\'s how to play! A demo never counts toward your score.';
+}
+menu();
+}
+</script>
+</body>
+</html>
