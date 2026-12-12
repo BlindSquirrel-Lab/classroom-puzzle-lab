@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Periodic Table Painter</title>
-<link rel="stylesheet" href="chem-kit.css?v=2026-12-11b">
+<link rel="stylesheet" href="chem-kit.css?v=2026-12-12a">
 <style>
 .ptw{padding:4px 0}
 main,.topin{max-width:960px}
@@ -38,7 +38,7 @@ main,.topin{max-width:960px}
 <body>
 <div class="top"><div class="topin" id="top"></div><div class="prog"><i id="prog" style="width:0"></i></div></div>
 <main id="app"><h1>Periodic Table Painter</h1><p class="lead">Loading…</p></main>
-<script src="chem-kit.js?v=2026-12-11b"></script>
+<script src="chem-kit.js?v=2026-12-12a"></script>
 <script>
 {
 /*CORE-START*/
@@ -153,9 +153,9 @@ function wirePaint(t){
   const pt=CK.$('pt');if(t.phase==='done')return;let painting=null;
   const apply=(s,mode)=>{if(mode==='erase')delete t.cells[s];else t.cells[s]=mode;const b=pt.querySelector(`[data-el="${s}"]`);b.className=b.className.replace(/ (metal|non|loid|fam)\b/g,'')+(t.cells[s]?' '+t.cells[s]:'')};
   pt.addEventListener('pointerdown',e=>{if(CK.demo.blocked(e))return;const b=e.target.closest('[data-el]');if(!b)return;e.preventDefault();const s=b.dataset.el;
-    painting=t.cur!=='erase'&&t.cells[s]===t.cur?'erase':t.cur;apply(s,painting);pt.setPointerCapture(e.pointerId)});
+    painting=t.cur!=='erase'&&t.cells[s]===t.cur?'erase':t.cur;apply(s,painting);try{pt.setPointerCapture(e.pointerId)}catch(_){}});
   pt.addEventListener('pointermove',e=>{if(!painting)return;const b=document.elementFromPoint(e.clientX,e.clientY);const c=b&&b.closest&&b.closest('[data-el]');if(c&&pt.contains(c))apply(c.dataset.el,painting)});
-  const end=()=>{if(painting){painting=null;clearMsg()}};pt.addEventListener('pointerup',end);pt.addEventListener('pointercancel',end);
+  const end=()=>{if(painting){painting=null;clearMsg()}};addEventListener('pointerup',end,true);addEventListener('pointercancel',end,true);
   /* keyboard and demo */
   pt.addEventListener('click',e=>{if(e.detail!==0&&e.isTrusted)return;const b=e.target.closest('[data-el]');if(!b)return;const s=b.dataset.el;apply(s,t.cur!=='erase'&&t.cells[s]===t.cur?'erase':t.cur)});
 }

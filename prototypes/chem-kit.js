@@ -27,6 +27,8 @@ CK.store=key=>{let B;try{B=JSON.parse(localStorage.getItem(key))||{}}catch(e){B=
 CK.bar=(h,p)=>{CK.$('top').innerHTML=h;CK.$('prog').style.width=(p||0)+'%'};
 CK.levels=(levels,cur,best)=>`<div class="lv">${levels.map(l=>`<button class="lvb" data-lvl="${l.id}" aria-pressed="${l.id===cur}"><b>${l.name}</b><span>${l.what}</span><small>${l.ex}${best(l.id)!=null?` · Best: ${best(l.id)}`:''}</small></button>`).join('')}</div>`;
 
+/* remove any leftover drag copy */
+CK.clearGhosts=()=>document.querySelectorAll('.ghost').forEach(x=>{if(!x.dataset.demo)x.remove()});
 /* ---------- drag helper ----------
    CK.drag(el,{onTap(),onDrop(target,x,y),ghost:true}) : press and move to drag a copy;
    press and let go without moving = tap. Keyboard users press Enter/Space (a normal click). */
@@ -34,17 +36,23 @@ CK.drag=(el,o)=>{
   el.addEventListener('pointerdown',e=>{
     if(CK.demo.blocked(e))return;
     if(e.button!==undefined&&e.button!==0)return;
-    const sx=e.clientX,sy=e.clientY;let g=null,moved=false;
-    el.setPointerCapture&&el.setPointerCapture(e.pointerId);
-    const mv=ev=>{if(!moved&&Math.hypot(ev.clientX-sx,ev.clientY-sy)<8)return;moved=true;
+    CK.clearGhosts();
+    e.preventDefault(); /* no text selection or browser drag that could steal the release */
+    const sx=e.clientX,sy=e.clientY,pid=e.pointerId;let g=null,moved=false,done=false;
+    try{el.setPointerCapture(pid)}catch(_){}
+    const mv=ev=>{if(ev.pointerId!==pid)return;if(!moved&&Math.hypot(ev.clientX-sx,ev.clientY-sy)<8)return;moved=true;
       if(!g&&o.ghost!==false){g=el.cloneNode(true);g.classList.add('ghost');g.removeAttribute('id');g.style.width=el.offsetWidth+'px';document.body.appendChild(g)}
       if(g){g.style.left=ev.clientX+'px';g.style.top=ev.clientY+'px'}
       o.onMove&&o.onMove(ev.clientX,ev.clientY)};
-    const up=ev=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);
-      if(g)g.remove();
+    /* the release is watched on the whole window, so it is never missed */
+    const finish=(ev,drop)=>{if(done||(ev&&ev.pointerId!==undefined&&ev.pointerId!==pid))return;done=true;
+      removeEventListener('pointermove',mv,true);removeEventListener('pointerup',up,true);removeEventListener('pointercancel',cancel,true);removeEventListener('blur',cancel);
+      if(g)g.remove();CK.clearGhosts();
+      if(!drop)return;
       if(moved){const t=document.elementFromPoint(ev.clientX,ev.clientY);o.onDrop&&o.onDrop(t,ev.clientX,ev.clientY)}
       else{el._tapped=Date.now();o.onTap&&o.onTap()}};
-    el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+    const up=ev=>finish(ev,true),cancel=ev=>finish(ev&&ev.type==='blur'?undefined:ev,false);
+    addEventListener('pointermove',mv,true);addEventListener('pointerup',up,true);addEventListener('pointercancel',cancel,true);addEventListener('blur',cancel);
   });
   /* keyboard and demo clicks */
   el.addEventListener('click',e=>{if(el._tapped&&Date.now()-el._tapped<400)return;if(e.detail===0||!e.isTrusted)o.onTap&&o.onTap()});
@@ -89,7 +97,7 @@ CK.demo={
       click(el,pause){return gate().then(()=>{ringOn(el);return wait(pause==null?600:pause)}).then(()=>{if(el){if(typeof el.click==='function')el.click();else el.dispatchEvent(new MouseEvent('click',{bubbles:true}))}return wait(350)})},
       /* animate a copy of el flying to target, then run act() */
       fly(el,target,act){return gate().then(()=>{ringOn(el);return wait(450)}).then(()=>{
-        const a=el.getBoundingClientRect(),b=target.getBoundingClientRect();const g=el.cloneNode(true);g.classList.add('ghost');g.style.width=a.width+'px';
+        const a=el.getBoundingClientRect(),b=target.getBoundingClientRect();const g=el.cloneNode(true);g.classList.add('ghost');g.dataset.demo='1';g.style.width=a.width+'px';
         g.style.left=(a.left+a.width/2)+'px';g.style.top=(a.top+a.height/2)+'px';g.style.transition='left .7s ease-in-out, top .7s ease-in-out';document.body.appendChild(g);
         requestAnimationFrame(()=>{g.style.left=(b.left+b.width/2)+'px';g.style.top=(b.top+b.height/2)+'px'});
         return wait(800).then(()=>{g.remove();act&&act()},e=>{g.remove();throw e})}).then(()=>wait(350))},
