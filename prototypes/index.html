@@ -5,12 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Prototypes for review</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f4f5f7,#0d1014);--card:light-dark(#fff,#161a20);--ink:light-dark(#12161c,#eef1f5);--soft:light-dark(#4c5563,#aab3c0);--line:light-dark(#d4d9e0,#2e353f);--blue:light-dark(#0b4f8a,#7fb6ee);--blueBg:light-dark(#e7f0f9,#14273a)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "IBM Plex Sans",system-ui,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:680px;margin:0 auto;padding:32px 18px 60px}
 h1{font-size:clamp(30px,6vw,40px);line-height:1.1;margin:0 0 8px}
 .lead{color:var(--soft);margin:0 0 18px}
@@ -18,6 +16,7 @@ h1{font-size:clamp(30px,6vw,40px);line-height:1.1;margin:0 0 8px}
 a.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:12px;color:inherit;text-decoration:none}
 a.card:hover,a.card:focus-visible{border-color:var(--blue);outline:none}
 a.card b{display:block;font-size:20px;color:var(--blue)}
+a.card.chem{border:2px solid var(--blue)}
 a.card span{color:var(--soft);font-size:15px}
 footer{color:var(--soft);font-size:14px;margin-top:24px}
 </style>
@@ -29,6 +28,7 @@ footer{color:var(--soft);font-size:14px;margin-top:24px}
 <div class="note"><b>These are prototypes, not finished tools.</b> The chemistry has not yet been checked by a chemistry teacher. Scores are saved only in your own browser; nothing is collected.</div>
 <a class="card" href="chem-review.html"><b>Chem Exam Review</b><span>Semester 1 review for all 7 units: practice by unit, a 40-question practice exam with scores by unit, worked solutions, and "fix my mistakes."</span></a>
 <a class="card" href="naming.html"><b>Naming Compounds</b><span>A game for writing formulas and names: ionic, polyatomic, transition metals, covalent and acids. Four levels and a 90-second speed round.</span></a>
+<a class="card chem" href="chemistry.html"><b>Chemistry</b><span>Puzzles, simulations and academic games for high school chemistry.</span></a>
 <footer>Classroom Puzzle Lab · prototypes, December 2026</footer>
 </main>
 </body>
