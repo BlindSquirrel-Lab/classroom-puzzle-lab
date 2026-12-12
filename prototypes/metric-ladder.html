@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Metric Ladder</title>
-<link rel="stylesheet" href="chem-kit.css?v=2026-12-11b">
+<link rel="stylesheet" href="chem-kit.css?v=2026-12-12a">
 <style>
 .wrap{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
 .lad{display:grid;gap:5px;flex:1 1 220px;max-width:300px;position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -38,7 +38,7 @@ button.frac.on{box-shadow:0 0 0 3px var(--blue)}
 <body>
 <div class="top"><div class="topin" id="top"></div><div class="prog"><i id="prog" style="width:0"></i></div></div>
 <main id="app"><h1>Metric Ladder</h1><p class="lead">Loading…</p></main>
-<script src="chem-kit.js?v=2026-12-11b"></script>
+<script src="chem-kit.js?v=2026-12-12a"></script>
 <script>
 {
 /*CORE-START*/
@@ -170,13 +170,13 @@ function wireLadder(p){
   const lad=CK.$('lad'),mk=CK.$('mk');
   lad.querySelectorAll('[data-r]').forEach(b=>b.addEventListener('click',()=>moveTo(+b.dataset.r)));
   mk.addEventListener('keydown',e=>{if(e.key==='ArrowUp'){e.preventDefault();moveTo(p.at-1,true)}if(e.key==='ArrowDown'){e.preventDefault();moveTo(p.at+1,true)}});
-  mk.addEventListener('pointerdown',e=>{if(CK.demo.blocked(e))return;e.preventDefault();mk.setPointerCapture(e.pointerId);mk.style.transition='none';
+  mk.addEventListener('pointerdown',e=>{if(CK.demo.blocked(e))return;e.preventDefault();try{mk.setPointerCapture(e.pointerId)}catch(_){}mk.style.transition='none';
     const rungs=[...lad.querySelectorAll('[data-r]')];
     const mv=ev=>{const y=ev.clientY-lad.getBoundingClientRect().top;mk.style.top=Math.max(0,Math.min(lad.offsetHeight-40,y-20))+'px';
       let best=0,bd=1e9;rungs.forEach((r,i)=>{const c=r.offsetTop+r.offsetHeight/2,dd=Math.abs(c-y);if(dd<bd){bd=dd;best=i}});
       if(best!==p.at){p.at=best;rungs.forEach((r,i)=>r.classList.toggle('at',i===best));const st=CK.$('steps');if(st)st.textContent=stepsText(p)}};
-    const up=()=>{mk.removeEventListener('pointermove',mv);mk.removeEventListener('pointerup',up);mk.style.transition='';moveTo(p.at)};
-    mk.addEventListener('pointermove',mv);mk.addEventListener('pointerup',up)});
+    const up=()=>{removeEventListener('pointermove',mv,true);removeEventListener('pointerup',up,true);removeEventListener('pointercancel',up,true);mk.style.transition='';moveTo(p.at)};
+    addEventListener('pointermove',mv,true);addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true)});
 }
 function moveTo(i,keep){
   const p=S.items[S.i];if(i<0||i>6)return;p.at=i;
