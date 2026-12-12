@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Molecule Builder</title>
+<link rel="stylesheet" href="chem-kit.css?v=2026-12-11b">
+<style>
+.mol svg{display:block;width:100%;max-width:400px;margin:0 auto;height:auto;touch-action:none}
+.mol .slot{fill:none;stroke:var(--soft);stroke-width:2;stroke-dasharray:6 5}
+.mol .slot.hot{stroke:var(--blue);stroke-width:3}
+.mol [role=button]{cursor:pointer}
+.mol [role=button]:focus-visible{outline:none}
+.mol [role=button]:focus-visible .hit{stroke:var(--blue);stroke-opacity:.5}
+.chip.at{background:var(--h);border-color:var(--hD);color:#14161a;border-radius:50%;width:56px;height:56px;padding:0;font-size:20px}
+.chip.at.O{background:#f08a7a;border-color:#a8442f}.chip.at.N{background:#8fb3ef;border-color:#2f5f9e}.chip.at.Cl,.chip.at.F{background:#9fd8b4;border-color:#2a7a50}.chip.at.S{background:#f2d36b;border-color:#9a7210}
+input.ans.short{max-width:160px}
+</style>
+</head>
+<body>
+<div class="top"><div class="topin" id="top"></div><div class="prog"><i id="prog" style="width:0"></i></div></div>
+<main id="app"><h1>Molecule Builder</h1><p class="lead">Loading…</p></main>
+<script src="chem-kit.js?v=2026-12-11b"></script>
+<script>
+{
+/*CORE-START*/
+const VAL={H:1,C:4,Si:4,N:5,P:5,O:6,S:6,F:7,Cl:7};
+const FULL=s=>s==='H'?2:8;
+/* molecules: formula, name, central atom, outer atoms */
+const MOLS={
+ easy:[['H2','hydrogen','H',['H']],['HCl','hydrogen chloride','Cl',['H']],['HF','hydrogen fluoride','F',['H']],['H2O','water','O',['H','H']],['NH3','ammonia','N',['H','H','H']],['CH4','methane','C',['H','H','H','H']],
+  ['PCl3','phosphorus trichloride','P',['Cl','Cl','Cl']],['CCl4','carbon tetrachloride','C',['Cl','Cl','Cl','Cl']],['H2S','hydrogen sulfide','S',['H','H']],['NCl3','nitrogen trichloride','N',['Cl','Cl','Cl']],['SiH4','silane','Si',['H','H','H','H']]],
+ medium:[['O2','oxygen','O',['O']],['N2','nitrogen','N',['N']],['CO2','carbon dioxide','C',['O','O']],['HCN','hydrogen cyanide','C',['H','N']],['CH2O','formaldehyde','C',['H','H','O']],['CS2','carbon disulfide','C',['S','S']],['COCl2','phosgene','C',['O','Cl','Cl']]]};
+/* electrons around an atom = its valence electrons + one more for each bond line (the partner's share) */
+const around=(s,bonds)=>VAL[s]+bonds;
+const lone=(s,bonds)=>VAL[s]-bonds;
+/* check a build: outer = [{s, order}] ; returns list of problems (empty = correct) */
+function problems(center,outer){
+  const out=[];const cb=outer.reduce((t,o)=>t+o.order,0);
+  outer.forEach((o,k)=>{if(o.s==='H'&&o.order>1)out.push({k,kind:'H'});});
+  if(lone(center,cb)<0)out.push({k:-1,kind:'over',n:around(center,cb)});
+  else if(around(center,cb)!==FULL(center))out.push({k:-1,kind:around(center,cb)>FULL(center)?'over':'under',n:around(center,cb)});
+  outer.forEach((o,k)=>{if(o.s==='H'&&o.order>1)return;const n=around(o.s,o.order);if(n!==FULL(o.s)||lone(o.s,o.order)<0)out.push({k,kind:n>FULL(o.s)?'over':'under',n})});
+  return out;
+}
+/* all bond-order choices (1-3 each) that work */
+function solutions(m){const [f,nm,c,outs]=m,res=[];const rec=(k,acc)=>{if(k===outs.length){if(!problems(c,outs.map((s,i)=>({s,order:acc[i]}))).length)res.push(acc.slice());return}for(let b=1;b<=3;b++){acc.push(b);rec(k+1,acc);acc.pop()}};rec(0,[]);return res}
+const totalValence=m=>VAL[m[2]]+m[3].reduce((t,s)=>t+VAL[s],0);
+/*CORE-END*/
+const {esc,fh,shuffle}=CK;
+const ST=CK.store('moleculeBuilder.v1');
+const LEVELS=[{id:'easy',name:'Easy',what:'Single bonds only',ex:'H₂O, NH₃, CH₄, PCl₃. Each atom shows its electron count.'},
+ {id:'medium',name:'Medium',what:'Double and triple bonds',ex:'O₂, N₂, CO₂, HCN. Tap a bond to make it double or triple.'},
+ {id:'challenge',name:'Challenge',what:'Count valence electrons first, no counters',ex:'All the molecules, mixed.'}];
+let lvl=LEVELS.some(l=>l.id===ST.get('lvl'))?ST.get('lvl'):'easy',S=null;
+const L=id=>LEVELS.find(l=>l.id===id),app=CK.$('app');
+function menu(){
+  S=null;CK.bar('<a class="link" href="chemistry.html">← Chemistry</a><span class="sp"><b>Molecule Builder</b></span>',0);
+  app.innerHTML=`<h1>Molecule Builder</h1><p class="lead">Bonding and Lewis structures. Put the atoms around the central atom. Share electrons until every atom has a full outer level.</p>
+  <div class="card"><h2>Level</h2>${CK.levels(LEVELS,lvl,id=>ST.get('best_'+id)!=null?ST.get('best_'+id)+' of 6 clean':null)}</div>
+  <button class="btn main" data-act="play">Play ${L(lvl).name} (6 molecules)</button>
+  <button class="btn" data-act="demo">Watch a demo</button>
+  <details class="card how" style="margin-top:14px"><summary>How to play</summary><ol class="st">
+   <li>The central atom is already placed. Drag each outer atom into an empty spot, or tap it.</li>
+   <li>Each line is a bond: 2 shared electrons. Tap a bond to change it: single → double → triple.</li>
+   <li>Dots are electrons that are not shared. They appear by themselves.</li>
+   <li>Every atom needs 8 electrons around it (an octet). Hydrogen needs only 2.</li>
+   <li>Press Check. A <b>clean</b> molecule is right on the first try.</li></ol></details>
+  <p class="note">Scores are saved only on this device. A demo never counts.</p>`;
+}
+function startRound(demoList){
+  let items;
+  if(demoList)items=demoList;
+  else{const pool=lvl==='easy'?MOLS.easy:lvl==='medium'?MOLS.medium.concat(shuffle(MOLS.easy).slice(0,2)):MOLS.easy.concat(MOLS.medium);
+    items=shuffle(pool).slice(0,6);if(lvl==='medium'&&items.filter(m=>MOLS.medium.includes(m)).length<4)items=shuffle(MOLS.medium).slice(0,4).concat(shuffle(MOLS.easy).slice(0,2))}
+  S={items:items.map(m=>({m})),i:0,clean:0,demo:!!demoList};showItem();
+}
+function topBar(){CK.bar(`<button class="link" data-act="menu">← Menu</button><span class="sp"><b>${S.demo?'Demo':L(lvl).name}</b> · Molecule ${S.i+1} of ${S.items.length} · Clean: ${S.clean}</span>`,100*S.i/S.items.length)}
+function showItem(){const it=S.items[S.i];it.slots=[null,null,null,null];it.tray=it.m[3].map((s,k)=>({s,k,used:false}));it.slip=false;it.msg=null;it.done=false;
+  it.phase=lvl==='challenge'&&!S.demo?'count':'build';it.multi=lvl!=='easy'||MOLS.medium.includes(it.m);it.counters=lvl!=='challenge';topBar();render()}
+const C={x:170,y:150},R=96,DIR=[[0,-1],[1,0],[0,1],[-1,0]];
+const COLOR={H:['var(--h)','var(--hD)'],O:['#f08a7a','#a8442f'],N:['#8fb3ef','#2f5f9e'],C:['#5b5f66','#2c2f33'],Si:['#b9a27c','#7a6440'],P:['#f2a65a','#a8601f'],S:['#f2d36b','#9a7210'],Cl:['#9fd8b4','#2a7a50'],F:['#9fd8b4','#2a7a50']};
+function atomSVG(s,x,y,bonds,freeDirs,showCount,label){
+  const [fill,stroke]=COLOR[s],r=s==='H'?22:27;let g=`<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="3"/><text x="${x}" y="${y+7}" text-anchor="middle" style="font:800 20px system-ui;fill:${s==='C'?'#fff':'#14161a'}">${s}</text>`;
+  /* lone electrons as pairs (and one single) around the atom */
+  let e=Math.max(0,lone(s,bonds));const groups=[];while(e>=2){groups.push(2);e-=2}if(e)groups.push(1);
+  const dirs=freeDirs.concat([[.7,-.7],[.7,.7],[-.7,.7],[-.7,-.7]]);
+  groups.forEach((n,k)=>{const [dx,dy]=dirs[k]||[0,0],d=r+10,cx=x+dx*d,cy=y+dy*d,px=-dy*6,py=dx*6;
+    g+=n===2?`<circle cx="${cx+px}" cy="${cy+py}" r="4" fill="var(--ink)"/><circle cx="${cx-px}" cy="${cy-py}" r="4" fill="var(--ink)"/>`:`<circle cx="${cx}" cy="${cy}" r="4" fill="var(--ink)"/>`});
+  if(showCount){const n=around(s,bonds),full=n===FULL(s);g+=`<g><rect x="${x+r-6}" y="${y-r-14}" width="30" height="22" rx="11" fill="${full?'var(--okBg)':'var(--card)'}" stroke="${full?'var(--ok)':'var(--line)'}" stroke-width="2"/><text x="${x+r+9}" y="${y-r+2}" text-anchor="middle" style="font:700 13px system-ui;fill:${full?'var(--ok)':'var(--soft)'}">${n}</text></g>`}
+  return g;
+}
+function molSVG(it){
+  const c=it.m[2],placed=it.slots.map((t,k)=>t?{...t,k}:null).filter(Boolean);
+  const cb=placed.reduce((s,o)=>s+o.order,0);const usedDirs=placed.map(o=>DIR[o.k]);
+  let s='';
+  /* bonds */
+  placed.forEach(o=>{const [dx,dy]=DIR[o.k],x1=C.x+dx*28,y1=C.y+dy*28,x2=C.x+dx*(R-24),y2=C.y+dy*(R-24),px=-dy,py=dx;let lines='';
+    const offs=o.order===1?[0]:o.order===2?[-5,5]:[-8,0,8];offs.forEach(f=>lines+=`<line x1="${x1+px*f}" y1="${y1+py*f}" x2="${x2+px*f}" y2="${y2+py*f}" stroke="var(--ink)" stroke-width="4" stroke-linecap="round"/>`);
+    s+=`<g role="button" tabindex="0" data-bond="${o.k}" aria-label="${o.order===1?'Single':o.order===2?'Double':'Triple'} bond to ${o.s}${it.multi?'. Tap to change':''}"><line class="hit" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="34"/>${lines}</g>`});
+  /* empty slots */
+  if(!it.done)DIR.forEach(([dx,dy],k)=>{if(!it.slots[k]&&it.tray.some(t=>!t.used))s+=`<circle class="slot" data-slot="${k}" cx="${C.x+dx*R}" cy="${C.y+dy*R}" r="25"/>`});
+  /* outer atoms */
+  placed.forEach(o=>{const [dx,dy]=DIR[o.k];const free=[[-dy,dx],[dy,-dx],[dx,dy]]; /* the two sides first, then straight out */
+    s+=`<g role="button" tabindex="0" data-out="${o.k}" aria-label="${o.s}, tap to take off">${atomSVG(o.s,C.x+dx*R,C.y+dy*R,o.order,free,it.counters)}</g>`});
+  s+=atomSVG(c,C.x,C.y,cb,DIR.filter(d=>!usedDirs.includes(d)),it.counters);
+  return`<svg viewBox="20 10 300 280" role="img" aria-label="Molecule"><defs><filter id="sh"><feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-opacity=".22"/></filter></defs><g filter="url(#sh)">${s}</g></svg>`;
+}
+function render(){
+  const it=S.items[S.i],[f,name,c]=it.m;
+  if(it.phase==='count'){app.innerHTML=`<div class="card"><span class="tag">Step 1: count</span><p class="q">How many <b>valence electrons</b> does <span class="mono">${fh(f)}</span> have in total?</p>
+     <input class="ans mono short" id="ans" inputmode="numeric" autocomplete="off" aria-label="Total valence electrons"><div class="row"><button class="btn main" data-act="count">Check</button></div>
+     <div id="fb">${it.msg?`<div class="fb ${it.msg[0]}" role="alert"><span class="t">${it.msg[1]}</span>${it.msg[2]}</div>`:''}</div></div>`;
+    const a=CK.$('ans');a.focus({preventScroll:true});a.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();countCheck()}});return}
+  app.innerHTML=`<div class="card"><p class="q">Build <b class="mono">${fh(f)}</b> (${esc(name)}).${it.multi&&!it.done?' Tap a bond to change it.':''}</p>
+   <div class="stage mol" id="stage">${molSVG(it)}</div>
+   ${it.done?'':`<div class="tray" id="tray">${it.tray.filter(t=>!t.used).map(t=>`<button class="chip at ${t.s}" data-tray="${t.k}" aria-label="Add ${t.s}">${t.s}</button>`).join('')}</div>
+   <div class="row"><button class="btn main" data-act="check">Check</button></div>`}
+   <div id="fb">${it.msg?`<div class="fb ${it.msg[0]}" role="alert"><span class="t">${it.msg[1]}</span>${it.msg[2]}</div>`:''}</div></div><div id="nx"></div>`;
+  if(it.done){if(!S.demo)nextBtn();return}
+  app.querySelectorAll('[data-tray]').forEach(b=>CK.drag(b,{onTap:()=>place(+b.dataset.tray),
+    onMove:(x,y)=>{app.querySelectorAll('.slot').forEach(sl=>{const r=sl.getBoundingClientRect();sl.classList.toggle('hot',Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2)<r.width)})},
+    onDrop:(t,x,y)=>{let best=null,bd=1e9;app.querySelectorAll('.slot').forEach(sl=>{const r=sl.getBoundingClientRect(),d=Math.hypot(x-r.left-r.width/2,y-r.top-r.height/2);if(d<bd){bd=d;best=sl}});
+      if(best&&bd<70)place(+b.dataset.tray,+best.dataset.slot);else app.querySelectorAll('.slot').forEach(sl=>sl.classList.remove('hot'))}}));
+  app.querySelectorAll('[data-slot]').forEach(sl=>sl.addEventListener('click',()=>{const t=it.tray.find(t=>!t.used);if(t)place(t.k,+sl.dataset.slot)}));
+  const key=(el,fn)=>{el.addEventListener('click',fn);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fn()}})};
+  app.querySelectorAll('[data-bond]').forEach(g=>key(g,()=>cycle(+g.dataset.bond)));
+  app.querySelectorAll('[data-out]').forEach(g=>key(g,()=>takeOff(+g.dataset.out)));
+}
+function place(tk,slot){const it=S.items[S.i];const t=it.tray.find(x=>x.k===tk);if(!t||t.used)return;
+  if(slot==null){/* first free spot, opposite spots first so the drawing is balanced */slot=[1,3,0,2].find(k=>!it.slots[k])}
+  if(slot==null||it.slots[slot])return;t.used=true;it.slots[slot]={s:t.s,order:1,tk};it.msg=null;render()}
+function takeOff(k){const it=S.items[S.i];const o=it.slots[k];if(!o)return;it.tray.find(t=>t.k===o.tk).used=false;it.slots[k]=null;it.msg=null;render()}
+function cycle(k){const it=S.items[S.i];const o=it.slots[k];if(!o)return;
+  if(!it.multi){it.msg=['info','Single bonds only on Easy.','Every molecule on this level uses single bonds.'];return render()}
+  o.order=o.order%3+1;it.msg=null;render();const g=app.querySelector(`[data-bond="${k}"]`);if(g&&!CK.demo.running())g.focus()}
+function check(){
+  const it=S.items[S.i];if(it.done)return;
+  if(it.tray.some(t=>!t.used)){it.msg=['info','Place all the atoms first.','Drag or tap the atoms in the tray.'];return render()}
+  const placed=it.slots.map((o,k)=>o?{...o,k}:null).filter(Boolean),c=it.m[2];
+  const pr=problems(c,placed);
+  if(!pr.length){it.done=true;const clean=!it.slip;if(clean&&!S.demo)S.clean++;topBar();
+    const n2=placed.filter(o=>o.order===2).length,n3=placed.filter(o=>o.order===3).length;const bt=n3?' It has a triple bond.':n2===1?' It has a double bond.':n2>1?` It has ${n2} double bonds.`:'';
+    const allH=c==='H'&&placed.every(o=>o.s==='H');it.msg=['ok','Correct.',`${allH?'Each hydrogen has 2 electrons: a full outer level.':`Every atom has a full outer level: 8 electrons${placed.some(o=>o.s==='H')?' (2 for hydrogen)':''}.`}${bt}${clean&&!S.demo?' <b>Clean!</b>':''}`];return render()}
+  it.slip=true;const p=pr[0],sym=p.k<0?c:placed[p.k].s; /* p.k = index in placed, -1 = the central atom */
+  const mid=placed.length>1?' in the middle':'';let why;
+  if(p.kind==='H')why='Hydrogen can make only 1 bond. Its outer level is full with 2 electrons.';
+  else if(p.kind==='under')why=`${sym}${p.k<0?mid:''} has ${p.n} electrons around it. It needs ${FULL(sym)}.${it.multi?' Try a double or triple bond.':''}`;
+  else why=`${sym}${p.k<0?mid:''} has ${p.n} electrons around it. That is more than ${FULL(sym)}. Use fewer bonds.`;
+  it.msg=['bad','Not quite.',why];render();
+}
+function countCheck(){const it=S.items[S.i],v=CK.$('ans').value.trim(),want=totalValence(it.m);if(!/^\d+$/.test(v))return;
+  const parts=[it.m[2],...it.m[3]];const counts={};parts.forEach(s=>counts[s]=(counts[s]||0)+1);
+  const sum=Object.entries(counts).map(([s,n])=>`${n>1?n+' × ':''}${s} ${VAL[s]}`).join(' + ');
+  if(+v===want){it.phase='build';it.msg=['ok',`Yes: ${want} valence electrons.`,`${sum} = ${want}. Now build it.`];return render()}
+  it.slip=true;it.msg=['bad','Not quite.',`Add the valence electrons of every atom: ${sum} = ${want}. Now build it.`];it.phase='build';render()}
+function nextBtn(){const last=S.i>=S.items.length-1;CK.$('nx').innerHTML=`<button class="btn main" data-act="next">${last?'See results':'Next molecule'}</button>`}
+function results(){
+  const k='best_'+lvl;let nb=false;if(ST.get(k)==null||S.clean>ST.get(k)){ST.set(k,S.clean);nb=true}
+  const li=LEVELS.findIndex(l=>l.id===lvl),up=S.clean>=5&&li<2;
+  CK.bar(`<button class="link" data-act="menu">← Menu</button><span class="sp"><b>${L(lvl).name}</b> · done</span>`,100);
+  app.innerHTML=`<div class="card"><span class="tag">${L(lvl).name} round</span><div class="big2 mono">${S.clean}<span style="font-size:22px;color:var(--soft)"> of 6 clean</span></div>
+   <p class="lead" style="margin:6px 0 12px">${nb?'<b style="color:var(--ok)">New best!</b> ':''}A clean molecule is right on the first try.</p>
+   ${up?`<div class="fb ok"><span class="t">Ready for ${LEVELS[li+1].name}.</span>You had 5 or more clean.</div><button class="btn main" data-up="${LEVELS[li+1].id}">Play ${LEVELS[li+1].name}</button>`:''}
+   <button class="btn ${up?'':'main'}" data-act="play">Play again</button><button class="btn" data-act="menu">Menu</button></div>`;
+}
+function act(a){
+  if(a==='menu'){CK.demo.stop();return menu()}
+  if(a==='play')return startRound();
+  if(a==='demo')return demo();
+  if(!S)return;
+  if(a==='check')return check();
+  if(a==='count')return countCheck();
+  if(a==='next'){if(S.i<S.items.length-1){S.i++;return showItem()}return results()}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.lvl){lvl=b.dataset.lvl;ST.set('lvl',lvl);return menu()}
+  if(b.dataset.up){lvl=b.dataset.up;ST.set('lvl',lvl);return startRound()}
+  if(b.dataset.act)act(b.dataset.act)});
+/* ---------- demo: water, then carbon dioxide ---------- */
+function demo(){
+  lvl='easy';
+  startRound([MOLS.easy.find(m=>m[0]==='H2O'),MOLS.medium.find(m=>m[0]==='CO2')]);
+  const tray=()=>app.querySelector('[data-tray]'),stage=()=>CK.$('stage');
+  CK.demo.start({total:7,onStop:menu,onAgain:demo,onPlay:()=>{lvl='easy';ST.set('lvl','easy');startRound()},script:async d=>{
+    await d.say('Build water, H₂O. Oxygen is in the middle. It has 6 valence electrons: 6 dots.',stage());
+    await d.fly(tray(),stage(),()=>place(+tray().dataset.tray,1));
+    await d.say('Each bond line is 2 shared electrons. Oxygen now counts 7 around it.',stage());
+    await d.fly(tray(),stage(),()=>place(+tray().dataset.tray,3));
+    await d.say('With 2 hydrogens, oxygen has 8 and each hydrogen has 2. The badges turn green.',stage());
+    await d.click(app.querySelector('[data-act=check]'));
+    await d.say('Correct. Water has 2 bonds and 2 lone pairs on oxygen.',CK.$('fb'));
+    S.i=1;S.items[1].m=MOLS.medium.find(m=>m[0]==='CO2');showItem();await d.wait(300);
+    await d.say('Now carbon dioxide, CO₂. Carbon is in the middle.',stage());
+    await d.fly(tray(),stage(),()=>place(+tray().dataset.tray,1));
+    await d.fly(tray(),stage(),()=>place(+tray().dataset.tray,3));
+    await d.say('With single bonds, carbon has only 6 and each oxygen 7. Tap each bond to make it double.',app.querySelector('[data-bond="1"]'));
+    await d.click(app.querySelector('[data-bond="1"]'));
+    await d.click(app.querySelector('[data-bond="3"]'));
+    await d.say('Two double bonds: every atom has 8. Press Check.',app.querySelector('[data-act=check]'));
+    await d.click(app.querySelector('[data-act=check]'));
+    return 'That\'s how to play! A demo never counts toward your score.';
+  }});
+}
+menu();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Acid Name Path</title>
+<link rel="stylesheet" href="chem-kit.css?v=2026-12-11b">
+<style>
+.path{display:grid;gap:10px;position:relative;padding-left:26px}
+.path::before{content:'';position:absolute;left:10px;top:8px;bottom:8px;width:4px;border-radius:2px;background:var(--line)}
+.stop{position:relative}
+.stop::before{content:'';position:absolute;left:-23px;top:14px;width:14px;height:14px;border-radius:50%;background:var(--card);border:3px solid var(--line)}
+.stop.done::before{background:var(--ok);border-color:var(--ok)}
+.stop.now::before{background:var(--p);border-color:var(--pD)}
+.stop .lbl{font-size:13px;font-weight:700;color:var(--soft);text-transform:uppercase;letter-spacing:.04em}
+.stop .got{font-size:18px;font-weight:700}
+.fork{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin-top:6px}
+.fork .ch{text-align:center;font-weight:700}
+.namebig{font-size:30px;font-weight:800;text-align:center;margin:6px 0}
+.namebig .r{color:var(--s)}.namebig .e{color:var(--blue)}
+</style>
+</head>
+<body>
+<div class="top"><div class="topin" id="top"></div><div class="prog"><i id="prog" style="width:0"></i></div></div>
+<main id="app"><h1>Acid Name Path</h1><p class="lead">Loading…</p></main>
+<script src="chem-kit.js?v=2026-12-11b"></script>
+<script>
+{
+/*CORE-START*/
+/* The 17 acids from Naming Compounds (naming.html): formula, name, negative ion, (1 = no oxygen). Copied, not shared. */
+const ACIDS=[['HF','hydrofluoric acid','F',1],['HCl','hydrochloric acid','Cl',1],['HBr','hydrobromic acid','Br',1],['HI','hydroiodic acid','I',1],['H2S','hydrosulfuric acid','S',1],['HCN','hydrocyanic acid','CN',1],
+ ['HNO3','nitric acid','NO3'],['HNO2','nitrous acid','NO2'],['H2SO4','sulfuric acid','SO4'],['H2SO3','sulfurous acid','SO3'],['H3PO4','phosphoric acid','PO4'],['H2CO3','carbonic acid','CO3'],
+ ['HClO3','chloric acid','ClO3'],['HClO4','perchloric acid','ClO4'],['HClO2','chlorous acid','ClO2'],['HClO','hypochlorous acid','ClO'],['HC2H3O2','acetic acid','C2H3O2']];
+/* negative ions: name, charge, root used in the acid name */
+const ION={F:['fluoride',1,'fluor'],Cl:['chloride',1,'chlor'],Br:['bromide',1,'brom'],I:['iodide',1,'iod'],S:['sulfide',2,'sulfur'],CN:['cyanide',1,'cyan'],
+ NO3:['nitrate',1,'nitr'],NO2:['nitrite',1,'nitr'],SO4:['sulfate',2,'sulfur'],SO3:['sulfite',2,'sulfur'],PO4:['phosphate',3,'phosphor'],CO3:['carbonate',2,'carbon'],
+ ClO4:['perchlorate',1,'perchlor'],ClO3:['chlorate',1,'chlor'],ClO2:['chlorite',1,'chlor'],ClO:['hypochlorite',1,'hypochlor'],C2H3O2:['acetate',1,'acet']};
+const LOOKA={F:['fluorate'],Cl:['chlorate','chlorite'],Br:['bromate'],I:['iodate'],S:['sulfate','sulfite'],CN:['cyanate'],NO3:['nitrite','nitride'],NO2:['nitrate','nitride'],SO4:['sulfite','sulfide'],SO3:['sulfate','sulfide'],
+ PO4:['phosphite','phosphide'],CO3:['carbide','hydrogen carbonate'],ClO4:['chlorate','hypochlorite'],ClO3:['chlorite','chloride','perchlorate'],ClO2:['chlorate','hypochlorite'],ClO:['chlorite','chloride'],C2H3O2:['acetide']};
+/* ending rule from the ion name */
+function pattern(ionKey,noO){const n=ION[ionKey][0];if(noO)return'hydro-ic';if(n.endsWith('ate'))return'ate-ic';if(n.endsWith('ite'))return'ite-ous';return null}
+/* build the acid name from the parts */
+function buildName(ionKey,noO){const root=ION[ionKey][2],p=pattern(ionKey,noO);
+  if(p==='hydro-ic')return'hydro'+root+'ic acid';if(p==='ate-ic')return root+'ic acid';return root+'ous acid'}
+/* formula from the ion: number of H = charge of the ion */
+function buildFormula(ionKey){const c=ION[ionKey][1];return'H'+(c>1?c:'')+ionKey}
+/* parse an acid name back to its ion (reverse path) */
+function nameToIon(name){name=name.trim().toLowerCase().replace(/\s+/g,' ');const m=name.match(/^(hydro)?([a-z]+?)(ic|ous) acid$/);if(!m)return null;
+  for(const k of Object.keys(ION)){const noO=!!m[1];const a=ACIDS.find(x=>x[2]===k);if(!a||!!a[3]!==noO)continue;if(buildName(k,noO)===name)return k}return null}
+const PAT={'hydro-ic':'hydro- + root + -ic acid','ate-ic':'-ate becomes -ic acid','ite-ous':'-ite becomes -ous acid'};
+function nameTraps(it){const [f,name,k,noO]=it.acid,root=ION[k][2],t=new Set();
+  if(noO)t.add(root+'ic acid');else t.add('hydro'+root+'ic acid');
+  t.add(root+(name.endsWith('ic acid')?'ous':'ic')+' acid');
+  if(k==='S'||k==='SO4'||k==='SO3')t.add((noO?'hydro':'')+'sulf'+(name.endsWith('ous acid')?'ous':'ic')+' acid');
+  if(k==='PO4')t.add('phosphic acid');
+  t.delete(name);return[...t].slice(0,3)}
+function trapWhy(it,pickd){const [f,name,k,noO]=it.acid;
+  if(!noO&&pickd.startsWith('hydro'))return'Hydro- is only for acids with no oxygen.';
+  if(noO&&!pickd.startsWith('hydro'))return'No oxygen, so the name starts with hydro-.';
+  if(/ous acid$/.test(pickd)&&name.endsWith('ic acid'))return noO?'No oxygen: the ending is -ic.':'-ate becomes -ic, not -ous.';
+  if(/ic acid$/.test(pickd)&&name.endsWith('ous acid'))return'-ite becomes -ous, not -ic.';
+  if(k==='S'||k==='SO4'||k==='SO3')return'For sulfur acids, keep the whole root: sulfur-. Sulfuric, sulfurous, hydrosulfuric.';
+  if(k==='PO4')return'For phosphorus acids, keep the root phosphor-: phosphoric acid.';
+  return'Check the root and the ending.'}
+/*CORE-END*/
+const {esc,fh,ionH,shuffle,pick}=CK;
+const ST=CK.store('acidPath.v1');
+const LEVELS=[{id:'easy',name:'Easy',what:'Formula to name, with signposts',ex:'HCl, H₂SO₄, HNO₃… The path shows each rule.'},
+ {id:'medium',name:'Medium',what:'Formula to name, signposts hidden',ex:'Adds chlorate, nitrite, sulfite… Pick your way.'},
+ {id:'challenge',name:'Challenge',what:'All 17 acids, both ways, typed',ex:'Name to formula and formula to name. "Show me the path" if stuck.'}];
+const EASY=['HF','HCl','HBr','HI','H2S','HNO3','H2SO4','H3PO4','H2CO3'];
+let lvl=LEVELS.some(l=>l.id===ST.get('lvl'))?ST.get('lvl'):'easy',S=null;
+const L=id=>LEVELS.find(l=>l.id===id),app=CK.$('app');
+function menu(){
+  S=null;CK.bar('<a class="link" href="chemistry.html">← Chemistry</a><span class="sp"><b>Acid Name Path</b></span>',0);
+  app.innerHTML=`<h1>Acid Name Path</h1><p class="lead">Naming acids. Follow the path one fork at a time: oxygen or not, which ion, which ending. Each wrong turn tells you the rule.</p>
+  <div class="card"><h2>Level</h2>${CK.levels(LEVELS,lvl,id=>ST.get('best_'+id)!=null?ST.get('best_'+id)+' of 8 clean':null)}</div>
+  <button class="btn main" data-act="play">Play ${L(lvl).name} (8 acids)</button>
+  <button class="btn" data-act="demo">Watch a demo</button>
+  <details class="card how" style="margin-top:14px"><summary>How to play</summary><ol class="st">
+   <li>An acid is H⁺ ions with a negative ion. First: is there oxygen in the negative ion?</li>
+   <li><b>No oxygen</b> (the ion ends in -ide): hydro- + root + -ic acid. HCl → hydrochloric acid.</li>
+   <li><b>Oxygen, -ate ion</b>: -ate becomes -ic. SO₄²⁻ sulfate → sulfuric acid.</li>
+   <li><b>Oxygen, -ite ion</b>: -ite becomes -ous. NO₂⁻ nitrite → nitrous acid.</li>
+   <li>Going back to a formula: the number of H equals the charge of the ion.</li>
+   <li>A <b>clean</b> acid has no wrong turns.</li></ol></details>
+  <p class="note">Scores are saved only on this device. A demo never counts.</p>`;
+}
+function startRound(demoList){
+  let items;
+  if(demoList)items=demoList.map(f=>({acid:ACIDS.find(a=>a[0]===f),dir:'fwd'}));
+  else{const pool=lvl==='easy'?ACIDS.filter(a=>EASY.includes(a[0])):lvl==='medium'?ACIDS.filter(a=>a[0]!=='HCN'&&a[0]!=='HC2H3O2'):ACIDS;
+    const p=shuffle(pool).slice(0,8);items=p.map((a,k)=>({acid:a,dir:lvl==='challenge'?(k%2?'rev':'fwd'):'fwd'}));if(lvl==='challenge')items=shuffle(items)}
+  S={items,i:0,clean:0,demo:!!demoList};showItem();
+}
+function topBar(){CK.bar(`<button class="link" data-act="menu">← Menu</button><span class="sp"><b>${S.demo?'Demo':L(lvl).name}</b> · Acid ${S.i+1} of ${S.items.length} · Clean: ${S.clean}</span>`,100*S.i/S.items.length)}
+function showItem(){const it=S.items[S.i];it.step=0;it.slip=false;it.msg=null;it.got=[];it.wrong=[];it.phase=lvl==='challenge'&&!S.demo?'type':'path';it.opts={};topBar();render()}
+/* the forks for the forward path */
+function forks(it){const [f,name,k,noO]=it.acid,ion=ION[k];
+  const ionChoices=[ion[0],...(LOOKA[k]||[])].slice(0,3);
+  const roots=shuffle([...new Set([ion[2],...Object.values(ION).map(x=>x[2])])]).filter(r=>r!==ion[2]).slice(0,2);
+  return[
+   {lbl:'Oxygen?',q:`Does the negative ion in ${fh(f)} have oxygen?`,opts:['Yes, oxygen','No oxygen'],right:noO?'No oxygen':'Yes, oxygen',
+    why:noO?`${ionH(k,-ion[1])} has no O in it.`:`${ionH(k,-ion[1])} has O in it.`,got:noO?'No oxygen':'Yes, oxygen'},
+   {lbl:'The ion',q:`Take off the H. Which negative ion is left?<span class="big mono">${ionH(k,-ion[1])}</span>`,opts:ionChoices,right:ion[0],why:`${ionH(k,-ion[1])} is ${ion[0]}.`,got:`${ionH(k,-ion[1])} ${ion[0]}`},
+   {lbl:'The rule',q:`${CK.cap(ion[0])}${noO?', no oxygen':''}. Which rule fits?`,opts:Object.values(PAT),right:PAT[pattern(k,noO)],why:noO?`${CK.cap(ion[0])} has no oxygen, so the rule is hydro- + root + -ic acid.`:ion[0].endsWith('ate')?`${CK.cap(ion[0])} ends in -ate, and -ate becomes -ic.`:`${CK.cap(ion[0])} ends in -ite, and -ite becomes -ous.`,got:PAT[pattern(k,noO)]},
+   {lbl:'The name',q:'Put it together. Which name is right?',opts:[name,...nameTraps(it)],right:name,why:'',got:name}];
+}
+function render(){const it=S.items[S.i];if(it.phase==='type')return renderType(it);
+  const F=forks(it),[f,name]=it.acid;const done=it.step>=F.length;
+  const showSign=lvl==='easy'||S.demo;
+  app.innerHTML=`<div class="card"><p class="q">Name this acid:</p><div class="namebig mono">${fh(f)}</div>
+   <div class="path">${F.map((st,k)=>{
+     if(k<it.step)return`<div class="stop done"><div class="lbl">${st.lbl}</div><div class="got">${st.got}</div></div>`;
+     if(k===it.step){if(!it.opts[k])it.opts[k]=k===2?st.opts:shuffle(st.opts);return`<div class="stop now"><div class="lbl">${showSign||k===0?st.lbl:'Next fork'}</div><p style="margin:2px 0 4px">${st.q}</p>
+       <div class="fork">${it.opts[k].map(o=>`<button class="ch${it.wrong.includes(o)?' wrong':''}" data-op="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>`}
+     return`<div class="stop"><div class="lbl">${showSign?st.lbl:'…'}</div></div>`}).join('')}</div>
+   ${done?`<div class="namebig pop" id="final">${esc(name)}</div>`:''}
+   <div id="fb">${it.msg?`<div class="fb ${it.msg[0]}" role="alert"><span class="t">${it.msg[1]}</span>${it.msg[2]}</div>`:''}</div></div><div id="nx"></div>`;
+  if(done&&!S.demo)nextBtn();
+}
+function choose(o){const it=S.items[S.i],F=forks(it),st=F[it.step];if(!st)return;
+  if(o===st.right){it.step++;it.wrong=[];
+    if(it.step>=F.length){const clean=!it.slip;if(clean&&!S.demo)S.clean++;topBar();it.msg=['ok','Correct.',`${fh(it.acid[0])} is ${esc(it.acid[1])}.${clean&&!S.demo?' <b>Clean!</b>':''}`]}
+    else it.msg=st.why?['ok','Yes.',st.why]:null;return render()}
+  it.slip=true;it.wrong.push(o);
+  const why=it.step===3?trapWhy(it,o):it.step===1?`Look at the formula of the ion. ${st.why}${(/ate$/.test(st.right)&&/ite$/.test(o))||(/ite$/.test(st.right)&&/ate$/.test(o))?' -ate has one more oxygen than -ite.':''}`:st.why;
+  it.msg=['bad','Not quite.',why];render()}
+/* Challenge: typed, both directions */
+function renderType(it){const [f,name]=it.acid,fwd=it.dir==='fwd',done=it.done;
+  app.innerHTML=`<div class="card"><span class="tag">${fwd?'Formula → name':'Name → formula'}</span><p class="q">${fwd?'Name this acid:':'Write the formula:'}</p><div class="namebig${fwd?' mono':''}">${fwd?fh(f):esc(name)}</div>
+   <input class="ans${fwd?'':' mono'}" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${fwd?'e.g. nitric acid':'e.g. HNO3'}" aria-label="Answer"${done?' disabled':''}>
+   ${fwd?'':'<p class="hint">Type numbers normally: H2SO4.</p>'}
+   <div class="row"><button class="btn main" data-act="check"${done?' disabled':''}>Check</button><button class="btn" data-act="path"${done?' disabled':''}>Show me the path</button></div>
+   <div id="fb">${it.msg?`<div class="fb ${it.msg[0]}" role="alert"><span class="t">${it.msg[1]}</span>${it.msg[2]}</div>`:''}</div></div><div id="nx"></div>`;
+  const a=CK.$('ans');if(!done){a.focus({preventScroll:true});a.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();checkType()}})}
+  if(done&&!S.demo)nextBtn();
+}
+function checkType(){const it=S.items[S.i];if(it.done)return;const [f,name,k,noO]=it.acid,v=CK.$('ans').value;
+  if(!v.trim())return;let ok,why;
+  if(it.dir==='fwd'){const n=v.trim().toLowerCase().replace(/\s+/g,' ').replace(/(ic|ous)$/,'$1 acid');ok=n===name;
+    if(!ok){if(!n.endsWith(' acid'))why='An acid name ends with the word acid.';else{why=trapWhy(it,n);if(why==='Check the root and the ending.')why=`Check the root. Start from the ion: ${ION[k][0]}.`}}}
+  else{const g=CK.plainDigits(v).replace(/\s+/g,'');ok=g===f;
+    if(!ok){const c=ION[k][1];if(g.toUpperCase()===f.toUpperCase())why='Check capital letters: Cl, not CL.';else if(/^H\d*/.test(g)&&g.replace(/^H\d*/,'')===k)why=`${CK.cap(ION[k][0])} has a ${c}− charge, so the acid needs ${c} H.`;else why=`${CK.cap(name)} comes from ${ION[k][0]}, ${CK.ionT(k,-ION[k][1])}. The number of H equals the charge.`}}
+  if(ok){it.done=true;const clean=!it.slip;if(clean)S.clean++;topBar();it.msg=['ok','Correct.',`${fh(f)} is ${esc(name)}.${clean?' <b>Clean!</b>':''}`];return renderType(it)}
+  it.slip=true;it.tries=(it.tries||0)+1;
+  if(it.tries>=2){it.done=true;topBar();it.msg=['bad','Not quite.',`${esc(why)} The answer: ${fh(f)} is ${esc(name)}.`];return renderType(it)}
+  it.msg=['bad','Not quite.',esc(why)+' Try once more.'];renderType(it);CK.$('ans').value=v}
+function showPath(){const it=S.items[S.i];it.slip=true;it.phase='path';it.step=0;it.wrong=[];it.msg=['info','Here is the path.','Walk through it one fork at a time. This acid will not count as clean.'];render()}
+function nextBtn(){const last=S.i>=S.items.length-1;CK.$('nx').innerHTML=`<button class="btn main" data-act="next">${last?'See results':'Next acid'}</button>`}
+function results(){
+  const k='best_'+lvl;let nb=false;if(ST.get(k)==null||S.clean>ST.get(k)){ST.set(k,S.clean);nb=true}
+  const li=LEVELS.findIndex(l=>l.id===lvl),up=S.clean>=6&&li<2;
+  CK.bar(`<button class="link" data-act="menu">← Menu</button><span class="sp"><b>${L(lvl).name}</b> · done</span>`,100);
+  app.innerHTML=`<div class="card"><span class="tag">${L(lvl).name} round</span><div class="big2 mono">${S.clean}<span style="font-size:22px;color:var(--soft)"> of 8 clean</span></div>
+   <p class="lead" style="margin:6px 0 12px">${nb?'<b style="color:var(--ok)">New best!</b> ':''}A clean acid has no wrong turns.</p>
+   ${up?`<div class="fb ok"><span class="t">Ready for ${LEVELS[li+1].name}.</span>You had 6 or more clean.</div><button class="btn main" data-up="${LEVELS[li+1].id}">Play ${LEVELS[li+1].name}</button>`:''}
+   <button class="btn ${up?'':'main'}" data-act="play">Play again</button><button class="btn" data-act="menu">Menu</button></div>`;
+}
+function act(a){
+  if(a==='menu'){CK.demo.stop();return menu()}
+  if(a==='play')return startRound();
+  if(a==='demo')return demo();
+  if(!S)return;
+  if(a==='check')return checkType();
+  if(a==='path')return showPath();
+  if(a==='next'){if(S.i<S.items.length-1){S.i++;return showItem()}return results()}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.lvl){lvl=b.dataset.lvl;ST.set('lvl',lvl);return menu()}
+  if(b.dataset.up){lvl=b.dataset.up;ST.set('lvl',lvl);return startRound()}
+  if(b.dataset.op!==undefined)return choose(b.dataset.op);
+  if(b.dataset.act)act(b.dataset.act)});
+/* ---------- demo: HCl, then H2SO4 ---------- */
+function demo(){
+  startRound(['HCl','H2SO4']);
+  const op=t=>[...app.querySelectorAll('[data-op]')].find(b=>b.dataset.op===t);
+  CK.demo.start({total:9,onStop:menu,onAgain:demo,onPlay:()=>{lvl='easy';ST.set('lvl','easy');startRound()},script:async d=>{
+    await d.say('Name HCl. First fork: does the negative ion have oxygen?',app.querySelector('.stop.now'));
+    await d.click(op('No oxygen'));
+    await d.say('Cl⁻ has no oxygen. Take off the H: the ion is chloride.',op('chloride'));
+    await d.click(op('chloride'));
+    await d.say('No oxygen means hydro- + root + -ic acid.',op(PAT['hydro-ic']));
+    await d.click(op(PAT['hydro-ic']));
+    await d.click(op('hydrochloric acid'));
+    await d.say('HCl is hydrochloric acid.',CK.$('final'));
+    S.i=1;showItem();await d.wait(300);
+    await d.say('Now H₂SO₄. SO₄²⁻ has oxygen.',op('Yes, oxygen'));
+    await d.click(op('Yes, oxygen'));
+    await d.say('The ion is SO₄²⁻, sulfate.',op('sulfate'));
+    await d.click(op('sulfate'));
+    await d.say('Sulfate ends in -ate, and -ate becomes -ic.',op(PAT['ate-ic']));
+    await d.click(op(PAT['ate-ic']));
+    await d.say('For sulfur, keep the root sulfur-: sulfuric acid.',op('sulfuric acid'));
+    await d.click(op('sulfuric acid'));
+    await d.say('H₂SO₄ is sulfuric acid.',CK.$('final'));
+    return 'That\'s how to play! A demo never counts toward your score.';
+  }});
+}
+menu();
+}
+</script>
+</body>
+</html>
