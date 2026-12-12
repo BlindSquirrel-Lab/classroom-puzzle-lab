@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Ion Puzzle Pieces</title>
+<link rel="stylesheet" href="chem-kit.css?v=2026-12-11b">
+<style>
+.build svg{display:block;width:100%;max-width:420px;margin:0 auto;height:auto;user-select:none;-webkit-user-select:none}
+.build .pc{cursor:pointer}
+.meter{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;font-weight:700;margin-top:6px}
+.meter span{border-radius:999px;padding:3px 12px;font-size:15px}
+.meter .p{background:var(--s);color:#14161a}.meter .m{background:var(--d);color:#14161a}
+.plate{display:block;margin:8px auto 0;width:max-content;max-width:100%;background:var(--card);border:2.5px solid var(--ok);border-radius:12px;padding:6px 18px;font:700 26px ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.dropzone{outline:3px dashed var(--blue);outline-offset:-6px}
+</style>
+</head>
+<body>
+<div class="top"><div class="topin" id="top"></div><div class="prog"><i id="prog" style="width:0"></i></div></div>
+<main id="app"><h1>Ion Puzzle Pieces</h1><p class="lead">Loading…</p></main>
+<script src="chem-kit.js?v=2026-12-11b"></script>
+<script>
+{
+/*CORE-START*/
+/* Ion data copied from Naming Compounds (naming.html), not shared, so that page stays untouched. */
+const ROM=['','I','II','III','IV'];
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+/* positive ions: symbol, name, charge, polyatomic? */
+const CAT={Na:['Na','sodium',1],K:['K','potassium',1],Li:['Li','lithium',1],Mg:['Mg','magnesium',2],Ca:['Ca','calcium',2],Ba:['Ba','barium',2],Sr:['Sr','strontium',2],Al:['Al','aluminum',3],
+  Zn:['Zn','zinc',2],Ag:['Ag','silver',1],Cd:['Cd','cadmium',2],NH4:['NH4','ammonium',1,1]};
+/* metals with more than one charge get a Roman numeral */
+const TM={Fe:['iron',[2,3]],Cu:['copper',[1,2]],Co:['cobalt',[2,3]],Sn:['tin',[2,4]],Pb:['lead',[2,4]],Cr:['chromium',[2,3]]};
+/* negative ions: symbol, ion name, charge, element name (one-element ions only) */
+const AN={F:['F','fluoride',1,'fluorine'],Cl:['Cl','chloride',1,'chlorine'],Br:['Br','bromide',1,'bromine'],I:['I','iodide',1,'iodine'],O:['O','oxide',2,'oxygen'],S:['S','sulfide',2,'sulfur'],N:['N','nitride',3,'nitrogen'],P:['P','phosphide',3,'phosphorus'],
+  OH:['OH','hydroxide',1],NO3:['NO3','nitrate',1],NO2:['NO2','nitrite',1],HCO3:['HCO3','hydrogen carbonate',1],C2H3O2:['C2H3O2','acetate',1],ClO3:['ClO3','chlorate',1],CN:['CN','cyanide',1],MnO4:['MnO4','permanganate',1],
+  SO4:['SO4','sulfate',2],SO3:['SO3','sulfite',2],CO3:['CO3','carbonate',2],CrO4:['CrO4','chromate',2],PO4:['PO4','phosphate',3]};
+const isPoly=k=>!!AN[k]&&!AN[k][3];
+const LOOK={sulfate:['sulfite','sulfide'],sulfite:['sulfate','sulfide'],sulfide:['sulfate','sulfite'],nitrate:['nitrite','nitride'],nitrite:['nitrate','nitride'],nitride:['nitrate','nitrite'],phosphate:['phosphide'],phosphide:['phosphate'],chlorate:['chloride'],chloride:['chlorate'],hydroxide:['oxide'],oxide:['hydroxide'],carbonate:['hydrogen carbonate'],'hydrogen carbonate':['carbonate'],cyanide:['cyanate'],permanganate:['manganate'],chromate:['chromite'],acetate:['acetide'],fluoride:['fluorate'],bromide:['bromate'],iodide:['iodate']};
+/* which pairs each level uses (left out: compounds that don't really exist or are not stable) */
+const SKIP=new Set(['Al-HCO3','Al-CO3','Al-SO3','NH4-OH','Ag-OH','Cu1-OH','Fe3-I','Pb4-Br','Pb4-I','Pb4-S','Pb4-OH','Pb4-NO3','Pb4-SO4','Cu1-NO3','Co3-I','Co3-Br']);
+const LEVELS=[
+ {id:'easy',name:'Easy',what:'Main-group metals with simple ions',ex:'NaCl, MgO, CaF₂, Al₂O₃. A charge meter helps.',cats:['Na','K','Li','Mg','Ca','Ba','Al'],ans:['F','Cl','Br','I','O','S','N'],meter:true},
+ {id:'medium',name:'Medium',what:'Adds polyatomic ions',ex:'Ca(NO₃)₂, (NH₄)₃PO₄. Zinc and silver too.',cats:['Na','K','Mg','Ca','Al','NH4','Zn','Ag','Cd'],ans:['OH','NO3','NO2','HCO3','C2H3O2','ClO3','CN','MnO4','SO4','SO3','CO3','CrO4','PO4','Cl','O'],meter:true},
+ {id:'challenge',name:'Challenge',what:'Transition metals: find the Roman numeral',ex:'Build FeCl₃: which iron piece fits? No charge meter.',tms:Object.keys(TM),ans:['Cl','Br','I','F','O','S','OH','NO3','SO4'],meter:false}];
+function part(sym,poly,n){return n===1?sym:(poly?'('+sym+')'+n:sym+n)}
+/* The compound made from one positive ion and one negative ion: fewest pieces, so the charges cancel. */
+function compound(catSym,c,anSym,tmBase){
+  const cat=CAT[catSym]||[catSym,tmBase,c],an=AN[anSym],a=an[2];
+  const g=gcd(c,a),nc=a/g,na=c/g;
+  const f=part(catSym,catSym==='NH4',nc)+part(anSym,isPoly(anSym),na);
+  const catName=tmBase?`${tmBase}(${ROM[c]})`:cat[1];
+  return{catSym,c,anSym,a,nc,na,f,name:catName+' '+an[1],catName,anName:an[1],tmBase:tmBase||null};
+}
+/* every pair a level can ask */
+function pairs(lv){const out=[];
+  if(lv.tms){lv.tms.forEach(m=>TM[m][1].forEach(c=>lv.ans.forEach(a=>{if(!SKIP.has(`${m}${c}-${a}`))out.push(compound(m,c,a,TM[m][0]))})))}
+  else lv.cats.forEach(k=>lv.ans.forEach(a=>{if(SKIP.has(`${k}-${a}`))return;if(k==='NH4'&&!isPoly(a)&&a!=='Cl')return;if(lv.id==='medium'&&!isPoly(a)&&k!=='NH4'&&!['Zn','Ag','Cd'].includes(k))return;out.push(compound(k,CAT[k][2],a))}));
+  return out}
+/* name choices, each wrong one with the rule it breaks */
+function nameChoices(x){
+  const w=[];const cn=x.catName,an=x.anName;
+  (LOOK[an]||[]).forEach(o=>w.push([cn+' '+o,`Check the negative ion: ${CK.ionT(x.anSym,-x.a)} is ${an}, not ${o}.`]));
+  if(AN[x.anSym][3])w.push([cn+' '+AN[x.anSym][3],`A one-element negative ion ends in -ide: ${AN[x.anSym][3]} becomes ${an}.`]);
+  if(x.nc>1||x.na>1){const PRE=['','mono','di','tri','tetra','penta','hexa'];w.push([(x.nc>1?PRE[x.nc]:'')+(x.tmBase||CAT[x.catSym][1])+' '+PRE[x.na]+an,'Ionic compounds don\'t use prefixes like di- or tri-. The charges set the numbers.'])}
+  if(x.tmBase){TM[x.catSym][1].filter(c=>c!==x.c).forEach(c=>w.push([`${x.tmBase}(${ROM[c]}) ${an}`,`Work out the metal's charge from the pieces: ${x.na} × (−${x.a}) = −${x.na*x.a}, shared by ${x.nc} ${x.tmBase} ion${x.nc>1?'s':''}, so each is +${x.c}.`]));
+    w.push([`${x.tmBase} ${an}`,`${CK.cap(x.tmBase)} can have more than one charge, so the name needs a Roman numeral.`])}
+  if(['Zn','Ag','Cd'].includes(x.catSym))w.push([`${CAT[x.catSym][1]}(${ROM[x.c]}) ${an}`,`${CK.cap(CAT[x.catSym][1])} only forms one ion, so it doesn't get a Roman numeral.`]);
+  const seen=new Set([x.name]);const uniq=w.filter(([n])=>!seen.has(n)&&seen.add(n));
+  return [[x.name,null],...uniq.slice(0,3)];
+}
+/*CORE-END*/
+
+const {esc,fh,ionH,ionT,shuffle,pick}=CK;
+const ST=CK.store('ionPieces.v1');
+let lvl=LEVELS.some(l=>l.id===ST.get('lvl'))?ST.get('lvl'):'easy',S=null;
+const L=id=>LEVELS.find(l=>l.id===id),app=CK.$('app');
+const HOW=`<ol class="st"><li>Each ion is a puzzle piece. A positive ion has one <b>bump</b> for each + charge. A negative ion has one <b>notch</b> for each − charge.</li>
+<li>Drag pieces into the build area, or tap the buttons. Tap a piece in the build area to take it off.</li>
+<li>When the edge is flat, the charges cancel. Use the fewest pieces.</li>
+<li>Then pick the name. Metals with more than one charge (iron, copper, cobalt, tin, lead, chromium) get a Roman numeral. Silver, zinc and cadmium don't.</li>
+<li>A <b>clean</b> compound has no mistakes on the first try.</li></ol>`;
+function menu(){
+  S=null;CK.bar('<a class="link" href="chemistry.html">← Chemistry</a><span class="sp"><b>Ion Puzzle Pieces</b></span>',0);
+  app.innerHTML=`<h1>Ion Puzzle Pieces</h1><p class="lead">Ionic formulas. Fit positive and negative ions together until the edge is flat. Then name the compound.</p>
+  <div class="card"><h2>Level</h2>${CK.levels(LEVELS,lvl,id=>ST.get('best_'+id)!=null?ST.get('best_'+id)+' of 8 clean':null)}</div>
+  <button class="btn main" data-act="play">Play ${L(lvl).name} (8 compounds)</button>
+  <button class="btn" data-act="demo">Watch a demo</button>
+  <details class="card how" style="margin-top:14px"><summary>How to play</summary>${HOW}</details>
+  <p class="note">Scores are saved only on this device. A demo never counts.</p>`;
+}
+function startRound(demoItem){
+  const lv=demoItem?L('easy'):L(lvl);
+  let items;
+  if(demoItem)items=[demoItem];
+  else{const all=shuffle(pairs(lv));items=[];const used=new Set();
+    for(const x of all){const k=x.catSym+x.anSym;if(used.has(k))continue;used.add(k);items.push(x);if(items.length===8)break}}
+  S={lv,items,i:0,clean:0,demo:!!demoItem};showItem();
+}
+function topBar(){CK.bar(`<button class="link" data-act="menu">← Menu</button><span class="sp"><b>${S.demo?'Demo':S.lv.name}</b> · Compound ${S.i+1} of ${S.items.length} · Clean: ${S.clean}</span>`,100*S.i/S.items.length)}
+function showItem(){
+  const x=S.items[S.i];topBar();
+  x.cats=[];x.ans=0;x.order=[];x.slip=false;x.phase='build';x.msg=null;x.picked=null;
+  /* tray: positive piece(s) and the negative piece */
+  x.tray=S.lv.tms?TM[x.catSym][1].map(c=>({sym:x.catSym,c})):[{sym:x.catSym,c:x.c}];
+  render();
+}
+const U=38; /* one charge = 38 px of edge */
+function pieceSVG(x){
+  const cTot=x.cats.reduce((t,c)=>t+c,0),aTot=x.ans*x.a,H=Math.max(cTot,aTot,1)*U;
+  const L0=40,M=170,R=300,top=14,rB=13;
+  let s='';let y=top;
+  x.cats.forEach((c,k)=>{let d=`M${L0+10},${y} H${M}`;for(let u=0;u<c;u++){const cy=y+u*U+U/2;d+=` V${cy-rB} A${rB},${rB} 0 0 1 ${M},${cy+rB}`}d+=` V${y+c*U} H${L0+10} Q${L0},${y+c*U} ${L0},${y+c*U-10} V${y+10} Q${L0},${y} ${L0+10},${y} Z`;
+    s+=`<g class="pc" data-rm="c${k}" role="button" tabindex="0" aria-label="${x.catSym} ${c} plus piece, tap to take off"><path d="${d}" fill="var(--s)" stroke="var(--sD)" stroke-width="3"/><text x="${(L0+M)/2-6}" y="${y+c*U/2+7}" text-anchor="middle" style="font:700 ${c>1?20:17}px system-ui;fill:#14161a">${esc(ionT(x.catSym,c))}</text></g>`;y+=c*U});
+  y=top;
+  for(let k=0;k<x.ans;k++){let d=`M${M},${y} H${R-10} Q${R},${y} ${R},${y+10} V${y+x.a*U-10} Q${R},${y+x.a*U} ${R-10},${y+x.a*U} H${M}`;for(let u=x.a-1;u>=0;u--){const cy=y+u*U+U/2;d+=` V${cy+rB} A${rB},${rB} 0 0 0 ${M},${cy-rB}`}d+=' Z';
+    s+=`<g class="pc" data-rm="a${k}" role="button" tabindex="0" aria-label="${x.anSym} minus piece, tap to take off"><path d="${d}" fill="var(--d)" stroke="var(--dD)" stroke-width="3"/><text x="${(M+R)/2+6}" y="${y+x.a*U/2+7}" text-anchor="middle" style="font:700 ${x.a>1?20:17}px system-ui;fill:#14161a">${esc(ionT(x.anSym,-x.a))}</text></g>`;y+=x.a*U}
+  /* open bumps or notches */
+  if(cTot>aTot){const gy=top+aTot*U,n=cTot-aTot;s+=`<rect x="${M+4}" y="${gy+2}" width="${R-M-8}" height="${n*U-4}" rx="8" fill="none" stroke="var(--soft)" stroke-width="2" stroke-dasharray="6 5"/><text x="${(M+R)/2+4}" y="${gy+n*U/2+5}" text-anchor="middle" style="font:600 14px system-ui;fill:var(--soft)">${n} bump${n>1?'s':''} open</text>`}
+  if(aTot>cTot){const gy=top+cTot*U,n=aTot-cTot;s+=`<rect x="${L0+4}" y="${gy+2}" width="${M-L0-8}" height="${n*U-4}" rx="8" fill="none" stroke="var(--soft)" stroke-width="2" stroke-dasharray="6 5"/><text x="${(L0+M)/2}" y="${gy+n*U/2+5}" text-anchor="middle" style="font:600 14px system-ui;fill:var(--soft)">${n} notch${n>1?'es':''} open</text>`}
+  if(!x.cats.length&&!x.ans)s+=`<text x="170" y="${top+20}" text-anchor="middle" style="font:600 15px system-ui;fill:var(--soft)">Drag pieces here</text>`;
+  return`<svg viewBox="0 0 340 ${H+top*2}" role="img" aria-label="Build area"><defs><filter id="sh" x="-10%" y="-10%" width="130%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-opacity=".25"/></filter></defs><g filter="url(#sh)">${s}</g></svg>`;
+}
+function render(){
+  const x=S.items[S.i],lv=S.lv,cTot=x.cats.reduce((t,c)=>t+c,0),aTot=x.ans*x.a;
+  const prompt=lv.tms?`Build <span class="mono">${fh(x.f)}</span>. Which ${x.tmBase} piece fits?`:`Make a compound from <b>${x.catSym==='NH4'?'ammonium':CAT[x.catSym][1]}</b> and <b>${AN[x.anSym][3]||AN[x.anSym][1]}</b>.`;
+  const meter=lv.meter&&(cTot||aTot)?`<div class="meter" aria-live="polite"><span class="p">+${cTot}</span><span class="m">−${aTot}</span><span style="font-weight:600;color:var(--soft)">${cTot===aTot?'Flat: they cancel.':cTot>aTot?'Add more negative.':'Add more positive.'}</span></div>`:'';
+  const done=x.phase!=='build';
+  app.innerHTML=`<div class="card"><p class="q">${prompt}</p>
+   <div class="stage build" id="stage"><p class="cap">Build area</p>${pieceSVG(x)}${done?`<span class="plate pop" id="plate">${fh(x.f)}</span>`:''}</div>
+   ${meter}
+   ${done?'':`<div class="tray" id="tray">${x.tray.map((t,k)=>`<button class="chip c" data-add="c${k}">+ ${esc(ionT(t.sym,t.c))}</button>`).join('')}<button class="chip a" data-add="a">+ ${esc(ionT(x.anSym,-x.a))}</button><button class="chip" data-act="undo">Take one off</button></div>`}
+   <div id="fb">${x.msg?`<div class="fb ${x.msg[0]}" role="alert"><span class="t">${x.msg[1]}</span>${x.msg[2]}</div>`:''}</div>
+   ${x.phase==='name'||x.phase==='done'?nameHTML(x):''}
+  </div><div id="nx"></div>`;
+  if(!done){
+    app.querySelectorAll('[data-add]').forEach(b=>CK.drag(b,{onTap:()=>add(b.dataset.add),onDrop:t=>{if(t&&t.closest('#stage'))add(b.dataset.add)}}));
+    app.querySelectorAll('[data-rm]').forEach(g=>{g.addEventListener('click',()=>remove(g.dataset.rm));g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();remove(g.dataset.rm)}})});
+  }
+  if(x.phase==='done'&&!S.demo)nextBtn();
+}
+function nameHTML(x){
+  if(!x.opts)x.opts=shuffle(nameChoices(x));
+  return`<div style="margin-top:14px"><p style="margin:0 0 8px;font-weight:700">Pick the name:</p><div class="choices">${x.opts.map(([n,why],k)=>`<button class="ch${x.picked&&x.picked.includes(k)?(why?' wrong':' right'):''}" data-nm="${k}"${x.phase==='done'?' disabled':''}>${esc(n)}</button>`).join('')}</div></div>`;
+}
+function add(k){
+  const x=S.items[S.i];if(x.phase!=='build')return;x.msg=null;
+  if(k==='a'){if(x.ans>=6)return;x.ans++;x.order.push('a')}
+  else{const t=x.tray[+k.slice(1)];
+    if(x.cats.length&&x.cats[0]!==t.c){x.slip=true;x.msg=['bad','Not quite.',`All the ${x.tmBase} ions in one compound have the same charge. Take the ${esc(ionT(x.catSym,x.cats[0]))} pieces off first, or keep using them.`];return render()}
+    if(x.cats.length>=6)return;x.cats.push(t.c);x.order.push('c')}
+  afterChange();
+}
+function remove(k){const x=S.items[S.i];if(x.phase!=='build')return;x.msg=null;if(k[0]==='c')x.cats.splice(+k.slice(1),1);else x.ans--;x.order.splice(x.order.lastIndexOf(k[0]),1);afterChange()}
+function afterChange(){
+  const x=S.items[S.i],cTot=x.cats.reduce((t,c)=>t+c,0),aTot=x.ans*x.a;
+  if(x.cats.length&&x.ans&&cTot===aTot){
+    const n=x.cats.length,m=x.ans,c=x.cats[0];
+    if(S.lv.tms&&!(c===x.c&&n===x.nc&&m===x.na)){
+      const made=compound(x.catSym,c,x.anSym,x.tmBase);
+      if(n===made.nc&&m===made.na){x.slip=true;x.msg=['bad','Not quite.',`The edge is flat, but these pieces make ${fh(made.f)}. You need ${fh(x.f)}. Try the other ${x.tmBase} piece.`]}
+      else{x.slip=true;x.msg=['bad','Not quite.','The edge is flat, but you can use fewer pieces. Take some off.']}
+    }else if(gcd(n,m)>1){x.slip=true;x.msg=['bad','Not quite.',`The edge is flat, but you can use fewer pieces. Divide both by ${gcd(n,m)}: the formula uses the lowest whole numbers.`]}
+    else{x.phase='name';x.msg=['ok','The edge is flat.',S.lv.tms?`${x.na} × (−${x.a}) = −${x.na*x.a} and ${x.nc} × (+${x.c}) = +${x.nc*x.c}. They cancel. Now pick the name.`:`+${cTot} and −${aTot} cancel: ${fh(x.f)}.${(x.na>1&&isPoly(x.anSym))||(x.nc>1&&x.catSym==='NH4')?' Parentheses keep a polyatomic ion together when there are 2 or more.':''} Now pick the name.`]}
+  }
+  render();
+}
+function pickName(k,btn){
+  const x=S.items[S.i];if(x.phase!=='name')return;x.picked=x.picked||[];if(x.picked.includes(k))return;x.picked.push(k);
+  const [n,why]=x.opts[k];
+  if(why){x.slip=true;x.msg=['bad','Not quite.',esc(why)];render();return}
+  x.phase='done';const clean=!x.slip;if(clean)S.clean++;topBar();
+  x.msg=['ok','Correct: '+esc(x.name)+'.',`${fh(x.f)} is ${esc(x.name)}.${clean?' <b>Clean!</b>':' Not clean this time: there was a mistake first.'}`];
+  render();
+}
+function nextBtn(){const last=S.i>=S.items.length-1;CK.$('nx').innerHTML=`<button class="btn main" data-act="next">${last?'See results':'Next compound'}</button>`;CK.$('nx').querySelector('button').focus({preventScroll:true})}
+function results(){
+  const lv=S.lv,k='best_'+lv.id;let nb=false;if(ST.get(k)==null||S.clean>ST.get(k)){ST.set(k,S.clean);nb=true}
+  const li=LEVELS.indexOf(lv),up=S.clean>=6&&li<2;
+  CK.bar(`<button class="link" data-act="menu">← Menu</button><span class="sp"><b>${lv.name}</b> · done</span>`,100);
+  app.innerHTML=`<div class="card"><span class="tag">${lv.name} round</span><div class="big2 mono">${S.clean}<span style="font-size:22px;color:var(--soft)"> of 8 clean</span></div>
+   <p class="lead" style="margin:6px 0 12px">${nb?'<b style="color:var(--ok)">New best!</b> ':''}A clean compound has no mistakes on the first try.</p>
+   ${up?`<div class="fb ok"><span class="t">Ready for ${LEVELS[li+1].name}.</span>You had 6 or more clean.</div><button class="btn main" data-up="${LEVELS[li+1].id}">Play ${LEVELS[li+1].name}</button>`:''}
+   <button class="btn ${up?'':'main'}" data-act="play">Play again</button><button class="btn" data-act="menu">Menu</button></div>`;
+}
+function act(a){
+  if(a==='menu'){CK.demo.stop();return menu()}
+  if(a==='play')return startRound();
+  if(a==='demo')return demo();
+  if(!S)return;const x=S.items[S.i];
+  if(a==='undo'){if(x.phase!=='build')return;const w=x.order.pop();if(w==='a')x.ans--;else if(w==='c')x.cats.pop();x.msg=null;return afterChange()}
+  if(a==='next'){if(S.i<S.items.length-1){S.i++;return showItem()}return results()}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.lvl){lvl=b.dataset.lvl;ST.set('lvl',lvl);return menu()}
+  if(b.dataset.up){lvl=b.dataset.up;ST.set('lvl',lvl);return startRound()}
+  if(b.dataset.nm!==undefined)return pickName(+b.dataset.nm,b);
+  if(b.dataset.act)act(b.dataset.act)});
+
+/* ---------- demo: build magnesium chloride ---------- */
+function demo(){
+  startRound(compound('Mg',2,'Cl'));
+  CK.demo.start({total:7,onStop:menu,onPlay:()=>{lvl='easy';ST.set('lvl','easy');startRound()},onAgain:demo,script:async d=>{
+    const stage=()=>CK.$('stage');
+    await d.say('Make a compound from magnesium and chlorine. Mg²⁺ has 2 bumps: one for each + charge.',app.querySelector('[data-add=c0]'));
+    await d.fly(app.querySelector('[data-add=c0]'),stage(),()=>add('c0'));
+    await d.say('Add one Cl⁻. It has 1 notch.',app.querySelector('[data-add=a]'));
+    await d.fly(app.querySelector('[data-add=a]'),stage(),()=>add('a'));
+    await d.say('The meter says +2, −1. One bump is still open.',app.querySelector('.meter'));
+    await d.fly(app.querySelector('[data-add=a]'),stage(),()=>add('a'));
+    await d.say('A second Cl⁻ fills it. The edge is flat: +2 and −2 cancel.',stage());
+    await d.say('The formula appears: MgCl₂. The 2 means two chloride ions.',CK.$('plate'));
+    const right=[...app.querySelectorAll('[data-nm]')].find(b=>b.textContent==='magnesium chloride');
+    await d.say('Now pick the name. Magnesium has only one charge, so no Roman numeral.',right);
+    await d.click(right);
+    await d.say('Correct: magnesium chloride. A mistake in a real round means the compound is not clean.',CK.$('fb'));
+    return 'That\'s how to play! A demo never counts toward your score.';
+  }});
+}
+menu();
+}
+</script>
+</body>
+</html>

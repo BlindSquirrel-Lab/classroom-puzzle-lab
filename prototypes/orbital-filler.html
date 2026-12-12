@@ -53,6 +53,12 @@ button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{o
 .box.hint{border:2px dashed var(--blue);background:var(--blueBg);position:relative;z-index:2}
 .box.flash{background:var(--badBg);border-color:var(--bad);position:relative;z-index:3}
 .box .ar{display:inline-block;width:.55em;text-align:center}
+.box .ar.drop{animation:drop .45s cubic-bezier(.3,1.4,.5,1)}
+@keyframes drop{0%{transform:translateY(-22px);opacity:0}100%{transform:none;opacity:1}}
+.bxs.glow .box{border-color:var(--ok);background:var(--okBg)}
+.bxs.glow.now{animation:glow 1s ease-out}
+@keyframes glow{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 60%,transparent)}100%{box-shadow:0 0 0 12px transparent}}
+.bxs{border-radius:8px}
 .nx{color:var(--blue);font-size:14px;font-weight:600}
 .core{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:8px 0;padding:8px 10px;border:1px dashed var(--line);border-radius:10px;color:var(--soft);font-size:14px}
 .core b{color:var(--ink);font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:16px}
@@ -84,7 +90,7 @@ ol.st{margin:4px 0 0;padding-left:22px}ol.st li{margin-bottom:6px}
 .demo-shield{position:absolute;inset:0;z-index:10;cursor:not-allowed}
 .demo-ring{position:absolute;z-index:15;border:3px solid var(--p);border-radius:12px;pointer-events:none;transition:all .25s;box-shadow:0 0 0 4px rgba(217,162,27,.25)}
 @media (max-width:420px){.card{padding:14px}.box{width:42px}.tile{width:56px;height:56px;font-size:22px}}
-@media (prefers-reduced-motion:reduce){.prog i,.demo-ring{transition:none}}
+@media (prefers-reduced-motion:reduce){.prog i,.demo-ring{transition:none}.box .ar.drop,.bxs.glow.now{animation:none}}
 </style>
 </head>
 <body>
@@ -224,11 +230,12 @@ function renderEl(){
   const it=S.items[S.i],lv=S.lv,Z=it.Z,b=it.board,n=placed(b,lv);
   const nm=nextMove(b,lv,Z),showHint=nm&&(lv.hint==='auto'||it.showNext);
   const rows=lv.subs.slice().reverse().map(s=>{
-    const boxes=b[s].map((k,i)=>{const h=showHint&&nm[0]===s&&nm[1]===i;
-      const arrows=k===0?'':k===1?'<span class="ar">↑</span>':'<span class="ar">↑</span><span class="ar">↓</span>';
+    const boxes=b[s].map((k,i)=>{const h=showHint&&nm[0]===s&&nm[1]===i,nw=it.last&&it.last[0]===s&&it.last[1]===i;
+      const arrows=k===0?'':k===1?`<span class="ar${nw?' drop':''}">↑</span>`:`<span class="ar">↑</span><span class="ar${nw?' drop':''}">↓</span>`;
       return`<button class="box${k?' full':''}${h?' hint':''}" data-sub="${s}" data-i="${i}" aria-label="${s} box ${i+1}: ${['empty','one arrow','full'][k]}">${arrows}</button>`}).join('');
     const here=showHint&&nm[0]===s;
-    return`<div class="orb"><span class="lab">${s}</span><div class="bxs">${boxes}</div>${here?'<span class="nx">← next one goes here</span>':''}</div>`}).join('');
+    const subFull=b[s].every(k=>k===2);
+    return`<div class="orb"><span class="lab">${s}</span><div class="bxs${subFull?' glow':''}${subFull&&it.last&&it.last[0]===s?' now':''}"${subFull?' title="Full"':''}>${boxes}</div>${here?'<span class="nx">← next one goes here</span>':''}</div>`}).join('');
   const core=lv.core?`<div class="core"><b>[${lv.core===10?'Ne':'Ar'}]</b><span>${cfgH(cfg(lv.core))}: ${lv.core} electrons, filled for you</span></div>`:'';
   const full=n>=Z;
   const fb=it.msg?`<div class="fb ${it.msg.rule==='done'?'info':'bad'}" role="alert"><span class="t">${esc(it.msg.title)}</span>${esc(it.msg.msg)}</div>`:'';
@@ -251,8 +258,8 @@ function renderEl(){
 function tapBox(sub,i){
   const it=S.items[S.i];if(!it||it.kind!=='el'||it.done)return;
   const r=tryMove(it.board,S.lv,it.Z,sub,i);
-  if(r.ok){it.msg=null}else{it.msg=r;if(r.rule!=='done')it.slip=true}
-  renderEl();
+  if(r.ok){it.msg=null;it.last=[sub,i]}else{it.msg=r;it.last=null;if(r.rule!=='done')it.slip=true}
+  renderEl();it.last=null;
   const btn=app.querySelector(`.box[data-sub="${sub}"][data-i="${i}"]`);
   if(!r.ok&&r.rule!=='done'&&btn){btn.classList.add('flash');setTimeout(()=>btn.classList.remove('flash'),700)}
   if(btn&&!DEMO){const a=document.getElementById('ans');if(a)a.focus({preventScroll:true});else btn.focus({preventScroll:true})}

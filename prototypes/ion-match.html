@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Polyatomic Ion Match</title>
+<link rel="stylesheet" href="chem-kit.css?v=2026-12-11b">
+<style>
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tl{min-height:64px;border-radius:12px;display:grid;place-items:center;text-align:center;font-weight:700;font-size:17px;padding:6px 4px;line-height:1.15;border:2.5px solid var(--line);background:var(--card);touch-action:none;user-select:none;-webkit-user-select:none}
+.tl.f{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:19px}
+.tl.n{background:var(--p);border-color:var(--pD);color:#1a1300;font-size:15px}
+.tl.sel{box-shadow:0 0 0 4px var(--blue);transform:translateY(-2px)}
+.tl.done{background:var(--okBg);border-color:var(--ok);color:var(--ok);opacity:.55}
+.tl.n.done{color:var(--ok)}
+.tl:disabled{cursor:default}
+@media (max-width:420px){.board{grid-template-columns:repeat(3,minmax(0,1fr))}.tl.n{font-size:14px}}
+</style>
+</head>
+<body>
+<div class="top"><div class="topin" id="top"></div><div class="prog"><i id="prog" style="width:0"></i></div></div>
+<main id="app"><h1>Polyatomic Ion Match</h1><p class="lead">Loading…</p></main>
+<script src="chem-kit.js?v=2026-12-11b"></script>
+<script>
+{
+/*CORE-START*/
+/* Polyatomic ions: formula, charge, name, family (look-alikes share a family). From Naming Compounds' list, plus the chlorine set and dichromate. */
+const IONS=[['OH',-1,'hydroxide','OH'],['NH4',1,'ammonium','NH4'],['CN',-1,'cyanide','CN'],['C2H3O2',-1,'acetate','C2H3O2'],['MnO4',-1,'permanganate','Mn'],
+ ['NO3',-1,'nitrate','N'],['NO2',-1,'nitrite','N'],['SO4',-2,'sulfate','S'],['SO3',-2,'sulfite','S'],['CO3',-2,'carbonate','C'],['HCO3',-1,'hydrogen carbonate','C'],
+ ['PO4',-3,'phosphate','P'],['CrO4',-2,'chromate','Cr'],['Cr2O7',-2,'dichromate','Cr'],
+ ['ClO4',-1,'perchlorate','Cl'],['ClO3',-1,'chlorate','Cl'],['ClO2',-1,'chlorite','Cl'],['ClO',-1,'hypochlorite','Cl']];
+const FAM_TIP={N:'-ate has one more oxygen than -ite: nitrate NO₃⁻, nitrite NO₂⁻.',S:'-ate has one more oxygen than -ite: sulfate SO₄²⁻, sulfite SO₃²⁻.',
+ Cl:'For the chlorine set: per-…-ate has 4 O, -ate 3, -ite 2, hypo-…-ite 1.',C:'Hydrogen carbonate has an H in it: HCO₃⁻. Carbonate is CO₃²⁻.',Cr:'Dichromate has 2 chromium atoms: Cr₂O₇²⁻. Chromate is CrO₄²⁻.'};
+const LEVELS=[
+ {id:'easy',name:'Easy',what:'6 pairs, no look-alikes on a board',ex:'hydroxide, ammonium, phosphate…',pairs:6,lookalike:0},
+ {id:'medium',name:'Medium',what:'6 pairs with look-alikes',ex:'sulfate and sulfite on the same board',pairs:6,lookalike:2},
+ {id:'challenge',name:'Challenge',what:'8 pairs, many look-alikes',ex:'The whole chlorine set: hypochlorite to perchlorate',pairs:8,lookalike:3}];
+/* Build one board: n ions, with at least `look` families that have two or more members on the board (Easy: none). */
+function makeBoard(lv,rnd){
+  rnd=rnd||Math.random;const sh=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+  const fams={};IONS.forEach(x=>(fams[x[3]]=fams[x[3]]||[]).push(x));
+  const multi=Object.keys(fams).filter(f=>fams[f].length>1);
+  let pick=[];
+  if(lv.lookalike){const fs=sh(multi);let k=0;
+    if(lv.id==='challenge'){pick.push(...fams.Cl);fs.splice(fs.indexOf('Cl'),1);k=1}
+    for(const f of fs){if(k>=lv.lookalike||pick.length+2>lv.pairs)break;pick.push(...sh(fams[f]).slice(0,2));k++}
+    for(const x of sh(IONS)){if(pick.length>=lv.pairs)break;if(!pick.includes(x))pick.push(x)}}
+  else{const used=new Set();for(const x of sh(IONS)){if(pick.length>=lv.pairs)break;if(used.has(x[3]))continue;used.add(x[3]);pick.push(x)}}
+  return pick.slice(0,lv.pairs);
+}
+/*CORE-END*/
+const {esc,ionH,ionT,shuffle}=CK;
+const ST=CK.store('ionMatch.v1');
+let lvl=LEVELS.some(l=>l.id===ST.get('lvl'))?ST.get('lvl'):'easy',S=null;
+const L=id=>LEVELS.find(l=>l.id===id),app=CK.$('app');
+const BOARDS=3;
+function menu(){
+  S=null;CK.bar('<a class="link" href="chemistry.html">← Chemistry</a><span class="sp"><b>Polyatomic Ion Match</b></span>',0);
+  app.innerHTML=`<h1>Polyatomic Ion Match</h1><p class="lead">Match each polyatomic ion to its name. Tap a formula, then its name. Or drag one tile onto the other. Every board is new.</p>
+  <div class="card"><h2>Level</h2>${CK.levels(LEVELS,lvl,id=>ST.get('best_'+id)!=null?ST.get('best_'+id)+' of 3 clean':null)}</div>
+  <button class="btn main" data-act="play">Play ${L(lvl).name} (3 boards)</button>
+  <button class="btn" data-act="demo">Watch a demo</button>
+  <details class="card how" style="margin-top:14px"><summary>How to play</summary><ol class="st"><li>White tiles are formulas. Gold tiles are names.</li><li>Tap a formula, then the name that goes with it (or the other way around). You can also drag a tile onto its match.</li><li>A wrong match tells you the rule, so you can try again.</li><li>A <b>clean</b> board has no wrong matches.</li></ol></details>
+  <p class="note">Scores are saved only on this device. A demo never counts.</p>`;
+}
+function startRound(fixed){
+  const lv=fixed?L('medium'):L(lvl);
+  S={lv,b:0,clean:0,demo:!!fixed,fixed};newBoard();
+}
+function newBoard(){
+  const ions=S.fixed||makeBoard(S.lv);
+  const tiles=shuffle([...ions.map((x,k)=>({k,kind:'f',x})),...ions.map((x,k)=>({k,kind:'n',x}))]);
+  S.board={ions,tiles,sel:null,done:new Set(),slip:false,msg:null};render();
+}
+function topBar(){CK.bar(`<button class="link" data-act="menu">← Menu</button><span class="sp"><b>${S.demo?'Demo':S.lv.name}</b> · Board ${S.b+1} of ${S.demo?1:BOARDS} · Matches: ${S.board.done.size} of ${S.board.ions.length}</span>`,100*(S.b+S.board.done.size/S.board.ions.length)/(S.demo?1:BOARDS))}
+function render(){
+  const B=S.board;topBar();
+  const fin=B.done.size===B.ions.length;
+  app.innerHTML=`<div class="card"><p class="q">Match each ion to its name.</p>
+   <div class="board" id="board">${B.tiles.map((t,i)=>{const d=B.done.has(t.k);return`<button class="tl ${t.kind}${d?' done':''}${B.sel===i?' sel':''}" data-t="${i}"${d?' disabled':''} aria-pressed="${B.sel===i}"><span>${t.kind==='f'?ionH(t.x[0],t.x[1]):esc(t.x[2])}</span></button>`}).join('')}</div>
+   <div id="fb">${B.msg?`<div class="fb ${B.msg[0]}" role="alert"><span class="t">${B.msg[1]}</span>${B.msg[2]}</div>`:''}</div></div><div id="nx"></div>`;
+  app.querySelectorAll('[data-t]').forEach(el=>{if(el.disabled)return;CK.drag(el,{onTap:()=>tap(+el.dataset.t),onDrop:t=>{const o=t&&t.closest('[data-t]');if(o&&o!==el){B.sel=+el.dataset.t;tap(+o.dataset.t)}}})});
+  if(fin&&!S.demo){const last=S.b>=BOARDS-1;CK.$('nx').innerHTML=`<button class="btn main" data-act="next">${last?'See results':'Next board'}</button>`}
+}
+function tap(i){
+  const B=S.board,t=B.tiles[i];if(B.done.has(t.k))return;
+  if(B.sel===null||B.sel===i||B.tiles[B.sel].kind===t.kind){B.sel=B.sel===i?null:i;B.msg=null;return render()}
+  const o=B.tiles[B.sel],f=t.kind==='f'?t:o,n=t.kind==='n'?t:o;B.sel=null;
+  if(f.k===n.k){B.done.add(f.k);
+    const fin=B.done.size===B.ions.length;
+    if(fin){const clean=!B.slip;if(clean&&!S.demo)S.clean++;B.msg=['ok','Board done!',clean?'<b>Clean!</b> No wrong matches.':'Not clean this time: there was a wrong match.']}
+    else B.msg=['ok','Match: '+ionH(f.x[0],f.x[1])+' is '+esc(f.x[2])+'.',FAM_TIP[f.x[3]]&&B.ions.filter(x=>x[3]===f.x[3]).length>1?esc(FAM_TIP[f.x[3]]):''];
+  }else{B.slip=true;
+    const real=B.ions.find(x=>x[2]===n.x[2]);
+    B.msg=['bad','Not quite.',`${ionH(f.x[0],f.x[1])} is ${esc(f.x[2])}. ${CK.cap(esc(n.x[2]))} is ${ionH(real[0],real[1])}.${f.x[3]===n.x[3]&&FAM_TIP[f.x[3]]?' '+esc(FAM_TIP[f.x[3]]):''}`];
+    render();const el=app.querySelector(`[data-t="${i}"]`);if(el){el.classList.add('shake')}return}
+  render();
+}
+function results(){
+  const lv=S.lv,k='best_'+lv.id;let nb=false;if(ST.get(k)==null||S.clean>ST.get(k)){ST.set(k,S.clean);nb=true}
+  const li=LEVELS.indexOf(lv),up=S.clean>=2&&li<2;
+  CK.bar(`<button class="link" data-act="menu">← Menu</button><span class="sp"><b>${lv.name}</b> · done</span>`,100);
+  app.innerHTML=`<div class="card"><span class="tag">${lv.name} round</span><div class="big2 mono">${S.clean}<span style="font-size:22px;color:var(--soft)"> of 3 clean</span></div>
+   <p class="lead" style="margin:6px 0 12px">${nb?'<b style="color:var(--ok)">New best!</b> ':''}A clean board has no wrong matches.</p>
+   ${up?`<div class="fb ok"><span class="t">Ready for ${LEVELS[li+1].name}.</span>You had 2 or more clean boards.</div><button class="btn main" data-up="${LEVELS[li+1].id}">Play ${LEVELS[li+1].name}</button>`:''}
+   <button class="btn ${up?'':'main'}" data-act="play">Play again</button><button class="btn" data-act="menu">Menu</button></div>`;
+}
+function act(a){
+  if(a==='menu'){CK.demo.stop();return menu()}
+  if(a==='play')return startRound();
+  if(a==='demo')return demo();
+  if(a==='next'&&S){if(S.b<BOARDS-1){S.b++;return newBoard()}return results()}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.lvl){lvl=b.dataset.lvl;ST.set('lvl',lvl);return menu()}
+  if(b.dataset.up){lvl=b.dataset.up;ST.set('lvl',lvl);return startRound()}
+  if(b.dataset.act)act(b.dataset.act)});
+/* ---------- demo ---------- */
+function demo(){
+  const pickI=f=>IONS.find(x=>x[0]===f);
+  startRound(['NO3','SO4','SO3','OH','NH4','PO4'].map(pickI));
+  const T=(kind,f)=>app.querySelector(`[data-t="${S.board.tiles.findIndex(t=>t.kind===kind&&t.x[0]===f)}"]`);
+  CK.demo.start({total:5,onStop:menu,onAgain:demo,onPlay:()=>{lvl="easy";ST.set("lvl","easy");startRound()},script:async d=>{
+    await d.say('White tiles are formulas. Gold tiles are names. Tap a formula first.',T('f','NO3'));
+    await d.click(T('f','NO3'));
+    await d.say('Then tap its name: NO₃⁻ is nitrate.',T('n','NO3'));
+    await d.click(T('n','NO3'));
+    await d.say('Now a tricky one. Let\'s try SO₃²⁻ with sulfate.',T('f','SO3'));
+    await d.click(T('f','SO3'));await d.click(T('n','SO4'));
+    await d.say('Not quite: the game tells us the rule. -ate has one more oxygen than -ite.',CK.$('fb'));
+    await d.click(T('f','SO3'));await d.click(T('n','SO3'));
+    await d.say('SO₃²⁻ is sulfite. Matched pieces turn green. A wrong match means the board is not clean.',CK.$('board'));
+    return 'That\'s how to play! A demo never counts toward your score.';
+  }});
+}
+menu();
+}
+</script>
+</body>
+</html>

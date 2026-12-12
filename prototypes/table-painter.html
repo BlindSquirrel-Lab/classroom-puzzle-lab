@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Periodic Table Painter</title>
+<link rel="stylesheet" href="chem-kit.css?v=2026-12-11b">
+<style>
+.ptw{padding:4px 0}
+main,.topin{max-width:960px}
+.pt{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:2px;position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
+.el{aspect-ratio:1;border-radius:clamp(3px,.8vw,7px);border:1.5px solid var(--line);background:var(--empty);display:grid;place-items:center;font-weight:700;font-size:clamp(9px,2.4vw,17px);padding:0;color:var(--ink);overflow:hidden}
+@media (min-width:700px){.pt{gap:3px}}
+.el.metal{background:var(--metal)}.el.non{background:var(--non)}.el.loid{background:var(--loid)}
+.el.fam{background:var(--s);color:#14161a}
+.el.miss{outline:3px dashed var(--bad);outline-offset:-3px}.el.wrongp{outline:3px solid var(--bad);outline-offset:-3px}
+.el.pick{box-shadow:0 0 0 3px var(--blue);background:var(--blueBg)}
+.el.dim{opacity:.35}
+.el.stair-r{border-right:4px solid var(--ink)}.el.stair-b{border-bottom:4px solid var(--ink)}
+.paints{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.paint{min-height:46px;border-radius:12px;padding:6px 14px;font-weight:700;border:2.5px solid var(--line);display:inline-flex;align-items:center;gap:8px;background:var(--card)}
+.paint i{width:22px;height:22px;border-radius:6px;border:1.5px solid var(--line)}
+.paint[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue)}
+.atoms{display:flex;justify-content:center;align-items:flex-end;gap:16px;flex-wrap:wrap;min-height:170px;padding:10px 0}
+.atom{display:grid;justify-items:center;gap:6px;background:none;border:0;padding:4px}
+.atom .ball{border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:22px;color:#14161a;background:radial-gradient(circle at 35% 30%,#fff7 0 18%,transparent 19%),var(--d);border:3px solid var(--dD);transition:width .6s,height .6s}
+.atom .ord{min-height:26px;font-weight:800;color:var(--blue);font-size:18px}
+.atom[aria-pressed=true] .ball{box-shadow:0 0 0 4px var(--blue)}
+.atom small{color:var(--soft);font-size:13px}
+.arr{position:absolute;pointer-events:none;font-weight:800;color:var(--blue);font-size:13px;white-space:nowrap}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--soft);margin-top:6px}
+.legend span{display:inline-flex;gap:4px;align-items:center}.legend i{width:14px;height:14px;border-radius:4px;display:inline-block}
+.heat{color:#14161a}
+.nodata{background:repeating-linear-gradient(45deg,var(--empty) 0 4px,var(--line) 4px 7px)!important}
+</style>
+</head>
+<body>
+<div class="top"><div class="topin" id="top"></div><div class="prog"><i id="prog" style="width:0"></i></div></div>
+<main id="app"><h1>Periodic Table Painter</h1><p class="lead">Loading…</p></main>
+<script src="chem-kit.js?v=2026-12-11b"></script>
+<script>
+{
+/*CORE-START*/
+const SYM=['','H','He','Li','Be','B','C','N','O','F','Ne','Na','Mg','Al','Si','P','S','Cl','Ar','K','Ca','Sc','Ti','V','Cr','Mn','Fe','Co','Ni','Cu','Zn','Ga','Ge','As','Se','Br','Kr','Rb','Sr','Y','Zr','Nb','Mo','Tc','Ru','Rh','Pd','Ag','Cd','In','Sn','Sb','Te','I','Xe'];
+const NAMES={H:'hydrogen',He:'helium',Li:'lithium',Be:'beryllium',B:'boron',C:'carbon',N:'nitrogen',O:'oxygen',F:'fluorine',Ne:'neon',Na:'sodium',Mg:'magnesium',Al:'aluminum',Si:'silicon',P:'phosphorus',S:'sulfur',Cl:'chlorine',Ar:'argon',K:'potassium',Ca:'calcium',Ga:'gallium',Ge:'germanium',As:'arsenic',Se:'selenium',Br:'bromine',Kr:'krypton',Rb:'rubidium',Sr:'strontium',In:'indium',Sn:'tin',Sb:'antimony',Te:'tellurium',I:'iodine',Xe:'xenon'};
+/* period and group for Z = 1..54 */
+function pos(Z){if(Z===1)return[1,1];if(Z===2)return[1,18];
+  if(Z<=18){const p=Z<=10?2:3,k=Z-(p===2?2:10);return[p,k<=2?k:k+10]}
+  const p=Z<=36?4:5;return[p,Z-(p===4?18:36)]}
+/* Main-group data. Covalent radius in pm (Cordero 2008), Pauling electronegativity ×100, first ionization energy in kJ/mol.
+   Checked against Wikipedia's data pages on 2026-12-11. Noble gases: no electronegativity data, and no rankings. */
+const DATA={H:[31,220,1312],Li:[128,98,520],Be:[96,157,900],B:[84,204,801],C:[76,255,1087],N:[71,304,1402],O:[66,344,1314],F:[57,398,1681],
+ Na:[166,93,496],Mg:[141,131,738],Al:[121,161,578],Si:[111,190,787],P:[107,219,1012],S:[105,258,1000],Cl:[102,316,1251],
+ K:[203,82,419],Ca:[176,100,590],Ga:[122,181,579],Ge:[120,201,762],As:[119,218,947],Se:[120,255,941],Br:[120,296,1140],
+ Rb:[220,82,403],Sr:[195,95,550],In:[142,178,558],Sn:[139,196,709],Sb:[139,205,834],Te:[138,210,869],I:[139,266,1008]};
+const NOBLE=['He','Ne','Ar','Kr','Xe'];
+const PROPS=[{k:0,name:'atomic radius',most:'largest',unit:'pm',down:+1,right:-1},{k:1,name:'electronegativity',most:'highest',unit:'',down:-1,right:+1},{k:2,name:'ionization energy',most:'highest',unit:'kJ/mol',down:-1,right:+1}];
+const fmtVal=(p,v)=>p===1?Math.floor(v/100)+'.'+String(v%100).padStart(2,'0'):String(v); /* keys use the integers */
+const METALLOIDS=['B','Si','Ge','As','Sb','Te'];
+const NONMETALS=['H','He','C','N','O','F','Ne','P','S','Cl','Ar','Se','Br','Kr','I','Xe'];
+const FAMILIES={'alkali metals':['Li','Na','K','Rb'],'alkaline earth metals':['Be','Mg','Ca','Sr'],'halogens':['F','Cl','Br','I'],'noble gases':['He','Ne','Ar','Kr','Xe'],
+ 'transition metals':['Sc','Ti','V','Cr','Mn','Fe','Co','Ni','Cu','Zn','Y','Zr','Nb','Mo','Tc','Ru','Rh','Pd','Ag','Cd']};
+const kindOf=s=>METALLOIDS.includes(s)?'loid':NONMETALS.includes(s)?'non':'metal';
+/* the general trend's prediction: score so that a bigger score = more of the property */
+const trendScore=(s,p)=>{const z=SYM.indexOf(s),[per,g]=pos(z);return PROPS[p].down*per*100+PROPS[p].right*g};
+/* every ranking triple of one shape where the real data strictly agree with the trend */
+function rankTriples(shape){
+  const els=Object.keys(DATA),out=[];const at=(per,g)=>els.find(s=>{const[a,b]=pos(SYM.indexOf(s));return a===per&&b===g});
+  for(const x of els){const[per,g]=pos(SYM.indexOf(x));
+    if(shape==='period'){for(const y of els)for(const z of els){const[py,gy]=pos(SYM.indexOf(y)),[pz,gz]=pos(SYM.indexOf(z));if(py===per&&pz===per&&g<gy&&gy<gz)out.push([x,y,z])}}
+    if(shape==='group'){for(const y of els)for(const z of els){const[py,gy]=pos(SYM.indexOf(y)),[pz,gz]=pos(SYM.indexOf(z));if(gy===g&&gz===g&&per<py&&py<pz&&x!=='H')out.push([x,y,z])}}
+    if(shape==='L'&&x!=='H'){for(const y of els){const[py,gy]=pos(SYM.indexOf(y));if(gy!==g||py!==per+1)continue;for(const z of els){const[pz,gz]=pos(SYM.indexOf(z));if(pz===per&&gz>g)out.push([x,y,z])}}}}
+  const res=[];
+  for(const t of out)for(let p=0;p<3;p++){
+    const byTrend=t.slice().sort((a,b)=>trendScore(b,p)-trendScore(a,p));
+    const vals=byTrend.map(s=>DATA[s][p]);
+    if(vals[0]>vals[1]&&vals[1]>vals[2])res.push({els:t,p,shape,answer:byTrend});}
+  return res;
+}
+/*CORE-END*/
+const {esc,shuffle,pick}=CK;
+const ST=CK.store('tablePainter.v1');
+const LEVELS=[{id:'easy',name:'Easy',what:'Paint metals, nonmetals and metalloids; rank atom size',ex:'The stair-step line is drawn. Atoms are drawn to their real size after you rank.'},
+ {id:'medium',name:'Medium',what:'Paint the families; rank radius, electronegativity, ionization energy',ex:'Alkali metals, halogens, noble gases… across a row or down a column.'},
+ {id:'challenge',name:'Challenge',what:'Mixed shapes and a trend map',ex:'Rank three atoms that are not in one row or column. No stair-step line.'}];
+let lvl=LEVELS.some(l=>l.id===ST.get('lvl'))?ST.get('lvl'):'easy',S=null;
+const L=id=>LEVELS.find(l=>l.id===id),app=CK.$('app');
+function menu(){
+  S=null;CK.bar('<a class="link" href="chemistry.html">← Chemistry</a><span class="sp"><b>Periodic Table Painter</b></span>',0);
+  app.innerHTML=`<h1>Periodic Table Painter</h1><p class="lead">Periodic table and trends. Paint groups of elements on the table, then rank atoms by size, electronegativity and ionization energy.</p>
+  <div class="card"><h2>Level</h2>${CK.levels(LEVELS,lvl,id=>ST.get('best_'+id)!=null?ST.get('best_'+id)+' clean':null)}</div>
+  <button class="btn main" data-act="play">Play ${L(lvl).name} (8 tasks)</button>
+  <button class="btn" data-act="demo">Watch a demo</button>
+  <details class="card how" style="margin-top:14px"><summary>How to play</summary><ol class="st">
+   <li><b>Paint:</b> pick a paint, then tap elements, or drag across them. Tap a painted element again to clear it. Press Check.</li>
+   <li><b>Rank:</b> tap the atoms in order, first = most. Press Check.</li>
+   <li>Atomic radius: bigger <b>down</b> a group, smaller <b>across</b> a period.</li>
+   <li>Electronegativity and ionization energy: smaller down a group, bigger across a period.</li>
+   <li>A <b>clean</b> task is right on the first try.</li></ol></details>
+  <p class="note">Scores are saved only on this device. A demo never counts. Data: covalent radius (Cordero 2008), Pauling electronegativity, first ionization energy.</p>`;
+}
+function paintTask(kind){
+  if(kind==='loid')return{type:'paint',paints:['loid'],target:{loid:METALLOIDS},q:'Paint all the <b>metalloids</b>.',stair:true};
+  if(kind==='non')return{type:'paint',paints:['non'],target:{non:NONMETALS},q:'Paint all the <b>nonmetals</b>. Remember hydrogen.',stair:true};
+  if(kind==='all3')return{type:'paint',paints:['metal','non','loid'],target:{loid:METALLOIDS,non:NONMETALS},fillRest:'metal',q:'Paint the <b>metalloids</b> and the <b>nonmetals</b>. Everything left is a metal.',stair:lvl!=='challenge'};
+  const f=kind;return{type:'paint',paints:['fam'],target:{fam:FAMILIES[f]},q:`Paint all the <b>${f}</b> on this table.`,stair:false,fam:f};
+}
+function rankTask(shapes,props){
+  const all=shapes.flatMap(rankTriples).filter(t=>props.includes(t.p));return{type:'rank',...pick(all)};
+}
+function startRound(demoItems){
+  let items;
+  if(demoItems)items=demoItems;
+  else if(lvl==='easy')items=[paintTask('loid'),paintTask('non'),...Array.from({length:5},()=>rankTask(['period','group'],[0])),paintTask(pick(['loid','non']))];
+  else if(lvl==='medium'){const fams=shuffle(Object.keys(FAMILIES)).slice(0,3);items=[paintTask(fams[0]),rankTask(['period'],[0,1,2]),rankTask(['group'],[0,1,2]),paintTask(fams[1]),rankTask(['period','group'],[0,1,2]),rankTask(['period','group'],[1,2]),paintTask(fams[2]),rankTask(['period','group'],[0,1,2])]}
+  else{const fams=shuffle(Object.keys(FAMILIES));items=[paintTask('all3'),rankTask(['L'],[0]),rankTask(['L'],[1]),rankTask(['L'],[2]),paintTask(fams[0]),rankTask(['L','period','group'],[0,1,2]),rankTask(['L'],[0,1,2]),{type:'heat',p:pick([0,1,2])}]}
+  S={items,i:0,clean:0,graded:items.filter(x=>x.type!=='heat').length,demo:!!demoItems};showItem();
+}
+function topBar(){CK.bar(`<button class="link" data-act="menu">← Menu</button><span class="sp"><b>${S.demo?'Demo':L(lvl).name}</b> · Task ${S.i+1} of ${S.items.length} · Clean: ${S.clean}</span>`,100*S.i/S.items.length)}
+function showItem(){const t=S.items[S.i];t.slip=false;t.phase='play';t.msg=null;
+  if(t.type==='paint'){t.cur=t.paints[0];t.cells={}}if(t.type==='rank'){t.order=[];t.shown=shuffle(t.els)}if(t.type==='heat'){t.picks=new Set()}
+  topBar();render()}
+const PAINT={metal:['Metal','var(--metal)'],non:['Nonmetal','var(--non)'],loid:['Metalloid','var(--loid)'],fam:['Paint','var(--s)']};
+/* stair-step line: right edge of B, Si, As, Te-ish boundary cells (rows 2-5) */
+const STAIR_R=['Al','Ge','Sb'],STAIR_B=['B','Si','As','Te'];
+function tableHTML(t,opts){
+  opts=opts||{};let h='';
+  for(let z=1;z<=54;z++){const s=SYM[z],[per,g]=pos(z);let cls='el';
+    if(t.type==='paint'){const c=t.cells[s];if(c)cls+=' '+c;if(t.phase==='done'||t.marks){if(t.marks&&t.marks[s])cls+=' '+t.marks[s]}
+      if(t.stair){if(STAIR_R.includes(s))cls+=' stair-r';if(STAIR_B.includes(s))cls+=' stair-b'}}
+    let style=`grid-row:${per};grid-column:${g}`,label=s;
+    if(opts.hl){cls+=opts.hl.includes(s)?' pick':' dim'}
+    if(opts.heat){const v=DATA[s]?DATA[s][opts.heat.p]:null;if(v==null){cls+=' nodata'}else{const r=heatRange(opts.heat.p),f=(v-r[0])/(r[1]-r[0]);style+=`;background:color-mix(in srgb,var(--s) ${Math.round(15+f*85)}%,var(--card))`;cls+=' heat'}}
+    if(opts.picks&&opts.picks.has(s))cls+=' pick';
+    h+=`<button class="${cls}" data-el="${s}" style="${style}" aria-label="${s}${t.cells&&t.cells[s]?', painted '+PAINT[t.cells[s]][0]:''}">${label}</button>`}
+  return`<div class="ptw"><div class="pt" id="pt">${h}</div></div>`;
+}
+function heatRange(p){const v=Object.values(DATA).map(d=>d[p]);return[Math.min(...v),Math.max(...v)]}
+function fbHTML(t){return t.msg?`<div class="fb ${t.msg[0]}" role="alert"><span class="t">${t.msg[1]}</span>${t.msg[2]}</div>`:''}
+function render(){const t=S.items[S.i];
+  if(t.type==='paint')renderPaint(t);else if(t.type==='rank')renderRank(t);else renderHeat(t);
+  if(t.phase==='done'&&!S.demo)nextBtn()}
+function renderPaint(t){
+  app.innerHTML=`<div class="card"><span class="tag">Paint</span><p class="q">${t.q}</p>
+   <div class="paints" role="group" aria-label="Paints">${t.paints.map(p=>`<button class="paint" data-paint="${p}" aria-pressed="${t.cur===p}"><i style="background:${PAINT[p][1]}"></i>${t.fam?CK.cap(t.fam):PAINT[p][0]}</button>`).join('')}${t.paints.length>1||1?'<button class="paint" data-paint="erase" aria-pressed="'+(t.cur==='erase')+'"><i></i>Eraser</button>':''}</div>
+   ${tableHTML(t)}${t.stair?'<p class="hint">The thick line is the stair-step line between metals and nonmetals.</p>':''}
+   <div class="row"><button class="btn main" data-act="check"${t.phase==='done'?' disabled':''}>Check</button></div>
+   <div id="fb">${fbHTML(t)}</div></div><div id="nx"></div>`;
+  wirePaint(t);
+}
+function wirePaint(t){
+  const pt=CK.$('pt');if(t.phase==='done')return;let painting=null;
+  const apply=(s,mode)=>{if(mode==='erase')delete t.cells[s];else t.cells[s]=mode;const b=pt.querySelector(`[data-el="${s}"]`);b.className=b.className.replace(/ (metal|non|loid|fam)\b/g,'')+(t.cells[s]?' '+t.cells[s]:'')};
+  pt.addEventListener('pointerdown',e=>{if(CK.demo.blocked(e))return;const b=e.target.closest('[data-el]');if(!b)return;e.preventDefault();const s=b.dataset.el;
+    painting=t.cur!=='erase'&&t.cells[s]===t.cur?'erase':t.cur;apply(s,painting);pt.setPointerCapture(e.pointerId)});
+  pt.addEventListener('pointermove',e=>{if(!painting)return;const b=document.elementFromPoint(e.clientX,e.clientY);const c=b&&b.closest&&b.closest('[data-el]');if(c&&pt.contains(c))apply(c.dataset.el,painting)});
+  const end=()=>{if(painting){painting=null;clearMsg()}};pt.addEventListener('pointerup',end);pt.addEventListener('pointercancel',end);
+  /* keyboard and demo */
+  pt.addEventListener('click',e=>{if(e.detail!==0&&e.isTrusted)return;const b=e.target.closest('[data-el]');if(!b)return;const s=b.dataset.el;apply(s,t.cur!=='erase'&&t.cells[s]===t.cur?'erase':t.cur)});
+}
+function clearMsg(){const t=S.items[S.i];if(t.msg&&t.msg[0]==='bad'){t.msg=null;t.marks=null;CK.$('fb').innerHTML='';app.querySelectorAll('.miss,.wrongp').forEach(b=>b.classList.remove('miss','wrongp'))}}
+function checkPaint(){
+  const t=S.items[S.i];if(t.phase!=='play')return;
+  const want={};Object.entries(t.target).forEach(([p,list])=>list.forEach(s=>want[s]=p));
+  if(t.fillRest)for(let z=1;z<=54;z++)if(!want[SYM[z]])want[SYM[z]]=t.fillRest;
+  const marks={};let miss=0,wrong=0;const missL=[],wrongL=[];
+  for(let z=1;z<=54;z++){const s=SYM[z],w=want[s],h=t.cells[s];
+    if(t.fillRest&&w===t.fillRest&&!h)continue; /* unpainted counts as metal */
+    if(w&&h!==w){if(h){wrong++;wrongL.push(s);marks[s]='wrongp'}else{miss++;missL.push(s);marks[s]='miss'}}
+    else if(!w&&h){wrong++;wrongL.push(s);marks[s]='wrongp'}}
+  if(!miss&&!wrong){t.phase='done';t.marks=null;const clean=!t.slip;if(clean&&!S.demo)S.clean++;topBar();
+    t.msg=['ok','Correct.',(t.fam?`The ${t.fam}: ${FAMILIES[t.fam].join(', ')}.`:t.target.loid&&!t.target.non?'The metalloids sit on the stair-step line: B, Si, Ge, As, Sb, Te.':'Nonmetals are to the right of the stair-step line, plus hydrogen.')+(clean&&!S.demo?' <b>Clean!</b>':'')];return render()}
+  t.slip=true;t.marks=marks;
+  const parts=[];if(wrong)parts.push(`${wrong} painted element${wrong>1?'s are':' is'} wrong (solid red)`);if(miss)parts.push(`${miss} ${miss>1?'are':'is'} missing (dashed red)`);
+  let tip='';const ws=wrongL[0];
+  if(ws&&t.fam)tip=` ${ws} is not one of the ${t.fam}.`;
+  else if(ws&&kindOf(ws)!==t.cells[ws]&&PAINT[kindOf(ws)])tip=` ${ws} is a ${PAINT[kindOf(ws)][0].toLowerCase()}.`;
+  else if(missL.includes('H'))tip=' Hydrogen is a nonmetal, even though it sits on the left.';
+  t.msg=['bad','Not quite.',parts.join(', ')+'.'+tip+' Fix them and press Check again.'];render();
+}
+function ballPx(s,p,real){if(!real)return 74;return Math.round(40+(DATA[s][0]-57)/(220-57)*90)}
+function renderRank(t){
+  const P=PROPS[t.p],done=t.phase==='done';
+  app.innerHTML=`<div class="card"><span class="tag">Rank: ${P.name}</span><p class="q">Rank by <b>${P.name}</b>, ${P.most} first. Tap the atoms in order.</p>
+   <div class="stage"><div class="atoms" id="atoms">${t.shown.map(s=>{const k=t.order.indexOf(s);const d=done&&t.p===0?ballPx(s,0,true):74;return`<button class="atom" data-at="${s}" aria-pressed="${k>=0}"${done?' disabled':''}><span class="ord">${k>=0?k+1:''}</span><span class="ball" style="width:${d}px;height:${d}px">${s}</span><small>${esc(NAMES[s])}${done?' · '+fmtVal(t.p,DATA[s][t.p])+(P.unit?' '+P.unit:''):''}</small></button>`}).join('')}</div>
+   ${done&&t.p===0?'<p class="cap">Atoms drawn to their real size.</p>':''}</div>
+   ${done?`<div style="position:relative;margin-top:10px" id="mini">${tableHTML({type:'none'},{hl:t.els})}</div>`:''}
+   <div class="row"><button class="btn" data-act="clear"${done?' disabled':''}>Clear</button><button class="btn main" data-act="check"${done||t.order.length<3?' disabled':''}>Check</button></div>
+   <div id="fb">${fbHTML(t)}</div></div><div id="nx"></div>`;
+  if(done)requestAnimationFrame(()=>drawArrows(t));
+}
+/* trend arrows on the mini table, between the ranked atoms */
+function drawArrows(t){
+  const mini=CK.$('mini');if(!mini)return;const pt=CK.$('pt');const P=PROPS[t.p];
+  const r=s=>{const b=pt.querySelector(`[data-el="${s}"]`),a=b.getBoundingClientRect(),m=mini.getBoundingClientRect();return{x:a.left-m.left+a.width/2,y:a.top-m.top+a.height/2,w:a.width}};
+  const ordered=t.answer;let svg='';
+  for(let k=0;k<2;k++){const a=r(ordered[k]),b=r(ordered[k+1]);const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,cut=a.w*.3,ux=dx/len,uy=dy/len;
+    svg+=`<line x1="${a.x+ux*cut}" y1="${a.y+uy*cut}" x2="${b.x-ux*cut}" y2="${b.y-uy*cut}" stroke="var(--blue)" stroke-width="3" stroke-linecap="round" marker-end="url(#ah)"/>`}
+  const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('style','position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible');
+  s.innerHTML=`<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="var(--blue)"/></marker></defs>${svg}`;
+  mini.appendChild(s);
+}
+function rankWhy(t){const P=PROPS[t.p];const per=t.p===0?'Across a period, atoms get smaller: more protons pull the electrons in tighter.':`Across a period, ${P.name} increases: the electrons are held more tightly.`;
+  const grp=t.p===0?'Down a group, atoms get bigger: each row adds an energy level.':`Down a group, ${P.name} decreases: the outer electrons are farther from the nucleus.`;
+  return t.shape==='period'?per:t.shape==='group'?grp:grp+' '+per}
+function tapAtom(s){const t=S.items[S.i];if(t.phase!=='play')return;const k=t.order.indexOf(s);if(k>=0)t.order.splice(k,1);else t.order.push(s);if(t.msg&&t.msg[0]==='bad')t.msg=null;renderRank(t)}
+function checkRank(){
+  const t=S.items[S.i];if(t.phase!=='play'||t.order.length<3)return;const P=PROPS[t.p];
+  if(t.order.join()===t.answer.join()){t.phase='done';const clean=!t.slip;if(clean&&!S.demo)S.clean++;topBar();
+    t.msg=['ok','Correct: '+t.answer.join(' &gt; ')+'.',esc(rankWhy(t))+(clean&&!S.demo?' <b>Clean!</b>':'')];return render()}
+  t.slip=true;t.tries=(t.tries||0)+1;
+  if(t.tries>=2){t.phase='done';topBar();t.msg=['bad','Not quite.',`The order is ${t.answer.join(' &gt; ')}. ${esc(rankWhy(t))}`];return render()}
+  t.msg=['bad','Not quite.',esc(rankWhy(t))+' Try once more.'];t.order=[];renderRank(t);
+}
+function renderHeat(t){
+  const P=PROPS[t.p],done=t.phase==='done';
+  app.innerHTML=`<div class="card"><span class="tag">Trend map · not scored</span><p class="q">Where is <b>${P.name}</b> ${t.p===0?'largest':'highest'}? Tap 3 elements you think are ${P.most}, then press Reveal.</p>
+   ${tableHTML({type:'none'},done?{heat:{p:t.p},picks:t.picks}:{picks:t.picks})}
+   ${done?`<div class="legend"><span><i style="background:color-mix(in srgb,var(--s) 15%,var(--card))"></i>low</span><span><i style="background:var(--s)"></i>high</span><span><i class="nodata"></i>${t.p===1?'no data (noble gases) or not shown':'not shown'}</span></div><p class="hint">Only main-group elements are shaded. ${t.p===1?'Noble gases have no electronegativity value: they almost never form bonds.':'Noble gases and transition metals are not shown.'}</p>`:''}
+   <div class="row"><button class="btn main" data-act="reveal"${done?' disabled':''}>Reveal</button></div>
+   <div id="fb">${fbHTML(t)}</div></div><div id="nx"></div>`;
+  if(!done)CK.$('pt').addEventListener('click',e=>{const b=e.target.closest('[data-el]');if(!b)return;const s=b.dataset.el;if(t.picks.has(s))t.picks.delete(s);else if(t.picks.size<3)t.picks.add(s);b.classList.toggle('pick',t.picks.has(s))});
+}
+function reveal(){const t=S.items[S.i];if(t.type!=='heat'||t.phase==='done')return;t.phase='done';const P=PROPS[t.p];
+  const top=Object.keys(DATA).sort((a,b)=>DATA[b][t.p]-DATA[a][t.p]).slice(0,3);
+  t.msg=['info',`${CK.cap(P.name)}: ${t.p===0?'largest':'highest'} are ${top.join(', ')}.`,t.p===0?'Big atoms are at the bottom left.':'High values are at the top right (not counting noble gases).'];render()}
+function nextBtn(){const last=S.i>=S.items.length-1;CK.$('nx').innerHTML=`<button class="btn main" data-act="next">${last?'See results':'Next task'}</button>`}
+function results(){
+  const k='best_'+lvl;let nb=false;const sc=`${S.clean} of ${S.graded}`;const prev=ST.get(k+'_n');if(prev==null||S.clean>prev){ST.set(k+'_n',S.clean);ST.set(k,sc);nb=true}
+  const li=LEVELS.findIndex(l=>l.id===lvl),up=S.clean>=S.graded-2&&li<2;
+  CK.bar(`<button class="link" data-act="menu">← Menu</button><span class="sp"><b>${L(lvl).name}</b> · done</span>`,100);
+  app.innerHTML=`<div class="card"><span class="tag">${L(lvl).name} round</span><div class="big2 mono">${S.clean}<span style="font-size:22px;color:var(--soft)"> of ${S.graded} clean</span></div>
+   <p class="lead" style="margin:6px 0 12px">${nb?'<b style="color:var(--ok)">New best!</b> ':''}A clean task is right on the first try.</p>
+   ${up?`<div class="fb ok"><span class="t">Ready for ${LEVELS[li+1].name}.</span></div><button class="btn main" data-up="${LEVELS[li+1].id}">Play ${LEVELS[li+1].name}</button>`:''}
+   <button class="btn ${up?'':'main'}" data-act="play">Play again</button><button class="btn" data-act="menu">Menu</button></div>`;
+}
+function act(a){
+  if(a==='menu'){CK.demo.stop();return menu()}
+  if(a==='play')return startRound();
+  if(a==='demo')return demo();
+  if(!S)return;const t=S.items[S.i];
+  if(a==='check')return t.type==='paint'?checkPaint():checkRank();
+  if(a==='clear'&&t.type==='rank'){t.order=[];return renderRank(t)}
+  if(a==='reveal')return reveal();
+  if(a==='next'){if(S.i<S.items.length-1){S.i++;return showItem()}return results()}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.lvl){lvl=b.dataset.lvl;ST.set('lvl',lvl);return menu()}
+  if(b.dataset.up){lvl=b.dataset.up;ST.set('lvl',lvl);return startRound()}
+  if(b.dataset.paint&&S){const t=S.items[S.i];t.cur=b.dataset.paint;app.querySelectorAll('[data-paint]').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
+  if(b.dataset.at)return tapAtom(b.dataset.at);
+  if(b.dataset.act)act(b.dataset.act)});
+/* ---------- demo ---------- */
+function demo(){
+  lvl='easy';
+  const rk={type:'rank',els:['K','Na','Mg'],p:0,shape:'L',answer:['K','Na','Mg']};
+  startRound([paintTask('loid'),rk]);
+  const cell=s=>app.querySelector(`[data-el="${s}"]`);
+  CK.demo.start({total:8,onStop:menu,onAgain:demo,onPlay:()=>{lvl='easy';ST.set('lvl','easy');startRound()},script:async d=>{
+    await d.say('Paint all the metalloids. The Metalloid paint is picked.',app.querySelector('[data-paint=loid]'));
+    await d.say('Metalloids sit on the stair-step line. Tap B, Si and Ge.',cell('Si'));
+    await d.click(cell('B'));await d.click(cell('Si'));await d.click(cell('Ge'));
+    await d.say('Press Check. Three are still missing, shown with dashed red.',app.querySelector('[data-act=check]'));
+    await d.click(app.querySelector('[data-act=check]'));await d.wait(1200);
+    await d.say('Add As, Sb and Te, then Check again.',cell('Sb'));
+    await d.click(cell('As'));await d.click(cell('Sb'));await d.click(cell('Te'));
+    await d.click(app.querySelector('[data-act=check]'));
+    await d.say('All six metalloids: B, Si, Ge, As, Sb, Te.',CK.$('fb'));
+    S.i=1;showItem();await d.wait(400);
+    await d.say('Now rank K, Na and Mg by atomic radius, largest first.',CK.$('atoms'));
+    await d.click(app.querySelector('[data-at=K]'));await d.click(app.querySelector('[data-at=Na]'));await d.click(app.querySelector('[data-at=Mg]'));
+    await d.click(app.querySelector('[data-act=check]'));
+    await d.say('K is below Na, so it is bigger. Mg is to the right of Na, so it is smaller. The atoms grow to their real size.',CK.$('atoms'));
+    await d.say('The arrows on the table show the order: down a group is bigger, across a period is smaller.',CK.$('mini'));
+    return 'That\'s how to play! A demo never counts toward your score.';
+  }});
+}
+menu();
+}
+</script>
+</body>
+</html>

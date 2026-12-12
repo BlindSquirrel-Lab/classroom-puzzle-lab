@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Metric Ladder</title>
+<link rel="stylesheet" href="chem-kit.css?v=2026-12-11b">
+<style>
+.wrap{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+.lad{display:grid;gap:5px;flex:1 1 220px;max-width:300px;position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
+.rung{display:flex;align-items:center;gap:10px;min-height:44px;border:2px solid var(--line);border-radius:10px;padding:4px 52px 4px 10px;background:var(--card);text-align:left;width:100%}
+.rung b{width:30px;font-size:20px}.rung span{color:var(--soft);font-size:14px}
+.rung.from{border-color:var(--soft);border-style:dashed}
+.rung.at{border-color:var(--blue);background:var(--blueBg)}
+.rung .mk{margin-left:auto;font-size:13px;font-weight:700;color:var(--soft)}
+.marker{position:absolute;right:-6px;width:44px;height:40px;border-radius:10px;background:var(--p);border:2.5px solid var(--pD);display:grid;place-items:center;font-size:20px;color:#1a1300;cursor:grab;transition:top .2s;touch-action:none;z-index:2}
+.marker:active{cursor:grabbing}
+.side{flex:1 1 240px}
+.num{font:700 30px ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.04em;margin:4px 0;overflow-wrap:anywhere}
+.num .u{font-size:22px;color:var(--soft)}
+.digits{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;margin:12px 0;font:700 32px ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.digits .dg{padding:4px 2px}.digits .dg.z{color:var(--soft)}
+.digits .gap{width:30px;height:60px;border:2px dashed var(--line);background:none;border-radius:8px;display:grid;place-items:end center;padding:0 0 8px;color:var(--soft);margin:0 2px}
+.digits .gap:hover,.digits .gap:focus-visible{background:var(--blueBg)}
+.digits .gap.old::after{content:'·';color:var(--soft);font-size:28px;line-height:0}
+.digits .gap.new{background:var(--okBg)}.digits .gap.new::after{content:'.';color:var(--s);font-size:40px;line-height:0}
+.digits .gap.wrong{background:var(--badBg)}
+.eq{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;font-size:21px;padding:10px 0}
+.frac{display:inline-grid;text-align:center;border-radius:12px;padding:6px 12px;font-weight:700;font-size:18px;background:var(--card);border:2.5px solid var(--line);min-height:56px;align-content:center}
+.frac i{font-style:normal;display:block;border-top:2px solid var(--ink);margin-top:3px;padding-top:3px}
+.frac.slot{border-style:dashed;color:var(--soft);min-width:96px}
+.cards{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+button.frac.on{box-shadow:0 0 0 3px var(--blue)}
+.ux{text-decoration:line-through 3px var(--bad)}
+</style>
+</head>
+<body>
+<div class="top"><div class="topin" id="top"></div><div class="prog"><i id="prog" style="width:0"></i></div></div>
+<main id="app"><h1>Metric Ladder</h1><p class="lead">Loading…</p></main>
+<script src="chem-kit.js?v=2026-12-11b"></script>
+<script>
+{
+/*CORE-START*/
+/* The ladder, top to bottom. Each step is ×10 or ÷10. */
+const PRE=[['k','kilo','1000'],['h','hecto','100'],['da','deka','10'],['','base unit',''],['d','deci','1/10'],['c','centi','1/100'],['m','milli','1/1000']];
+const BASES=[['g','gram'],['m','meter'],['L','liter']];
+const unit=(i,b)=>PRE[i][0]+b;
+/* move the decimal point k places right (negative = left), on the digit string: exact, no computer decimal math */
+function shiftDec(s,k){
+  let [i,f='']=s.split('.');let d=i+f,p=i.length+k;
+  if(p<=0){d='0'.repeat(1-p)+d;p=1}
+  if(p>d.length)d=d+'0'.repeat(p-d.length);
+  let r=d.slice(0,p).replace(/^0+(?=\d)/,'')+(p<d.length?'.'+d.slice(p):'');
+  if(r.includes('.'))r=r.replace(/0+$/,'').replace(/\.$/,'');
+  return r;
+}
+/* a typed number in standard form, or null */
+function normNum(v){v=CK.plainDigits(String(v)).replace(/[\s,]/g,'');if(!/^(\d+\.?\d*|\.\d+)$/.test(v))return null;
+  if(v.startsWith('.'))v='0'+v;let [i,f='']=v.split('.');i=i.replace(/^0+(?=\d)/,'');f=f.replace(/0+$/,'');return f?i+'.'+f:i}
+/* compare two standard-form decimal strings exactly: -1, 0, 1 */
+function cmpDec(a,b){const [ai,af='']=a.split('.'),[bi,bf='']=b.split('.');if(ai.length!==bi.length)return ai.length<bi.length?-1:1;if(ai!==bi)return ai<bi?-1:1;
+  const n=Math.max(af.length,bf.length),x=af.padEnd(n,'0'),y=bf.padEnd(n,'0');return x===y?0:x<y?-1:1}
+/* the digit row for "move the decimal": digits with added zeros, the old point and the new point (gap = digits before the point) */
+function digitRow(v,k){
+  let [i,f='']=v.split('.');let d=i+f,p=i.length,q=p+k,left=0,right=0;
+  if(q<1){left=1-q}
+  if(q>d.length)right=q-d.length;
+  return{digits:'0'.repeat(left)+d+'0'.repeat(right),zl:left,zr:right,oldGap:p+left,newGap:q+left};
+}
+const rnd0=Math.random;
+function pickInt(a,b,r){r=r||rnd0;return a+Math.floor(r()*(b-a+1))}
+/* problem makers */
+function makeProblem(level,r){
+  r=r||rnd0;const b=BASES[pickInt(0,2,r)][0];let from,to,v;
+  if(level==='easy'){do{from=pickInt(0,6,r);to=pickInt(0,6,r)}while(from===to||Math.abs(from-to)>3);v=String(pickInt(1,999,r));}
+  else{do{from=pickInt(0,6,r);to=pickInt(0,6,r)}while(from===to);
+    const t=pickInt(0,3,r);v=t===0?String(pickInt(1,99,r))+'.'+pickInt(1,9,r):t===1?'0.'+pickInt(1,9,r)+pickInt(1,9,r):t===2?String(pickInt(1,9,r))+'.'+pickInt(10,99,r):String(pickInt(2,999,r))}
+  v=normNum(v);
+  return{kind:'convert',b,from,to,v,k:to-from,ans:shiftDec(v,to-from)};
+}
+function makeBigger(r){
+  r=r||rnd0;const b=BASES[pickInt(0,2,r)][0];let i,j;do{i=pickInt(0,6,r);j=pickInt(0,6,r)}while(Math.abs(i-j)<1||Math.abs(i-j)>3);
+  const va=normNum(String(pickInt(1,9,r))+'0'.repeat(pickInt(0,2,r)));
+  const inJ=shiftDec(va,j-i); /* the first amount, written in the second unit */
+  let vb;if(r()<.15)vb=inJ;else{vb=pickInt(0,1,r)?shiftDec(inJ,1):shiftDec(inJ,-1)}
+  const A={v:va,i},B={v:vb,i:j};
+  const aBase=shiftDec(A.v,3-i),bBase=shiftDec(B.v,3-j); /* both in the base unit */
+  return{kind:'bigger',b,A,B,aBase,bBase,cmp:cmpDec(aBase,bBase)};
+}
+/* conversion cards for "cancel the units": 1 [bigger unit] = 10^n [smaller unit] */
+function makeCancel(r){
+  r=r||rnd0;const p=makeProblem('medium',r);p.kind='cancel';
+  const n=Math.abs(p.k),big=Math.min(p.from,p.to),small=Math.max(p.from,p.to),pw='1'+'0'.repeat(n);
+  /* the correct card puts the starting unit on the bottom */
+  const bigU=unit(big,p.b),smallU=unit(small,p.b);
+  const rightCard=p.from===small?{t:'1 '+bigU,bt:pw+' '+smallU}:{t:pw+' '+smallU,bt:'1 '+bigU};
+  const flip={t:rightCard.bt,bt:rightCard.t};
+  const wrongPw=n>1?'1'+'0'.repeat(n-1):'1'+'0'.repeat(n+1);
+  const off=p.from===small?{t:'1 '+bigU,bt:wrongPw+' '+smallU}:{t:wrongPw+' '+smallU,bt:'1 '+bigU};
+  p.cards=[{...rightCard,ok:true},{...flip,why:`That card puts ${unit(p.from,p.b)} on top, so the units don't cancel. Put the starting unit on the bottom.`},{...off,why:`Check the number: ${bigU} and ${smallU} are ${n} step${n>1?'s':''} apart, so 1 ${bigU} = ${pw} ${smallU}.`}];
+  return p;
+}
+/*CORE-END*/
+const {esc,shuffle}=CK;
+const ST=CK.store('metricLadder.v1');
+let lvl=['easy','medium','challenge'].includes(ST.get('lvl'))?ST.get('lvl'):'easy',S=null;
+const LEVELS=[{id:'easy',name:'Easy',what:'1 to 3 steps, whole numbers',ex:'Move the marker, then tap where the decimal point goes. Zeros are added for you.'},
+ {id:'medium',name:'Medium',what:'Any number of steps, decimals',ex:'Move the marker, then type the answer. You add the zeros.'},
+ {id:'challenge',name:'Challenge',what:'No ladder',ex:'Type the answer, "which is bigger?", and cancel the units.'}];
+const L=id=>LEVELS.find(l=>l.id===id),app=CK.$('app');
+const uName=(i,b)=>unit(i,b);
+function menu(){
+  S=null;CK.bar('<a class="link" href="chemistry.html">← Chemistry</a><span class="sp"><b>Metric Ladder</b></span>',0);
+  app.innerHTML=`<h1>Metric Ladder</h1><p class="lead">Metric conversions. Move the marker up or down the ladder. Each step moves the decimal point one place, so you can see why the number changes.</p>
+  <div class="card"><h2>Level</h2>${CK.levels(LEVELS,lvl,id=>ST.get('best_'+id)!=null?ST.get('best_'+id)+' of 8 clean':null)}</div>
+  <button class="btn main" data-act="play">Play ${L(lvl).name} (8 problems)</button>
+  <button class="btn" data-act="demo">Watch a demo</button>
+  <details class="card how" style="margin-top:14px"><summary>How to play</summary><ol class="st">
+   <li>The ladder goes k (kilo, 1000) · h (hecto, 100) · da (deka, 10) · base unit (g, m or L) · d (deci, 1/10) · c (centi, 1/100) · m (milli, 1/1000).</li>
+   <li><b>Up</b> to a bigger unit: the number gets <b>smaller</b>. The decimal point moves left, one place per step.</li>
+   <li><b>Down</b> to a smaller unit: the number gets <b>bigger</b>. The decimal point moves right.</li>
+   <li>Drag the gold marker, tap a step, or use the arrow keys.</li>
+   <li>A <b>clean</b> problem is right on the first try.</li></ol></details>
+  <p class="note">Scores are saved only on this device. A demo never counts.</p>`;
+}
+function startRound(demoP){
+  const lv=demoP?'easy':lvl;let items;
+  if(demoP)items=[demoP];
+  else if(lv==='challenge')items=shuffle(['convert','convert','convert','bigger','bigger','cancel','cancel','cancel']).map(k=>k==='convert'?makeProblem('medium'):k==='bigger'?makeBigger():makeCancel());
+  else items=Array.from({length:8},()=>makeProblem(lv));
+  S={lv,items,i:0,clean:0,demo:!!demoP};showItem();
+}
+function topBar(){CK.bar(`<button class="link" data-act="menu">← Menu</button><span class="sp"><b>${S.demo?'Demo':L(S.lv).name}</b> · Problem ${S.i+1} of ${S.items.length} · Clean: ${S.clean}</span>`,100*S.i/S.items.length)}
+function showItem(){const p=S.items[S.i];p.at=p.from;p.phase=S.lv==='challenge'?(p.kind==='cancel'?'card':p.kind==='bigger'?'pick':'type'):'move';p.slip=false;p.msg=null;p.gap=null;p.card=null;topBar();render()}
+function ladderHTML(p){
+  return`<div class="lad" id="lad" role="group" aria-label="Metric ladder">${PRE.map((x,i)=>`<button class="rung${i===p.from?' from':''}${i===p.at?' at':''}" data-r="${i}"><b>${x[0]||p.b}</b><span>${x[0]?x[1]+' · '+x[2]:(BASES.find(q=>q[0]===p.b)[1])+' · base unit'}</span>${i===p.from?'<span class="mk">start</span>':''}</button>`).join('')}
+   <div class="marker" id="mk" tabindex="0" role="slider" aria-label="Marker" aria-valuemin="0" aria-valuemax="6" aria-valuenow="${p.at}" aria-valuetext="${uName(p.at,p.b)}">◆</div></div>`;
+}
+function stepsText(p){const n=p.at-p.from;if(!n)return'Move the marker to '+uName(p.to,p.b)+'.';const up=n<0,k=Math.abs(n);
+  return`${up?'Up':'Down'} ${k} step${k>1?'s':''} to a ${up?'bigger':'smaller'} unit, so the number gets ${up?'smaller':'bigger'}. The decimal point hops ${k} place${k>1?'s':''} ${up?'left':'right'}.`}
+function render(){
+  const p=S.items[S.i];
+  if(p.kind==='bigger')return renderBigger(p);
+  if(p.kind==='cancel'&&p.phase==='card')return renderCancel(p);
+  const showLad=S.lv!=='challenge';
+  const fb=p.msg?`<div class="fb ${p.msg[0]}" role="alert"><span class="t">${p.msg[1]}</span>${p.msg[2]}</div>`:'';
+  let side=`<div class="num">${esc(p.v)} <span class="u">${uName(p.from,p.b)}</span></div>`;
+  if(p.phase==='move')side+=`<div class="fb info" id="steps">${stepsText(p)}</div>`;
+  if(p.phase==='decimal'||(p.phase==='done'&&S.lv==='easy')){const dr=digitRow(p.v,p.k);
+    side+=`<div class="fb info">${stepsText(p)}</div><p style="margin:10px 0 0;font-weight:700">Tap where the decimal point goes.${dr.zl||dr.zr?' <span style="font-weight:400;color:var(--soft)">Grey zeros were added for you.</span>':''}</p>
+    <div class="digits" id="digits">${Array.from({length:dr.digits.length+1},(_,g)=>`${g?`<span class="dg${g<=dr.zl||g>dr.digits.length-dr.zr?' z':''}">${dr.digits[g-1]}</span>`:''}<button class="gap${g===dr.oldGap?' old':''}${p.gap===g?(g===dr.newGap?' new':' wrong'):''}" data-g="${g}" aria-label="Put the decimal point after ${g} digit${g===1?'':'s'}"${p.phase==='done'?' disabled':''}></button>`).join('')}</div>`}
+  if(p.phase==='type'||(p.phase==='done'&&S.lv!=='easy')){side+=`${showLad?`<div class="fb info">${stepsText(p)}</div>`:''}<p style="margin:10px 0 6px;font-weight:700">${esc(p.v)} ${uName(p.from,p.b)} = ? ${uName(p.to,p.b)}</p>
+    <input class="ans mono" id="ans" inputmode="decimal" autocomplete="off" placeholder="your answer" aria-label="Answer in ${uName(p.to,p.b)}"${p.phase==='done'?' disabled':''}>
+    <div class="row"><button class="btn main" data-act="check"${p.phase==='done'?' disabled':''}>Check</button><button class="btn" data-act="reveal"${p.phase==='done'?' disabled':''}>Show answer</button></div>`}
+  if(p.phase==='done')side+=`<div class="num" style="color:var(--ok)">= ${esc(p.ans)} <span class="u">${uName(p.to,p.b)}</span></div>`;
+  app.innerHTML=`<div class="card"><p class="q">Change <b class="mono">${esc(p.v)} ${uName(p.from,p.b)}</b> into <b class="mono">${uName(p.to,p.b)}</b>.</p>
+   ${p.kind==='cancel'?cancelDone(p):''}
+   <div class="wrap">${showLad?`<div class="stage" style="flex:1 1 230px;max-width:320px">${ladderHTML(p)}</div>`:''}<div class="side">${side}</div></div>
+   <div id="fb">${fb}</div></div><div id="nx"></div>`;
+  if(showLad)wireLadder(p);
+  const a=CK.$('ans');if(a&&p.phase==='type'){if(!CK.demo.running())a.focus({preventScroll:true});a.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();check()}})}
+  if(p.phase==='done'&&!S.demo)nextBtn();
+}
+function cancelDone(p){const c=p.cards.find(c=>c.ok);const fu=uName(p.from,p.b);
+  return`<div class="stage" style="margin-bottom:10px"><div class="eq"><span>${esc(p.v)} <b class="ux">${fu}</b></span><span>×</span><span class="frac">${c.t.replace(fu,`<b class="ux">${fu}</b>`)}<i>${c.bt.replace(fu,`<b class="ux">${fu}</b>`)}</i></span><span>=</span><span>? ${uName(p.to,p.b)}</span></div><p class="cap">The ${fu} cancel. Now work out the number.</p></div>`}
+function placeMarker(p){const lad=CK.$('lad'),mk=CK.$('mk');if(!lad||!mk)return;const r=lad.querySelector(`[data-r="${p.at}"]`);mk.style.top=(r.offsetTop+(r.offsetHeight-40)/2)+'px'}
+function wireLadder(p){
+  placeMarker(p);addEventListener('resize',()=>placeMarker(p),{once:true});
+  const lad=CK.$('lad'),mk=CK.$('mk');
+  lad.querySelectorAll('[data-r]').forEach(b=>b.addEventListener('click',()=>moveTo(+b.dataset.r)));
+  mk.addEventListener('keydown',e=>{if(e.key==='ArrowUp'){e.preventDefault();moveTo(p.at-1,true)}if(e.key==='ArrowDown'){e.preventDefault();moveTo(p.at+1,true)}});
+  mk.addEventListener('pointerdown',e=>{if(CK.demo.blocked(e))return;e.preventDefault();mk.setPointerCapture(e.pointerId);mk.style.transition='none';
+    const rungs=[...lad.querySelectorAll('[data-r]')];
+    const mv=ev=>{const y=ev.clientY-lad.getBoundingClientRect().top;mk.style.top=Math.max(0,Math.min(lad.offsetHeight-40,y-20))+'px';
+      let best=0,bd=1e9;rungs.forEach((r,i)=>{const c=r.offsetTop+r.offsetHeight/2,dd=Math.abs(c-y);if(dd<bd){bd=dd;best=i}});
+      if(best!==p.at){p.at=best;rungs.forEach((r,i)=>r.classList.toggle('at',i===best));const st=CK.$('steps');if(st)st.textContent=stepsText(p)}};
+    const up=()=>{mk.removeEventListener('pointermove',mv);mk.removeEventListener('pointerup',up);mk.style.transition='';moveTo(p.at)};
+    mk.addEventListener('pointermove',mv);mk.addEventListener('pointerup',up)});
+}
+function moveTo(i,keep){
+  const p=S.items[S.i];if(i<0||i>6)return;p.at=i;
+  if(p.phase==='move'&&i===p.to){p.phase=S.lv==='easy'?'decimal':'type'}
+  render();if(keep){const m=CK.$('mk');if(m)m.focus()}
+}
+function tapGap(g){
+  const p=S.items[S.i];if(p.phase!=='decimal')return;const dr=digitRow(p.v,p.k);p.gap=g;
+  if(g===dr.newGap)return finish(true);
+  p.slip=true;const k=Math.abs(p.k),up=p.k<0;
+  p.msg=['bad','Not quite.',`You moved ${up?'up':'down'} ${k} step${k>1?'s':''}, so the decimal point hops ${k} place${k>1?'s':''} ${up?'left':'right'} from where it is now (the grey dot).`];render();
+}
+function check(){
+  const p=S.items[S.i];if(p.phase!=='type')return;const a=CK.$('ans'),v=normNum(a.value);
+  if(v===null){CK.$('fb').innerHTML='<div class="fb info">Type a number, like 2.5 or 0.035.</div>';return}
+  if(v===p.ans)return finish(true);
+  p.slip=true;p.tries=(p.tries||0)+1;const k=Math.abs(p.k),up=p.k<0;let why;
+  if(v===shiftDec(p.v,-p.k))why=`You moved the decimal the wrong way. ${up?'Up to a bigger unit, so the number gets smaller: move it left.':'Down to a smaller unit, so the number gets bigger: move it right.'}`;
+  else if([1,2,-1,-2].some(e=>shiftDec(p.ans,e)===v))why=`Count the steps again: ${uName(p.from,p.b)} to ${uName(p.to,p.b)} is ${k} step${k>1?'s':''} ${up?'up':'down'}, so the decimal point moves ${k} place${k>1?'s':''} ${up?'left':'right'}.`;
+  else why='Keep the same digits and move the decimal point, one place per step.';
+  if(p.tries>=2)return finish(false,why);
+  a.classList.add('bad');CK.$('fb').innerHTML=`<div class="fb bad" role="alert"><span class="t">Not quite.</span>${esc(why)} Try once more.</div>`;
+}
+function finish(ok,why){
+  const p=S.items[S.i];p.phase='done';const clean=ok&&!p.slip;if(clean)S.clean++;
+  p.msg=ok?['ok','Correct.',`${esc(p.v)} ${uName(p.from,p.b)} = ${esc(p.ans)} ${uName(p.to,p.b)}.${clean?' <b>Clean!</b>':' Not clean this time: there was a mistake first.'}`]:['bad',why?'Not quite. '+esc(why):'Here is the answer.',`${esc(p.v)} ${uName(p.from,p.b)} = ${esc(p.ans)} ${uName(p.to,p.b)}.`];
+  topBar();render();
+}
+function renderBigger(p){
+  const A=`${esc(p.A.v)} ${uName(p.A.i,p.b)}`,B=`${esc(p.B.v)} ${uName(p.B.i,p.b)}`;
+  const opts=[['A',A],['B',B],['E','They are equal']];
+  app.innerHTML=`<div class="card"><span class="tag">Which is bigger?</span><p class="q">Which amount is bigger?</p>
+   <div class="choices two">${opts.map(([k,t])=>`<button class="ch mono${p.picked&&p.picked.includes(k)?(k===p.right()?' right':' wrong'):''}" data-big="${k}"${p.phase==='done'?' disabled':''}>${t}</button>`).join('')}</div>
+   <div id="fb">${p.msg?`<div class="fb ${p.msg[0]}" role="alert"><span class="t">${p.msg[1]}</span>${p.msg[2]}</div>`:''}</div></div><div id="nx"></div>`;
+  if(p.phase==='done'&&!S.demo)nextBtn();
+}
+function pickBigger(k){
+  const p=S.items[S.i];if(p.phase==='done')return;p.right=p.right||(()=>p.cmp>0?'A':p.cmp<0?'B':'E');p.picked=p.picked||[];if(p.picked.includes(k))return;p.picked.push(k);
+  const bu=p.b,expl=`Change both to ${bu}: ${esc(p.A.v)} ${uName(p.A.i,bu)} = ${esc(p.aBase)} ${bu}, and ${esc(p.B.v)} ${uName(p.B.i,bu)} = ${esc(p.bBase)} ${bu}.`;
+  if(k===p.right()){p.phase='done';const clean=p.picked.length===1;if(clean)S.clean++;p.msg=['ok','Correct.',expl+(clean?' <b>Clean!</b>':'')];topBar()}
+  else{p.slip=true;p.msg=['bad','Not quite.','Change both amounts to the same unit first, then compare.']}
+  renderBigger(p);
+}
+function renderCancel(p){
+  const fu=uName(p.from,p.b);if(!p.order)p.order=shuffle(p.cards.map((_,i)=>i));
+  app.innerHTML=`<div class="card"><span class="tag">Cancel the units</span><p class="q">Change <b class="mono">${esc(p.v)} ${fu}</b> into <b class="mono">${uName(p.to,p.b)}</b>. Pick the card that cancels ${fu}.</p>
+   <div class="stage"><div class="eq"><span>${esc(p.v)} <b>${fu}</b></span><span>×</span><span class="frac slot" id="slot">${p.card!=null?'':'?'}</span><span>=</span><span>? ${uName(p.to,p.b)}</span></div><p class="cap">Drag a card into the box, or tap it.</p></div>
+   <div class="cards" style="margin-top:10px">${p.order.map(i=>{const c=p.cards[i];return`<button class="frac" data-card="${i}">${esc(c.t)}<i>${esc(c.bt)}</i></button>`}).join('')}</div>
+   <div id="fb">${p.msg?`<div class="fb ${p.msg[0]}" role="alert"><span class="t">${p.msg[1]}</span>${p.msg[2]}</div>`:''}</div></div><div id="nx"></div>`;
+  app.querySelectorAll('[data-card]').forEach(b=>CK.drag(b,{onTap:()=>pickCard(+b.dataset.card),onDrop:t=>{if(t&&t.closest('#slot'))pickCard(+b.dataset.card)}}));
+}
+function pickCard(i){
+  const p=S.items[S.i];if(p.phase!=='card')return;const c=p.cards[i];
+  if(c.ok){p.phase='type';p.msg=null;return render()}
+  p.slip=true;p.msg=['bad','Not quite.',esc(c.why)];renderCancel(p);
+}
+function nextBtn(){const last=S.i>=S.items.length-1;CK.$('nx').innerHTML=`<button class="btn main" data-act="next">${last?'See results':'Next problem'}</button>`;CK.$('nx').querySelector('button').focus({preventScroll:true})}
+function results(){
+  const k='best_'+S.lv;let nb=false;if(ST.get(k)==null||S.clean>ST.get(k)){ST.set(k,S.clean);nb=true}
+  const li=LEVELS.findIndex(l=>l.id===S.lv),up=S.clean>=6&&li<2;
+  CK.bar(`<button class="link" data-act="menu">← Menu</button><span class="sp"><b>${L(S.lv).name}</b> · done</span>`,100);
+  app.innerHTML=`<div class="card"><span class="tag">${L(S.lv).name} round</span><div class="big2 mono">${S.clean}<span style="font-size:22px;color:var(--soft)"> of 8 clean</span></div>
+   <p class="lead" style="margin:6px 0 12px">${nb?'<b style="color:var(--ok)">New best!</b> ':''}A clean problem is right on the first try.</p>
+   ${up?`<div class="fb ok"><span class="t">Ready for ${LEVELS[li+1].name}.</span>You had 6 or more clean.</div><button class="btn main" data-up="${LEVELS[li+1].id}">Play ${LEVELS[li+1].name}</button>`:''}
+   <button class="btn ${up?'':'main'}" data-act="play">Play again</button><button class="btn" data-act="menu">Menu</button></div>`;
+}
+function act(a){
+  if(a==='menu'){CK.demo.stop();return menu()}
+  if(a==='play')return startRound();
+  if(a==='demo')return demo();
+  if(!S)return;const p=S.items[S.i];
+  if(a==='check')return check();
+  if(a==='reveal'){if(p.phase==='type'){p.slip=true;finish(false)}return}
+  if(a==='next'){if(S.i<S.items.length-1){S.i++;return showItem()}return results()}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.lvl){lvl=b.dataset.lvl;ST.set('lvl',lvl);return menu()}
+  if(b.dataset.up){lvl=b.dataset.up;ST.set('lvl',lvl);return startRound()}
+  if(b.dataset.g!==undefined)return tapGap(+b.dataset.g);
+  if(b.dataset.big)return pickBigger(b.dataset.big);
+  if(b.dataset.act)act(b.dataset.act)});
+/* ---------- demo: 250 cm to m ---------- */
+function demo(){
+  startRound({kind:'convert',b:'m',from:5,to:3,v:'250',k:-2,ans:shiftDec('250',-2)});
+  CK.demo.start({total:5,onStop:menu,onAgain:demo,onPlay:()=>{lvl='easy';ST.set('lvl','easy');startRound()},script:async d=>{
+    await d.say('Change 250 cm into m. The marker starts at c (centi).',CK.$('mk'));
+    await d.say('Meters are the base unit, 2 steps up. Drag the marker up one step at a time.',app.querySelector('[data-r="3"]'));
+    await d.click(app.querySelector('[data-r="4"]'));
+    await d.click(app.querySelector('[data-r="3"]'));
+    await d.say('Up 2 steps to a bigger unit, so the number gets smaller. The decimal point hops 2 places left.',app.querySelector('.fb.info'));
+    const dr=digitRow('250',-2);
+    await d.say('The grey dot is where the decimal point is now: after 250. Hop 2 places left.',CK.$('digits'));
+    await d.click(app.querySelector(`[data-g="${dr.newGap}"]`));
+    await d.say('250 cm = 2.5 m. The zero at the end is not needed.',CK.$('fb'));
+    return 'That\'s how to play! A demo never counts toward your score.';
+  }});
+}
+menu();
+}
+</script>
+</body>
+</html>
