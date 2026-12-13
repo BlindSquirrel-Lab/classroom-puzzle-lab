@@ -208,6 +208,7 @@ main:focus { outline: none; }
   text-transform: uppercase;
 }
 .wg-tile.filled { border-color: var(--border); }
+.wg-enter { border: 3px solid var(--correct); }
 .wg-tile.correct { background: var(--correct); border-color: var(--correct); color: var(--tile-text); }
 .wg-tile.present { background: var(--present); border-color: var(--present); color: var(--present-text); }
 .wg-tile.absent  { background: var(--absent);  border-color: var(--absent);  color: var(--tile-text); }

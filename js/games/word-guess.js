@@ -72,6 +72,7 @@
     var hintBox = el("div", { class: "wg-hint", hidden: true });
     var message = el("div", { class: "message", role: "status", "aria-live": "polite" });
     var triesNote = el("p", { class: "how-to" });
+    var enterBtn = el("button", { type: "button", class: "btn wg-enter", text: "Enter", "aria-label": "Enter: check my guess", onclick: function () { press("ENTER"); } });
     var hintBtn = el("button", { type: "button", class: "btn", onclick: giveHint });
     // Present mode (teacher at the board): a button to show the word.
     var revealBtn = el("button", { type: "button", class: "btn", text: "Show the word", hidden: !PuzzleLab.presenting(), onclick: function () {
@@ -97,7 +98,7 @@
     // Two columns on wide screens (board left, keyboard right) so it fits a Chromebook without scrolling.
     var layout = el("div", { class: "wg-layout" }, [
       el("div", { class: "wg-main" }, [board, legend]),
-      el("div", { class: "wg-side" }, [triesNote, message, hintBox, el("div", { class: "button-row" }, [hintBtn, revealBtn, newBtn]), keyboard])
+      el("div", { class: "wg-side" }, [triesNote, message, hintBox, el("div", { class: "button-row" }, [enterBtn, hintBtn, revealBtn, newBtn]), keyboard])
     ]);
     root.appendChild(layout);
 
@@ -220,6 +221,7 @@
     }
 
     function updateHintButton() {
+      enterBtn.disabled = done;
       hintBtn.hidden = !rules.hints;
       hintBtn.textContent = !clueShown && answer.hint ? "Show clue" : "Reveal a letter";
       hintBtn.disabled = done || ((clueShown || !answer.hint) && unknownCount() <= 1);
