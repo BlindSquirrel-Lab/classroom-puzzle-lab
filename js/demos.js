@@ -520,4 +520,128 @@
     await d.say("Change my words lets you try different words in the same story. New story gives you a different one.", d.button("Change my words"));
     return "That's Silly Stories! Medium adds plural nouns, places, numbers and -ing verbs. Intermediate and Challenge add even more kinds of words.";
   });
+  // ---------- 4th grade math games (added 2026-12-13) ----------
+  var MK = window.MathKit;
+  function msg(d) { return d.$(".message"); }
+
+  // ---------- Area Model Builder ----------
+  Demo.register("area-model", async function (d) {
+    var p = d.peek();
+    await d.say("Area Model Builder: multiply " + MK.fmt(p.a) + " × " + MK.fmt(p.b) + " by splitting it into easy parts.", d.$(".mk-problem"));
+    await d.say("The top number is split by place value: " + p.top.map(MK.fmt).join(" + ") + ". Each part gets its own box.", d.$(".am-grid"));
+    var ins = d.$$(".am-in"), k = 0;
+    for (var r = 0; r < p.side.length; r++) for (var c = 0; c < p.top.length; c++) {
+      var a = p.top[c], b = p.side[r];
+      await d.say("This box is " + MK.fmt(a) + " × " + MK.fmt(b) + " = " + MK.fmt(a * b) + ".", ins[k]);
+      await d.typeInto(ins[k], String(a * b));
+      k++;
+    }
+    await d.say("Now add the boxes together to get the answer.", d.$(".mk-total"));
+    await d.typeInto(d.$(".mk-total"), String(p.answer));
+    await d.click(d.button("Check"));
+    await d.say(msg(d).textContent, msg(d));
+    await d.say("Stuck? Wrong boxes get a hint, and Show me fills in the answer.");
+    return "That's Area Model Builder! Get 4 of 5 problems clean to win. Medium, Challenge and Expert use bigger numbers.";
+  });
+
+  // ---------- Rectangle Cutter ----------
+  Demo.register("rect-cutter", async function (d) {
+    var p = d.peek();
+    await d.say("Rectangle Cutter: find the area of this " + p.w + " by " + p.h + " rectangle by cutting it into easy pieces.", d.$(".rc-pic"));
+    var tens = Math.floor(p.w / 10) * 10;
+    if (tens > 0 && tens < p.w && tens !== p.cutX) {
+      await d.say("Cutting at a ten makes the math easier. Drag the dashed line, or type where to cut.", d.$(".rc-cut-in"));
+      await d.typeInto(d.$(".rc-cut-in"), String(tens));
+      await d.wait(600);
+    } else {
+      await d.say("The dashed line cuts it into pieces. Drag the line, or type where to cut.", d.$(".rc-cut-in"));
+    }
+    var ins = d.$$(".rc-in");
+    for (var i = 0; i < ins.length; i++) {
+      var w = ins[i].dataset.w, h = ins[i].dataset.h;
+      await d.say("Piece " + "ABCD"[i] + " is " + w + " × " + h + " = " + MK.fmt(w * h) + ".", ins[i]);
+      await d.typeInto(ins[i], String(w * h));
+    }
+    await d.say("Add the pieces to get the whole rectangle's area.", d.$(".mk-total"));
+    await d.typeInto(d.$(".mk-total"), String(p.w * p.h));
+    await d.click(d.button("Check"));
+    await d.say(msg(d).textContent, msg(d));
+    return "That's Rectangle Cutter! Medium cuts both ways. Expert works backward from the areas to find the sides.";
+  });
+
+  // ---------- Missing Digit Detective ----------
+  Demo.register("missing-digit", async function (d) {
+    var p = d.peek(), want = [];
+    p.strs.forEach(function (s, i) { for (var j = 0; j < s.length; j++) if (p.hidden.some(function (h) { return h[0] === i && h[1] === j; })) want.push(s[j]); });
+    await d.say("Missing Digit Detective: some digits are hiding. Find them so the math is true.", d.$(".md-board"));
+    await d.say("Tip: start with the ones place. It's the easiest clue.");
+    var boxes = d.$$(".md-box");
+    for (var i = 0; i < boxes.length; i++) {
+      await d.point(boxes[i]);
+      await d.typeInto(boxes[i], want[i]);
+    }
+    await d.say("Every box has a digit. Press Check.", d.button("Check"));
+    await d.click(d.button("Check"));
+    await d.say(msg(d).textContent, msg(d));
+    await d.say("Hint fills in one digit if you're stuck. Show me fills in all of them.");
+    return "That's Missing Digit Detective! Crack 4 of 5 cleanly to win. Harder levels hide more digits and add division.";
+  });
+
+  // ---------- Estimate and Check ----------
+  Demo.register("estimate-check", async function (d) {
+    var p = d.peek();
+    await d.say("Estimate and Check: first guess about how big " + MK.fmt(p.a) + " " + p.op + " " + MK.fmt(p.b) + " is.", d.$(".mk-problem"));
+    var best = byText(d.$$(".ec-choice"), "about " + MK.fmt(p.best));
+    await d.say("Round the numbers to make it easy. The best estimate is about " + MK.fmt(p.best) + ".", best);
+    await d.click(best);
+    await d.say(msg(d).textContent, msg(d));
+    await d.say("Step 2: work out the exact answer.", d.$(".mk-total"));
+    await d.typeInto(d.$(".mk-total"), String(p.answer));
+    await d.click(d.button("Check"));
+    await d.say(msg(d).textContent, msg(d));
+    return "That's Estimate and Check! You get a point for a good estimate and a point for the exact answer.";
+  });
+
+  // ---------- Fraction Line-Up ----------
+  Demo.register("fraction-lineup", async function (d) {
+    var p = d.peek();
+    await d.say("Fraction Line-Up: put each fraction card where it belongs on the number line.", d.$(".fl2-tray"));
+    await d.say("Use 0, 1/2 and 1 as landmarks. Is the fraction more or less than one half?", d.$(".fl2-line"));
+    for (var i = 0; i < p.cards.length; i++) {
+      var c = p.cards[i], card = byText(d.$$(".fl2-card"), c.label);
+      if (!card) continue;
+      await d.say("Tap " + c.label + ", then tap its spot on the line." + (c.value < 0.5 ? " It's less than 1/2." : c.value > 0.5 ? " It's more than 1/2." : ""), card);
+      await d.click(card, 400);
+      var svgEl = d.$(".fl2-svg"), r = svgEl.getBoundingClientRect();
+      var x = r.left + (36 + 568 * c.value / p.max) * r.width / 640, y = r.top + r.height * 0.65;
+      await d.point(svgEl);
+      svgEl.dispatchEvent(new MouseEvent("click", { clientX: x, clientY: y, bubbles: true }));
+      await d.wait(500);
+    }
+    await d.say("You can drag a card to move it. When they're all placed, press Check.", d.button("Check"));
+    await d.click(d.button("Check"));
+    await d.say(msg(d).textContent, msg(d));
+    return "That's Fraction Line-Up! Medium mixes the denominators. Challenge goes up to 2, with mixed numbers and decimals.";
+  });
+
+  // ---------- Place Value Vault ----------
+  Demo.register("place-value-vault", async function (d) {
+    var p = d.peek();
+    await d.say("Place Value Vault: some dials of this number are hidden. Read the clues to set them.", d.$(".pv-dials"));
+    var dials = d.$$(".pv-in");
+    var hid = p.exps.filter(function (e) { return p.hidden.indexOf(e) !== -1; });
+    for (var i = 0; i < dials.length; i++) {
+      await d.say("Find the clue about the " + dials[i].getAttribute("aria-label").replace(" digit", "") + " place.", d.$(".pv-clues"));
+      await d.typeInto(dials[i], String(p.digs[hid[i]]));
+    }
+    await d.click(d.button("Try the lock"));
+    await d.say(msg(d).textContent, msg(d));
+    var v = 0; p.exps.forEach(function (e) { v += p.digs[e] * Math.pow(10, e); });
+    var step = Math.pow(10, p.roundE), rounded = Math.round(v / step) * step;
+    await d.say("Look at the digit to the right of the rounding place. 5 or more rounds up.", d.$(".mk-total"));
+    await d.typeInto(d.$(".mk-total"), String(rounded));
+    await d.click(d.button("Open the vault"));
+    await d.say(msg(d).textContent, msg(d));
+    return "That's Place Value Vault! Open 4 of 5 vaults cleanly to win. Challenge adds decimals and fractions.";
+  });
 })();
