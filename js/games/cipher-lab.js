@@ -125,8 +125,34 @@
     var used = {};
 
     root.appendChild(el("p", { class: "how-to", text: "Crack the secret message! Use the code key to turn each code letter back into a real letter." }));
-    var levels = PuzzleLab.levelPicker("cipher-lab", levelInfo, function (lv) { esl = lv === "esl"; level = esl ? "easy" : lv; mode = "crack"; used = {}; drawModeRow(); newMessage(); });
+    var levels = PuzzleLab.levelPicker("cipher-lab", levelInfo, function (lv) { esl = lv === "esl"; level = esl ? "easy" : lv; mode = "crack"; used = {}; fillWordMenu(); drawModeRow(); newMessage(); });
     root.appendChild(levels);
+
+    // Words menu: the secret messages, or a word pack (ESL packs at the ESL
+    // level, grade packs at the other levels). A pack word's meaning is the clue.
+    var kit = window.WordKit, wordChoice = "";
+    var wordSel = el("select", { id: "cl-words", onchange: function () {
+      if (attempted && !solved) levels.mastery.result(false);
+      wordChoice = wordSel.value; used = {}; newMessage();
+    } });
+    var wordWrap = el("div", { class: "select-wrap" }, [el("label", { class: "label", for: "cl-words", text: "Words:" }), wordSel]);
+    root.appendChild(wordWrap);
+    function wordPacks() { return kit ? (esl ? kit.esl : kit.grades) : []; }
+    function fillWordMenu() {
+      wordSel.innerHTML = "";
+      wordSel.appendChild(el("option", { value: "", text: esl ? "ESL messages" : "Secret messages" }));
+      wordPacks().forEach(function (pk) { wordSel.appendChild(el("option", { value: pk.id, text: pk.name + " words" })); });
+      if (!wordPacks().some(function (pk) { return pk.id === wordChoice; })) wordChoice = "";
+      wordSel.value = wordChoice;
+      wordWrap.hidden = !kit;
+    }
+    function packMessages(id) {
+      var pk = wordPacks().filter(function (x) { return x.id === id; })[0];
+      if (!pk) return [];
+      return pk.words.filter(function (w) { return /^[a-z]+( [a-z]+)*$/i.test(w.term) && w.term.length <= 24; })
+        .map(function (w) { return { text: w.term.toUpperCase(), clue: w.meaning }; });
+    }
+    fillWordMenu();
 
     var codeRow = el("div", { class: "button-row cl-codes", role: "group", "aria-label": "Code" });
     var codeButtons = {};
@@ -427,6 +453,7 @@
 
     // ---------- Messages ----------
     function pool() {
+      if (wordChoice) { var words = packMessages(wordChoice); if (words.length) return words; }
       if (esl) return ((window.ESL_CONTENT && window.ESL_CONTENT.cipher) || BUILT_IN.easy).map(function (m) { return { text: m[0], clue: m[1] }; });
       var mine = PuzzleLab.forLevel(cfg.messages || [], level).map(function (m) { return { text: m.text, clue: m.clue }; });
       var built = BUILT_IN[level].map(function (m) { return typeof m === "string" ? { text: m, clue: "" } : { text: m[0], clue: m[1] }; });
