@@ -11,6 +11,9 @@
 //   Challenge     - adds a made-up name, exclamation, -er and -est words. 12 blanks.
 //   ESL           - same as Easy, with everyday stories (content/esl-content.js).
 // Blanks that are not asked keep the story's own word.
+// Word bank menu (Easy, Medium, ESL): silly words, or nouns, verbs,
+// adjectives and adverbs from a word pack (content/word-packs.js). Other
+// blank types (plural, place, number ...) keep the silly words.
 (function () {
   var el = PuzzleLab.el;
   var LEVELS = ["easy", "medium", "intermediate", "challenge"];
@@ -125,11 +128,43 @@
     var speech = window.speechSynthesis && window.SpeechSynthesisUtterance && pack.settings.sound !== "never";
 
     root.appendChild(el("p", { class: "how-to", text: "Type a word for each blank. Don't peek at the story! When you're done, press Show my story to see what you made." }));
-    var levels = PuzzleLab.levelPicker("silly-stories", levelInfo, function (lv) { esl = lv === "esl"; level = esl ? "easy" : lv; themeChoice = ""; newStory(); });
+    var levels = PuzzleLab.levelPicker("silly-stories", levelInfo, function (lv) { esl = lv === "esl"; level = esl ? "easy" : lv; themeChoice = ""; fillBankMenu(); newStory(); });
     root.appendChild(levels);
+
+    var kit = window.WordKit, bankChoice = "";
+    var bankSel = el("select", { id: "ss-bank", onchange: function () {
+      bankChoice = bankSel.value;
+      if (!story) return;
+      var vals = inputs.map(function (i) { return i.value; });
+      showForm(null);
+      inputs.forEach(function (i, k) { i.value = vals[k] || ""; });
+    } });
+    var bankWrap = el("div", { class: "select-wrap" }, [el("label", { class: "label", for: "ss-bank", text: "Word bank:" }), bankSel]);
+    function bankFamily() { return kit ? (esl ? kit.esl : kit.grades) : []; }
+    function fillBankMenu() {
+      bankSel.innerHTML = "";
+      bankSel.appendChild(el("option", { value: "", text: "Silly words" }));
+      bankFamily().forEach(function (pk) { bankSel.appendChild(el("option", { value: pk.id, text: pk.name + " words" })); });
+      if (!bankFamily().some(function (pk) { return pk.id === bankChoice; })) bankChoice = "";
+      bankSel.value = bankChoice;
+      bankWrap.hidden = !kit || RULES[level].bank === "none";
+    }
+    // Word bank for one blank: pack words of that part of speech, or the silly words.
+    function bankWords(type, t) {
+      var pk = bankChoice && bankFamily().filter(function (x) { return x.id === bankChoice; })[0];
+      if (pk && ["noun", "verb", "adjective", "adverb"].indexOf(type) !== -1) {
+        var list = pk.words.filter(function (w) { return /^[a-z]+$/i.test(w.term) && (w.pos || "").split(",").indexOf(type) !== -1; })
+          .map(function (w) { return w.term; });
+        if (list.length >= 6) return list;
+        return list.concat(t.bank);
+      }
+      return t.bank;
+    }
 
     var themeSel = el("select", { id: "ss-theme", onchange: function () { themeChoice = themeSel.value; newStory(); } });
     root.appendChild(el("div", { class: "select-wrap" }, [el("label", { class: "label", for: "ss-theme", text: "Stories about:" }), themeSel]));
+    root.appendChild(bankWrap);
+    fillBankMenu();
     var empty = el("p", { class: "empty-note", hidden: true });
     var holder = el("div", { class: "ss-area" });
     root.appendChild(empty);
@@ -192,9 +227,10 @@
           var bank = el("div", { class: "ss-bank", role: "group", "aria-label": "Word bank for " + t.name, hidden: rule.bank === "button" });
           // Never offer the story's own word for this blank: that would make too much sense.
           var given = (b.given || "").toLowerCase();
-          PuzzleLab.shuffle(t.bank.filter(function (w) { return w.toLowerCase() !== given; })).slice(0, 6).forEach(function (w) {
+          PuzzleLab.shuffle(bankWords(b.type, t).filter(function (w) { return w.toLowerCase() !== given; })).slice(0, 6).forEach(function (w) {
             bank.appendChild(el("button", { type: "button", class: "btn ss-chip", text: w, onclick: function () {
-              input.value = w; input.classList.remove("ss-missing"); input.focus();
+              // A word bank word is spelled right and the right type, so the check skips it.
+              input.value = w; input.kept = w; clearIssue(input); input.focus();
             } }));
           });
           bankRows.push(bank);
