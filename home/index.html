@@ -46,6 +46,7 @@
     .games li:nth-child(4n+3) a { border-top-color: var(--a3); }
     .games li:nth-child(4n+4) a { border-top-color: var(--a4); }
     .games a:hover { border-color: var(--text-soft); }
+    .games .card-pic { display: block; width: 100%; height: auto; margin-bottom: 8px; background: #fff; border-radius: 8px; border: 1px solid var(--surface-2); }
     .games strong { display: block; font-size: 1.05rem; }
     .games span { color: var(--text-soft); font-size: 0.85rem; }
     .about { margin: 40px auto 0; max-width: 640px; background: var(--surface); border-radius: 14px; padding: 18px 20px; text-align: left; font-size: 0.95rem; }
@@ -59,6 +60,12 @@
       main { padding-top: 32px; }
       h1 { font-size: 1.9rem; }
       .play { display: block; padding: 16px 20px; }
+      /* Compact cards on phones: small picture on the left, words on the right */
+      .games { gap: 10px; }
+      .games a { display: grid; grid-template-columns: 112px 1fr; grid-template-areas: "pic title" "pic desc"; column-gap: 12px; row-gap: 2px; align-content: start; padding: 12px 14px; border-top-width: 6px; }
+      .games .card-pic { grid-area: pic; margin: 0; }
+      .games strong { grid-area: title; line-height: 1.2; }
+      .games span { grid-area: desc; line-height: 1.35; }
     }
   </style>
 </head>
@@ -68,52 +75,55 @@
     <p class="lead">Free word, logic, and math puzzles for students and teachers. No sign-up, no ads, no tracking.</p>
     <a class="play" href="puzzles/">Play the puzzles</a>
 
-    <!-- The game cards are filled in from the puzzle app itself (see the script
-         at the bottom), so a new game shows up here as soon as it is uploaded. -->
-    <ul class="games" id="games" aria-label="Games"></ul>
+    <ul class="games" aria-label="Games">
+      <li><a href="puzzles/#word-guess"><strong>Word Guess</strong><span>Find the hidden word</span></a></li>
+      <li><a href="puzzles/#category-match"><strong>Category Match</strong><span>Sort 16 words into 4 groups</span></a></li>
+      <li><a href="puzzles/#number-logic"><strong>Number Logic</strong><span>Number-grid puzzles</span></a></li>
+      <li><a href="puzzles/#fraction-lab"><strong>Fraction Lab</strong><span>Practice with fractions</span></a></li>
+      <li><a href="puzzles/#crossword"><strong>Crossword</strong><span>Fill in words from clues</span></a></li>
+      <li><a href="puzzles/#word-search"><strong>Word Search</strong><span>Find the hidden words</span></a></li>
+      <li><a href="puzzles/#cross-number"><strong>Cross-Number</strong><span>A crossword with math clues</span></a></li>
+      <li><a href="puzzles/#factor-drop"><strong>Factor Drop</strong><span>Falling blocks and factor pairs</span></a></li>
+      <li><a href="puzzles/#balance-mobiles"><strong>Balance Mobiles</strong><span>Find the weight of each shape</span></a></li>
+      <li><a href="puzzles/#fraction-mobiles"><strong>Fraction Mobiles</strong><span>Balance equivalent fractions</span></a></li>
+      <li><a href="puzzles/#cipher-lab"><strong>Cipher Lab</strong><span>Crack secret codes</span></a></li>
+      <li><a href="puzzles/#energy-motion"><strong>Energy into Motion</strong><span>Sub races and bumping balls</span></a></li>
+      <li><a href="puzzles/#shape-guide"><strong>3D Shape Field Guide</strong><span>Spin and unfold 3D shapes</span></a></li>
+      <li><a href="puzzles/#chain-reaction"><strong>Chain Reaction Machine</strong><span>Build a machine that passes energy along</span></a></li>
+      <li><a href="puzzles/#surface-area"><strong>Surface Area Workshop</strong><span>Add up the area of every face</span></a></li>
+      <li><a href="puzzles/#net-or-not"><strong>Net or Not?</strong><span>Will it fold into the shape?</span></a></li>
+      <li><a href="puzzles/#build-the-net"><strong>Build the Net</strong><span>Put the faces together to make a net</span></a></li>
+      <li><a href="puzzles/#shape-detective"><strong>Shape Detective</strong><span>Solve 3D shape riddles</span></a></li>
+      <li><a href="puzzles/#silly-stories"><strong>Silly Stories</strong><span>Fill in the blanks, then read your funny story</span></a></li>
+      <li><a href="puzzles/#fraction-lineup"><strong>Fraction Line-Up</strong><span>Fractions on a number line</span></a></li>
+      <li><a href="puzzles/#place-value-vault"><strong>Place Value Vault</strong><span>Crack the code with place value</span></a></li>
+      <li><a href="puzzles/#area-model"><strong>Area Model Builder</strong><span>Multiply big numbers with boxes</span></a></li>
+      <li><a href="puzzles/#rect-cutter"><strong>Rectangle Cutter</strong><span>Cut, multiply, add</span></a></li>
+      <li><a href="puzzles/#missing-digit"><strong>Missing Digit Detective</strong><span>Find the hidden digits</span></a></li>
+      <li><a href="puzzles/#estimate-check"><strong>Estimate and Check</strong><span>Does my answer make sense?</span></a></li>
+      <li><a href="puzzles/#sentence-builder"><strong>Sentence Builder</strong><span>Put the words in order</span></a></li>
+      <li><a href="puzzles/#listen-tap"><strong>Listen and Tap</strong><span>Hear a word, tap its picture</span></a></li>
+      <li><a href="puzzles/#fix-mistake"><strong>Fix the Mistake</strong><span>Find and fix the grammar mistake</span></a></li>
+      <li><a href="puzzles/#verb-tense"><strong>Verb Tense Sort</strong><span>Past, present or future?</span></a></li>
+      <li><a href="puzzles/#odd-one-out"><strong>Odd One Out</strong><span>Which word doesn't belong?</span></a></li>
+    </ul>
 
     <section class="about">
       <h2>For teachers</h2>
-      <p>Every game has Easy, Medium, and Challenge levels. Nothing a student does leaves their browser.</p>
+      <p>Every game has Easy, Medium, and Challenge levels. The word games also have an ESL level for English learners. Nothing a student does leaves their browser.</p>
       <p>Want to try your own word lists? Open the <a href="puzzles/teacher.html">Teacher page</a>.</p>
     </section>
   </main>
   <footer>Classroom Puzzle Lab</footer>
+  <!-- Card pictures come from the puzzle site, so they always match it. Bump ?v= when the puzzle site's stamp changes. -->
+  <script src="puzzles/js/card-pictures.js?v=2026-12-18b"></script>
   <script>
-    // Build the game cards from the puzzle app. Read puzzles/index.html, load the
-    // same game files it loads (the app is not started), then ask the app for its
-    // list of games. If anything fails, the page still has the Play button.
-    (function () {
-      var list = document.getElementById("games");
-      function load(src) {
-        return new Promise(function (ok, fail) {
-          var s = document.createElement("script");
-          s.src = src; s.onload = ok; s.onerror = fail;
-          document.body.appendChild(s);
-        });
-      }
-      function card(game) {
-        var li = document.createElement("li");
-        var a = document.createElement("a");
-        a.href = "puzzles/#" + game.id;
-        var t = document.createElement("strong"); t.textContent = game.title;
-        var d = document.createElement("span"); d.textContent = game.tagline || game.description || "";
-        a.appendChild(t); a.appendChild(d); li.appendChild(a);
-        return li;
-      }
-      fetch("puzzles/index.html", { cache: "no-cache" })
-        .then(function (r) { return r.text(); })
-        .then(function (html) {
-          var doc = new DOMParser().parseFromString(html, "text/html");
-          var srcs = Array.prototype.map.call(doc.querySelectorAll("script[src]"), function (s) { return s.getAttribute("src"); })
-            .filter(function (src) { return !/\/(theme|demo|demos)\.js/.test(src); });
-          return srcs.reduce(function (p, src) { return p.then(function () { return load("puzzles/" + src); }); }, Promise.resolve());
-        })
-        .then(function () {
-          window.PuzzleLab.listGames().forEach(function (g) { list.appendChild(card(g)); });
-        })
-        .catch(function () { list.hidden = true; });
-    })();
+    if (window.CardPictures) {
+      document.querySelectorAll(".games a").forEach(function (a) {
+        var pic = window.CardPictures.svg(a.getAttribute("href").split("#")[1]);
+        if (pic) a.insertAdjacentHTML("afterbegin", pic);
+      });
+    }
   </script>
 </body>
 </html>
