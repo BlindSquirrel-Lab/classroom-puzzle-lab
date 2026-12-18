@@ -6,6 +6,10 @@
 //   Medium    - group names hidden, 4 mistakes, "So close!" when one word is off.
 //   Challenge - group names hidden, 3 mistakes, no "So close!" help.
 //   ESL       - same help as Easy, with everyday English puzzles (content/esl-content.js).
+// Words menu: besides the puzzles above, a word pack (content/word-packs.js)
+// makes "parts of speech" puzzles: sort pack words into Nouns, Verbs,
+// Adjectives and Adverbs. Only words with one part of speech are used.
+// Packs have few adverbs, so that group comes from the short lists below.
 (function () {
   var el = PuzzleLab.el;
   var RULES = {
@@ -16,6 +20,45 @@
   };
   var lastPuzzle = 0;
 
+  var ADVERBS = {
+    easy: ["quickly", "slowly", "quietly", "loudly", "carefully", "happily", "sadly", "gently", "softly", "often", "always", "never", "neatly", "bravely"],
+    mid: ["suddenly", "eventually", "rarely", "frequently", "barely", "nearly", "finally", "honestly", "politely", "patiently", "eagerly", "briefly", "gradually", "recently"],
+    hard: ["reluctantly", "meticulously", "candidly", "inevitably", "ostensibly", "ironically", "vehemently", "scarcely", "notably", "subsequently", "tacitly", "arbitrarily", "succinctly", "begrudgingly"]
+  };
+  var EASY_PACKS = ["starter", "grade-4", "grade-5", "grade-6"], MID_PACKS = ["b1b2", "grade-7", "grade-8", "grade-9"];
+  var GROUP_NAMES = { noun: "Nouns", verb: "Verbs", adjective: "Adjectives" };
+
+  // Sort-by-part-of-speech puzzles from one word pack. family is the list of
+  // packs in its order, so a pack short on a part of speech borrows from its neighbors.
+  function speechPuzzles(packId, family, count) {
+    var at = family.map(function (p) { return p.id; }).indexOf(packId);
+    var order = family.map(function (p, i) { return { p: p, d: Math.abs(i - at) }; }).sort(function (a, b) { return a.d - b.d; }).map(function (x) { return x.p; });
+    var band = EASY_PACKS.indexOf(packId) !== -1 ? "easy" : MID_PACKS.indexOf(packId) !== -1 ? "mid" : "hard";
+    var pools = {};
+    Object.keys(GROUP_NAMES).forEach(function (pos) {
+      var list = [];
+      order.some(function (pk) {
+        pk.words.forEach(function (w) {
+          if (w.pos === pos && /^[a-z]{3,13}$/.test(w.term) && list.indexOf(w.term) === -1) list.push(w.term);
+        });
+        return list.length >= 8;   // borrow only when the pack is short
+      });
+      pools[pos] = PuzzleLab.shuffle(list);
+    });
+    pools.adverb = PuzzleLab.shuffle(ADVERBS[band].slice());
+    var name = family[at].name, out = [];
+    for (var n = 0; n < count; n++) {
+      var groups = [];
+      ["noun", "verb", "adjective", "adverb"].forEach(function (pos) {
+        var pool = pools[pos], take = [];
+        for (var k = 0; k < 4; k++) take.push(pool[(n * 4 + k) % pool.length]);
+        groups.push({ name: GROUP_NAMES[pos] || "Adverbs", words: take });
+      });
+      out.push({ title: name + ": parts of speech " + (n + 1), groups: groups });
+    }
+    return out;
+  }
+
   function mount(root, pack, levelInfo) {
     var allPuzzles = pack.categoryMatch.puzzles;
     var eslPuzzles = (window.ESL_CONTENT && window.ESL_CONTENT.categoryMatch) || [];
@@ -24,12 +67,29 @@
       return;
     }
 
-    var level = levelInfo.level, rules = RULES[level], puzzles = [];
+    var level = levelInfo.level, rules = RULES[level], puzzles = [], wordChoice = "", kit = window.WordKit;
     var puzzle, words, selected, solved, mistakes, done, guessed;
 
     root.appendChild(el("p", { class: "how-to", text: "Find 4 groups of 4 words that go together. Pick 4 words, then press Check." }));
-    var levels = PuzzleLab.levelPicker("category-match", levelInfo, function (lv) { level = lv; rules = RULES[lv]; lastPuzzle = 0; setupLevel(); });
+    var levels = PuzzleLab.levelPicker("category-match", levelInfo, function (lv) { level = lv; rules = RULES[lv]; lastPuzzle = 0; fillWordMenu(); setupLevel(); });
     root.appendChild(levels);
+
+    var wordSel = el("select", { id: "cm-words", onchange: function () {
+      if (!done && (mistakes > 0 || solved.length > 0)) levels.mastery.result(false);
+      wordChoice = wordSel.value; lastPuzzle = 0; setupLevel();
+    } });
+    var wordWrap = el("div", { class: "select-wrap" }, [el("label", { class: "label", for: "cm-words", text: "Words:" }), wordSel]);
+    root.appendChild(wordWrap);
+    function family() { return kit ? (level === "esl" ? kit.esl : kit.grades) : []; }
+    function fillWordMenu() {
+      wordSel.innerHTML = "";
+      wordSel.appendChild(el("option", { value: "", text: "Category puzzles" }));
+      family().forEach(function (pk) { wordSel.appendChild(el("option", { value: pk.id, text: pk.name + " words: parts of speech" })); });
+      if (!family().some(function (pk) { return pk.id === wordChoice; })) wordChoice = "";
+      wordSel.value = wordChoice;
+      wordWrap.hidden = !kit;
+    }
+    fillWordMenu();
 
     var picker = el("select", { id: "cm-picker", onchange: function () {
       // Leaving a puzzle partway through counts as a miss for mastery.
@@ -73,7 +133,8 @@
 
     // Pick the puzzles for this level and fill the puzzle menu.
     function setupLevel() {
-      puzzles = level === "esl" ? eslPuzzles : PuzzleLab.forLevel(allPuzzles, level);
+      puzzles = wordChoice ? speechPuzzles(wordChoice, family(), 6)
+        : level === "esl" ? eslPuzzles : PuzzleLab.forLevel(allPuzzles, level);
       picker.innerHTML = "";
       puzzles.forEach(function (p, i) { picker.appendChild(el("option", { value: String(i), text: p.title })); });
       pickerWrap.hidden = puzzles.length < 2;
