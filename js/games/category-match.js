@@ -5,9 +5,11 @@
 //   Easy      - the 4 group names are shown, 6 mistakes allowed.
 //   Medium    - group names hidden, 4 mistakes, "So close!" when one word is off.
 //   Challenge - group names hidden, 3 mistakes, no "So close!" help.
+//   ESL       - same help as Easy, with everyday English puzzles (content/esl-content.js).
 (function () {
   var el = PuzzleLab.el;
   var RULES = {
+    esl:       { mistakes: 6, showNames: true,  oneAway: true },
     easy:      { mistakes: 6, showNames: true,  oneAway: true },
     medium:    { mistakes: 4, showNames: false, oneAway: true },
     challenge: { mistakes: 3, showNames: false, oneAway: false }
@@ -16,7 +18,8 @@
 
   function mount(root, pack, levelInfo) {
     var allPuzzles = pack.categoryMatch.puzzles;
-    if (!allPuzzles.length) {
+    var eslPuzzles = (window.ESL_CONTENT && window.ESL_CONTENT.categoryMatch) || [];
+    if (!allPuzzles.length && !eslPuzzles.length) {
       root.appendChild(el("p", { class: "empty-note", text: "There are no category puzzles yet. Ask your teacher to add some to the content pack." }));
       return;
     }
@@ -70,7 +73,7 @@
 
     // Pick the puzzles for this level and fill the puzzle menu.
     function setupLevel() {
-      puzzles = PuzzleLab.forLevel(allPuzzles, level);
+      puzzles = level === "esl" ? eslPuzzles : PuzzleLab.forLevel(allPuzzles, level);
       picker.innerHTML = "";
       puzzles.forEach(function (p, i) { picker.appendChild(el("option", { value: String(i), text: p.title })); });
       pickerWrap.hidden = puzzles.length < 2;
@@ -208,6 +211,7 @@
 
   PuzzleLab.registerGame({
     id: "category-match",
+    esl: true,
     tagline: "Sort 16 words into 4 groups",
     settingsKey: "categoryMatch",
     defaultLevel: "medium",

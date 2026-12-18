@@ -45,9 +45,14 @@
   // ---------- Levels ----------
   // Most games have 3 levels. A game can list its own (for example
   // levels: ["easy", "medium", "intermediate", "challenge"]) when it registers.
-  var LEVEL_NAMES = { easy: "Easy", medium: "Medium", intermediate: "Intermediate", challenge: "Challenge", expert: "Expert" };
+  // Language games can add an "ESL" level (esl: true when they register). It sits to the
+  // left of Easy, uses English-learner words, and gives the same help as Easy.
+  var LEVEL_NAMES = { esl: "ESL", easy: "Easy", medium: "Medium", intermediate: "Intermediate", challenge: "Challenge", expert: "Expert" };
   var LEVEL_ORDER = ["easy", "medium", "challenge"];
-  function gameLevels(game) { return (game && game.levels) || LEVEL_ORDER; }
+  function gameLevels(game) {
+    var list = (game && game.levels) || LEVEL_ORDER;
+    return game && game.esl ? ["esl"].concat(list) : list;
+  }
   function findGame(id) { for (var i = 0; i < games.length; i++) if (games[i].id === id) return games[i]; return null; }
 
   function remembered(game) {
@@ -96,9 +101,13 @@
 
     // The hardest level shown (Challenge, or Expert in Factor Drop) has no level above it.
     function top() { var list = order(); return list[list.length - 1]; }
+    // The ESL level has no stars and no level-up offers.
+    function esl() { return state.level === "esl"; }
 
     function drawNote() {
       note.innerHTML = "";
+      box.hidden = esl();
+      if (esl()) return;
       if (state.level === top()) {
         note.appendChild(document.createTextNode("Wins in a row at " + LEVEL_NAMES[state.level] + ": " + state.wins + " "));
         note.appendChild(el("span", { class: "mastery-star earned", "aria-hidden": "true", text: "★" }));
@@ -140,6 +149,7 @@
       box: box,
       // Games call this when a round ends: won = true or false.
       result: function (won) {
+        if (esl()) return;
         if (won) { state.wins++; state.misses = 0; } else { state.misses++; state.wins = 0; }
         save(); drawNote();
         if (state.wins >= WINS_TO_MOVE_UP && state.level !== top()) offer("up");
@@ -180,14 +190,15 @@
     }
     all.forEach(function (key) {
       buttons[key] = el("button", {
-        type: "button", class: "btn",
+        type: "button", class: "btn" + (key === "esl" ? " level-esl" : ""),
         "aria-pressed": key === levelInfo.level ? "true" : "false",
+        title: key === "esl" ? "Words and help for English learners" : null,
         text: LEVEL_NAMES[key],
         onclick: function () { if (levelInfo.level !== key) choose(key); }
       });
       row.appendChild(buttons[key]);
     });
-    tracker = makeTracker(gameId, levelInfo, masteryOn, choose, function () { return shown; });
+    tracker = makeTracker(gameId, levelInfo, masteryOn, choose, function () { return shown.filter(function (k) { return k !== "esl"; }); });
     wrap.appendChild(row);
     wrap.appendChild(tracker.box);
     wrap.mastery = tracker;
@@ -216,7 +227,7 @@
   // ---------- Puzzle index: search and filters on the home page ----------
   // Tags come from js/catalog.js. The choices are kept for this browser tab,
   // so they are still there after playing a game and coming back.
-  var SUBJECTS = ["Math", "Language", "Science", "Logic"];
+  var SUBJECTS = ["Math", "Language", "ESL", "Science", "Logic"];
   var FILTER_KEY = "puzzleLab.homeFilters";
   function loadFilters() {
     try { var f = JSON.parse(sessionStorage.getItem(FILTER_KEY) || "null"); if (f) return f; } catch (e) {}

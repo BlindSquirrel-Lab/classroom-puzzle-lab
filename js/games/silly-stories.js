@@ -9,6 +9,7 @@
 //                   Word bank behind a "Show word bank" button.
 //   Intermediate  - adds adverb and past-tense verb. 10 blanks. No word bank.
 //   Challenge     - adds a made-up name, exclamation, -er and -est words. 12 blanks.
+//   ESL           - same as Easy, with everyday stories (content/esl-content.js).
 // Blanks that are not asked keep the story's own word.
 (function () {
   var el = PuzzleLab.el;
@@ -84,7 +85,8 @@
 
   // All stories for this pack and level: built-in ones (unless the teacher turned them
   // off) plus the teacher's own, which go under the theme "From your teacher".
-  function storiesFor(pack, level) {
+  function storiesFor(pack, level, esl) {
+    if (esl) return (window.ESL_CONTENT && window.ESL_CONTENT.stories) || [];
     var mine = PuzzleLab.forLevel(pack.sillyStories.stories, level).map(function (s) {
       return { title: s.title, theme: "From your teacher", story: s.story, teacher: true };
     });
@@ -116,12 +118,14 @@
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 
   function mount(root, pack, levelInfo) {
-    var level = levelInfo.level, story = null, parts = [], asked = [], inputs = [], themeChoice = "", lastTitle = "";
+    // The ESL level plays like Easy, with everyday stories.
+    var esl = levelInfo.level === "esl";
+    var level = esl ? "easy" : levelInfo.level, story = null, parts = [], asked = [], inputs = [], themeChoice = "", lastTitle = "";
     var checking = !!window.WordCheck && pack.sillyStories.checkWords !== false;
     var speech = window.speechSynthesis && window.SpeechSynthesisUtterance && pack.settings.sound !== "never";
 
     root.appendChild(el("p", { class: "how-to", text: "Type a word for each blank. Don't peek at the story! When you're done, press Show my story to see what you made." }));
-    var levels = PuzzleLab.levelPicker("silly-stories", levelInfo, function (lv) { level = lv; newStory(); });
+    var levels = PuzzleLab.levelPicker("silly-stories", levelInfo, function (lv) { esl = lv === "esl"; level = esl ? "easy" : lv; themeChoice = ""; newStory(); });
     root.appendChild(levels);
 
     var themeSel = el("select", { id: "ss-theme", onchange: function () { themeChoice = themeSel.value; newStory(); } });
@@ -132,7 +136,7 @@
     root.appendChild(holder);
 
     function fillThemes() {
-      var all = storiesFor(pack, level), seen = {}, themes = [];
+      var all = storiesFor(pack, level, esl), seen = {}, themes = [];
       all.forEach(function (s) { if (!seen[s.theme]) { seen[s.theme] = true; themes.push(s.theme); } });
       themeSel.innerHTML = "";
       themeSel.appendChild(el("option", { value: "", text: "Any topic" }));
@@ -370,6 +374,7 @@
     tagline: "Fill in words for a funny story",
     settingsKey: "sillyStories",
     levels: LEVELS,
+    esl: true,
     defaultLevel: "easy",
     demoLevel: "easy",
     title: "Silly Stories",
