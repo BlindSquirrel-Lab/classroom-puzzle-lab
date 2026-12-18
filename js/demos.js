@@ -706,4 +706,20 @@
     await d.say("The reason tells you the group.", eslReason(d));
     return "That's Odd One Out! On Medium and Challenge, you also pick what the other three have in common.";
   });
+
+  // ---------- Sudoku ----------
+  Demo.register("sudoku", async function (d) {
+    var p = d.peek(), n = p.n;
+    await d.say("Sudoku: each row, each column and each box (thick lines) needs the numbers 1 to " + n + ", once each.", d.$(".sd-board"));
+    var empty = []; p.givens.forEach(function (v, i) { if (!v) empty.push(i); });
+    for (var k = 0; k < empty.length; k++) {
+      var i = empty[k], cell = d.$('.sd-cell[data-i="' + i + '"]');
+      if (k === 0) await d.say("Tap an empty square. Look at its row, column and box. Which number is missing?", cell);
+      await d.click(cell, k < 2 ? 500 : 150);
+      if (k === 0) await d.say("Then tap the number on the pad.", d.$(".sd-pad"));
+      await d.click(d.$('.sd-pad [data-v="' + p.solution[i] + '"]'), k < 2 ? 500 : 150);
+    }
+    await d.say(d.$(".sd-side .message").textContent, d.$(".sd-side .message"));
+    return "That's Sudoku! Use Notes to pencil in small possible numbers. Expert goes up to 16 by 16 and 18 by 18.";
+  });
 })();

@@ -6,6 +6,7 @@ window.PuzzleCatalog = {
   "word-guess":       { subjects: ["Language", "ESL"],          grades: [3, 8], thinking: true,  words: "spelling, vocabulary, word clues, letters" },
   "category-match":   { subjects: ["Language", "Logic", "ESL"], grades: [3, 8], thinking: true,  words: "vocabulary, sorting, categories, connections, groups" },
   "number-logic":     { subjects: ["Math", "Logic"],     grades: [4, 8], thinking: true,  words: "number grid, no repeats, cages, adding, subtracting, multiplying, dividing" },
+  "sudoku":           { subjects: ["Math", "Logic"],     grades: [3, 12], thinking: true,  words: "sudoku, number grid, no repeats, rows, columns, boxes, logic, 4 by 4, 6 by 6, 9 by 9, 16 by 16, 18 by 18" },
   "fraction-lab":     { subjects: ["Math"],              grades: [4, 6], thinking: false, words: "fractions, equivalent fractions, simplifying, comparing, common denominators, adding and subtracting fractions, mixed numbers" },
   "crossword":        { subjects: ["Language", "ESL"],          grades: [3, 8], thinking: false, words: "vocabulary, spelling, clues" },
   "word-search":      { subjects: ["Language", "ESL"],          grades: [3, 8], thinking: false, words: "spelling, vocabulary, word hunt" },
