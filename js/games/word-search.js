@@ -6,10 +6,13 @@
 //   Easy      - 8x8, about 6 words, across and down only, 3 hints.
 //   Medium    - 10x10, about 8 words, adds diagonals, 2 hints.
 //   Challenge - 12x12, about 10 words, any direction including backwards, no hints.
+//   ESL       - same as Easy, with the English-learner word packs.
+// The other levels also list the Grade 4 to College word packs.
 (function () {
   var el = PuzzleLab.el;
   var ALL_DIRS = [[0, 1], [1, 0], [1, 1], [-1, 1], [0, -1], [-1, 0], [-1, -1], [1, -1]];
   var RULES = {
+    esl:       { size: 8,  count: 6,  dirs: ALL_DIRS.slice(0, 2), hints: 3 },
     easy:      { size: 8,  count: 6,  dirs: ALL_DIRS.slice(0, 2), hints: 3 },
     medium:    { size: 10, count: 8,  dirs: ALL_DIRS.slice(0, 4), hints: 2 },
     challenge: { size: 12, count: 10, dirs: ALL_DIRS,             hints: 0 }
@@ -18,9 +21,12 @@
   var lastList = 0;
 
   function listsFor(pack, level) {
+    var kit = window.WordKit, max = RULES[level].size;
+    if (level === "esl") return kit ? kit.esl.map(function (p) { return { title: p.name, words: kit.listWords(p, { max: max }) }; }) : [];
     var lists = PuzzleLab.forLevel(pack.wordSearch.puzzles, level).map(function (p) { return { title: p.title, words: p.words }; });
     var wg = PuzzleLab.forLevel(pack.wordGuess.words, level).map(function (w) { return w.word; });
     if (wg.length >= 4) lists.push({ title: "Word Guess words", words: wg });
+    if (kit) kit.grades.forEach(function (p) { lists.push({ title: p.name + " words", words: kit.listWords(p, { max: max }) }); });
     return lists;
   }
 
@@ -289,6 +295,7 @@
 
   PuzzleLab.registerGame({
     id: "word-search",
+    esl: true,
     tagline: "Find the hidden words",
     settingsKey: "wordSearch",
     defaultLevel: "easy",

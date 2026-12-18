@@ -644,4 +644,66 @@
     await d.say(msg(d).textContent, msg(d));
     return "That's Place Value Vault! Open 4 of 5 vaults cleanly to win. Challenge adds decimals and fractions.";
   });
+
+  // ---------- ESL games ----------
+  function eslMsg(d) { return d.$(".esl-area .message"); }
+  function eslReason(d) { return d.$(".esl-reason"); }
+
+  Demo.register("sentence-builder", async function (d) {
+    var ans = d.peek().answer;
+    var pic = d.$(".esl-pic");
+    if (pic) await d.say("The picture shows what the sentence is about.", pic);
+    await d.say("The words are mixed up. Find the first part. It starts with a capital letter.", d.$(".esl-bank"));
+    for (var i = 0; i < ans.length; i++) {
+      var t = d.$$(".esl-bank .esl-tile").filter(function (b) { return b.textContent === ans[i]; })[0];
+      await d.click(t, 450);
+    }
+    await d.say("All the words are in the line. Now press Check.", d.button("Check"));
+    await d.click(d.button("Check"));
+    await d.say(eslMsg(d).textContent, eslMsg(d));
+    return "That's Sentence Builder! If a word turns red, tap it to send it back. Medium and Challenge use one word per tile.";
+  });
+
+  Demo.register("listen-tap", async function (d) {
+    var word = d.peek().word;
+    await d.say("Press Listen to hear a word. Turn your sound on.", d.$(".esl-play"));
+    await d.click(d.$(".esl-play"));
+    await d.say("The word was \"" + word + "\". Tap the picture that matches.", d.$(".esl-pics"));
+    await d.click(d.$('.esl-choice[data-word="' + word + '"]'));
+    await d.say(eslMsg(d).textContent, eslMsg(d));
+    await d.say("Press Slow to hear the word more slowly.");
+    return "That's Listen and Tap! Medium hides the words under the pictures. Challenge plays two words that sound almost the same.";
+  });
+
+  Demo.register("fix-mistake", async function (d) {
+    var p = d.peek();
+    await d.say("Two sentences. One of them has a mistake.", d.$(".esl-stage"));
+    await d.say("Read both. Which one sounds right?");
+    await d.click(d.$('.esl-sentence[data-ok="1"]'));
+    await d.say(eslMsg(d).textContent, eslMsg(d));
+    await d.say("The reason explains the rule.", eslReason(d));
+    return "That's Fix the Mistake! On Medium and Challenge, you tap the wrong word, then pick the right one.";
+  });
+
+  Demo.register("verb-tense", async function (d) {
+    var it = d.peek().item;
+    await d.say("Read the sentence. The verb is missing.", d.$(".esl-paper"));
+    var mark = d.$(".esl-mark");
+    if (mark) await d.say("\"" + it[4] + "\" is a time clue. It tells you when.", mark);
+    var right = d.$$(".esl-bank .esl-tile").filter(function (b) { return it[2].indexOf(b.textContent) !== -1; })[0];
+    await d.say("Pick the verb that fits that time.", d.$(".esl-bank"));
+    await d.click(right);
+    await d.say(eslMsg(d).textContent, eslReason(d));
+    return "That's Verb Tense Sort! Medium has no highlighted clue. On Challenge, you type the verb yourself.";
+  });
+
+  Demo.register("odd-one-out", async function (d) {
+    var it = d.peek().item;
+    await d.say("Three of these words go together. One does not.", d.$(".esl-odd"));
+    await d.say("Ask yourself: what group could three of them be in?");
+    await d.click(d.$$(".esl-odd .esl-tile").filter(function (b) { return b.textContent === it[1]; })[0]);
+    await d.say(eslMsg(d).textContent, eslMsg(d));
+    await d.say("The reason tells you the group.", eslReason(d));
+    return "That's Odd One Out! On Medium and Challenge, you also pick what the other three have in common.";
+  });
 })();

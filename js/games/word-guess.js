@@ -5,10 +5,14 @@
 //   Easy      - 7 tries, the clue shows right away, the first letter is given.
 //   Medium    - 6 tries, clue and letter hints when you ask.
 //   Challenge - 6 tries, no hints. The clue shows at the end.
+//   ESL       - same help as Easy, with English-learner words (content/word-packs.js).
+// The Words menu also has the Grade 4 to College packs. Words from a pack show
+// a word card (meaning, example, Hear it, Google link) when the round ends.
 (function () {
   var el = PuzzleLab.el;
   var LENGTHS = [4, 5, 6, 7];
   var RULES = {
+    esl:       { tries: 7, clueAtStart: true,  firstLetter: true,  hints: true },
     easy:      { tries: 7, clueAtStart: true,  firstLetter: true,  hints: true },
     medium:    { tries: 6, clueAtStart: false, firstLetter: false, hints: true },
     challenge: { tries: 6, clueAtStart: false, firstLetter: false, hints: false }
@@ -44,7 +48,7 @@
     var answer, guesses, current, done, clueShown, revealed;
 
     root.appendChild(el("p", { class: "how-to", text: "Guess the hidden word. Type a word and press Enter. The colors tell you how close you are." }));
-    var levels = PuzzleLab.levelPicker("word-guess", levelInfo, function (lv) { level = lv; rules = RULES[lv]; setupLevel(); });
+    var levels = PuzzleLab.levelPicker("word-guess", levelInfo, function (lv) { level = lv; rules = RULES[lv]; fillMenu(); setupLevel(); });
     root.appendChild(levels);
 
     var lengthRow = el("div", { class: "button-row", role: "group", "aria-label": "Word length" });
@@ -57,19 +61,43 @@
     root.appendChild(lengthRow);
 
     // Word sets: words with a "theme" (like "Christmas") can be played on their own.
+    // The built-in packs are listed too: ESL packs at the ESL level, grade packs at the others.
     var themes = [];
     all.forEach(function (w) { if (w.theme && themes.indexOf(w.theme) === -1) themes.push(w.theme); });
     var theme = "";
+    var kit = window.WordKit;
+    function packFor(value) {
+      if (!kit || value.indexOf("pack:") !== 0) return null;
+      var id = value.slice(5);
+      return kit.esl.concat(kit.grades).filter(function (p) { return p.id === id; })[0] || null;
+    }
     var themePicker = el("select", { id: "wg-theme", onchange: function () {
       if (!done && guesses && guesses.length) levels.mastery.result(false);
       theme = themePicker.value; usedWords = {}; setupLevel();
-    } }, [el("option", { value: "", text: "All words" })].concat(themes.map(function (t) { return el("option", { value: t, text: t }); })));
-    var themeWrap = el("div", { class: "select-wrap", hidden: !themes.length }, [el("label", { class: "label", for: "wg-theme", text: "Words:" }), themePicker]);
+    } });
+    function fillMenu() {
+      themePicker.innerHTML = "";
+      var opts = [];
+      if (level === "esl") {
+        (kit ? kit.esl : []).forEach(function (p) { opts.push([ "pack:" + p.id, p.name ]); });
+      } else {
+        opts.push(["", "All words"]);
+        themes.forEach(function (t) { opts.push([t, t]); });
+        (kit ? kit.grades : []).forEach(function (p) { opts.push(["pack:" + p.id, p.name + " words"]); });
+      }
+      opts.forEach(function (o) { themePicker.appendChild(el("option", { value: o[0], text: o[1] })); });
+      if (!opts.some(function (o) { return o[0] === theme; })) { theme = opts.length ? opts[0][0] : ""; usedWords = {}; }
+      themePicker.value = theme;
+      themeWrap.hidden = opts.length < 2;
+    }
+    var themeWrap = el("div", { class: "select-wrap" }, [el("label", { class: "label", for: "wg-theme", text: "Words:" }), themePicker]);
     root.appendChild(themeWrap);
+    fillMenu();
 
     var noWords = el("p", { class: "empty-note", hidden: true });
     var board = el("div", { class: "wg-board", "aria-live": "off" });
     var hintBox = el("div", { class: "wg-hint", hidden: true });
+    var cardBox = el("div", { class: "wg-card" });
     var message = el("div", { class: "message", role: "status", "aria-live": "polite" });
     var triesNote = el("p", { class: "how-to" });
     var enterBtn = el("button", { type: "button", class: "btn wg-enter", text: "Enter", "aria-label": "Enter: check my guess", onclick: function () { press("ENTER"); } });
@@ -98,7 +126,7 @@
     // Two columns on wide screens (board left, keyboard right) so it fits a Chromebook without scrolling.
     var layout = el("div", { class: "wg-layout" }, [
       el("div", { class: "wg-main" }, [board, legend]),
-      el("div", { class: "wg-side" }, [triesNote, message, hintBox, el("div", { class: "button-row" }, [enterBtn, hintBtn, revealBtn, newBtn]), keyboard])
+      el("div", { class: "wg-side" }, [triesNote, message, hintBox, cardBox, el("div", { class: "button-row" }, [enterBtn, hintBtn, revealBtn, newBtn]), keyboard])
     ]);
     root.appendChild(layout);
 
@@ -117,7 +145,8 @@
 
     // Pick the words for this level and turn length buttons on or off.
     function setupLevel() {
-      var words = PuzzleLab.forLevel(all, level).filter(function (w) { return !theme || w.theme === theme; });
+      var pk = packFor(theme);
+      var words = pk ? kit.guessWords(pk) : PuzzleLab.forLevel(all, level).filter(function (w) { return !theme || w.theme === theme; });
       LENGTHS.forEach(function (n) {
         byLength[n] = words.filter(function (w) { return w.word.length === n; });
         lengthButtons[n].disabled = byLength[n].length === 0;
@@ -154,6 +183,7 @@
     function newGame() {
       answer = chooseWord();
       guesses = []; current = ""; done = false; revealed = {};
+      cardBox.innerHTML = "";
       clueShown = rules.clueAtStart && !!answer.hint;
       if (rules.firstLetter) revealed[0] = true;
       LENGTHS.forEach(function (n) { lengthButtons[n].setAttribute("aria-pressed", n === length ? "true" : "false"); });
@@ -281,6 +311,7 @@
     }
 
     function showAnswer() {
+      if (answer.card && kit) { hintBox.hidden = true; cardBox.innerHTML = ""; cardBox.appendChild(kit.wordCard(answer.card)); return; }
       if (answer.hint) { hintBox.textContent = answer.word + ": " + answer.hint; hintBox.hidden = false; }
     }
 
@@ -315,6 +346,7 @@
 
   PuzzleLab.registerGame({
     id: "word-guess",
+    esl: true,
     tagline: "Find the hidden word",
     settingsKey: "wordGuess",
     defaultLevel: "medium",

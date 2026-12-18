@@ -8,6 +8,7 @@
 //               Pigpen shows the grid key instead of the symbol list.
 //   Challenge - two-sentence messages with a short clue, no hints. Caesar: crack the key with
 //               letter counts and short words. Also "Make a code" for a partner.
+//   ESL       - same help as Easy, with short everyday English sentences.
 (function () {
   var el = PuzzleLab.el;
   var A = 65, ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
@@ -110,7 +111,9 @@
   // ---------- The game ----------
   function mount(root, pack, levelInfo) {
     var cfg = pack.cipherLab || { codes: ["caesar", "atbash", "pigpen"], messages: [], useOnlyMyMessages: false };
-    var level = levelInfo.level;
+    // The ESL level plays like Easy, with English-learner messages.
+    var esl = levelInfo.level === "esl";
+    var level = esl ? "easy" : levelInfo.level;
     var codes = cfg.codes.filter(function (c) { return CODES[c]; });
     if (!codes.length) codes = ["caesar"];
     var code = codes[0];
@@ -122,7 +125,7 @@
     var used = {};
 
     root.appendChild(el("p", { class: "how-to", text: "Crack the secret message! Use the code key to turn each code letter back into a real letter." }));
-    var levels = PuzzleLab.levelPicker("cipher-lab", levelInfo, function (lv) { level = lv; mode = "crack"; drawModeRow(); newMessage(); });
+    var levels = PuzzleLab.levelPicker("cipher-lab", levelInfo, function (lv) { esl = lv === "esl"; level = esl ? "easy" : lv; mode = "crack"; used = {}; drawModeRow(); newMessage(); });
     root.appendChild(levels);
 
     var codeRow = el("div", { class: "button-row cl-codes", role: "group", "aria-label": "Code" });
@@ -424,6 +427,7 @@
 
     // ---------- Messages ----------
     function pool() {
+      if (esl) return ((window.ESL_CONTENT && window.ESL_CONTENT.cipher) || BUILT_IN.easy).map(function (m) { return { text: m[0], clue: m[1] }; });
       var mine = PuzzleLab.forLevel(cfg.messages || [], level).map(function (m) { return { text: m.text, clue: m.clue }; });
       var built = BUILT_IN[level].map(function (m) { return typeof m === "string" ? { text: m, clue: "" } : { text: m[0], clue: m[1] }; });
       if (cfg.useOnlyMyMessages && mine.length) return mine;
@@ -794,6 +798,7 @@
     id: "cipher-lab",
     tagline: "Crack secret codes",
     settingsKey: "cipherLab",
+    esl: true,
     defaultLevel: "easy",
     demoLevel: "easy",
     title: "Cipher Lab",

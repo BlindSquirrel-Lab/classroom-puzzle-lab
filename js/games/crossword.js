@@ -6,9 +6,12 @@
 //   Easy      - about 6 words, word bank shown, first letters filled in, 3 reveals.
 //   Medium    - about 8 words, 2 reveals, Check marks wrong letters.
 //   Challenge - up to 12 words, no reveals, Check only says how many are wrong.
+//   ESL       - same help as Easy, with the English-learner word packs.
+// The other levels also list the Grade 4 to College word packs.
 (function () {
   var el = PuzzleLab.el;
   var RULES = {
+    esl:       { count: 6,  maxSize: 10, firstLetters: true,  bank: true,  reveals: 3, check: "mark" },
     easy:      { count: 6,  maxSize: 10, firstLetters: true,  bank: true,  reveals: 3, check: "mark" },
     medium:    { count: 8,  maxSize: 12, firstLetters: false, bank: false, reveals: 2, check: "mark" },
     challenge: { count: 12, maxSize: 14, firstLetters: false, bank: false, reveals: 0, check: "count" }
@@ -17,12 +20,16 @@
 
   // All word lists for a level: the teacher's crossword lists, then Word Guess words with clues.
   function listsFor(pack, level) {
+    var kit = window.WordKit, max = RULES[level].maxSize;
+    function fromPack(p, title) { return { title: title, words: kit.listWords(p, { clues: true, phrases: level === "esl", max: max }) }; }
+    if (level === "esl") return kit ? kit.esl.map(function (p) { return fromPack(p, p.name); }) : [];
     var lists = PuzzleLab.forLevel(pack.crossword.puzzles, level).map(function (p) {
       return { title: p.title, words: p.words };
     });
     var wg = PuzzleLab.forLevel(pack.wordGuess.words, level).filter(function (w) { return w.hint; })
       .map(function (w) { return { word: w.word, clue: w.hint }; });
     if (wg.length >= 4) lists.push({ title: "Word Guess words", words: wg });
+    if (kit) kit.grades.forEach(function (p) { lists.push(fromPack(p, p.name + " words")); });
     return lists;
   }
 
@@ -112,6 +119,7 @@
 
   PuzzleLab.registerGame({
     id: "crossword",
+    esl: true,
     tagline: "Fill in words from clues",
     settingsKey: "crossword",
     defaultLevel: "easy",
