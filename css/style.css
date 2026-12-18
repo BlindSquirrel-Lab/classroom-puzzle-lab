@@ -1338,3 +1338,36 @@ body.one-game .back-link, body.one-game .teacher-link, body.one-game .skip-link 
 .esl-input { font: inherit; font-size: 1.2rem; min-height: 48px; padding: 6px 12px; border: 2px solid var(--border); border-radius: var(--radius); background: var(--bg); color: var(--text); }
 .esl-groups { display: flex; flex-direction: column; gap: 8px; width: 100%; align-items: center; }
 @media (max-width: 600px) { .esl-pics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------- Sudoku ---------- */
+.sd-layout { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; justify-content: center; }
+.sd-board-wrap { max-width: 100%; overflow-x: auto; }
+.sd-board { --sd-cell: min(60px, calc((100vw - 40px) / 4)); display: grid; margin: 8px auto; border: 4px solid var(--text); width: max-content; background: var(--bg); outline: none; }
+.sd-board:focus-visible { box-shadow: 0 0 0 3px var(--focus); }
+.sd-board.size-6  { --sd-cell: min(54px, calc((100vw - 40px) / 6)); }
+.sd-board.size-9  { --sd-cell: min(50px, calc((100vw - 40px) / 9)); }
+.sd-board.size-16 { --sd-cell: min(36px, calc((100vw - 40px) / 16)); }
+.sd-board.size-18 { --sd-cell: min(33px, calc((100vw - 40px) / 18)); }
+.sd-cell { width: var(--sd-cell); height: var(--sd-cell); display: flex; align-items: center; justify-content: center; border: 1px solid var(--border); font-size: calc(var(--sd-cell) * 0.5); font-weight: 600; color: var(--primary); cursor: pointer; position: relative; user-select: none; }
+.sd-board.size-16 .sd-cell, .sd-board.size-18 .sd-cell { font-size: calc(var(--sd-cell) * 0.42); }
+.sd-cell.box-right { border-right: 3px solid var(--text); }
+.sd-cell.box-bottom { border-bottom: 3px solid var(--text); }
+.sd-cell.given { color: var(--text); font-weight: 800; background: var(--surface); }
+.sd-cell.near { background: var(--surface-2); }
+.sd-cell.same { background: #fff1c2; color: #111418; }
+.sd-cell.selected { background: var(--surface-2); box-shadow: inset 0 0 0 3px var(--selected); }
+.sd-cell.conflict { color: var(--bad); background: var(--bad-bg); }
+.sd-cell.wrong { color: var(--bad); background: var(--bad-bg); text-decoration: underline wavy; }
+.sd-board.solved { border-color: var(--good); }
+.sd-mini { font-size: max(9px, calc(var(--sd-cell) * 0.2)); font-weight: 600; color: var(--text-soft); line-height: 1.05; text-align: center; padding: 1px; word-spacing: 1px; }
+.sd-board.notes-mode .sd-cell.selected { box-shadow: inset 0 0 0 3px var(--tangerine); }
+.sd-side { width: 360px; max-width: 100%; }
+.sd-pad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 10px 0; }
+.sd-pad.size-4 { grid-template-columns: repeat(5, 1fr); }
+.sd-pad.size-6, .sd-pad.size-9 { grid-template-columns: repeat(5, 1fr); }
+.sd-pad.size-16, .sd-pad.size-18 { grid-template-columns: repeat(6, 1fr); }
+.sd-pad .btn { min-width: 0; font-size: 1.2rem; padding: 8px 0; }
+.sd-pad .btn.used-up { opacity: 0.4; }
+.sd-pad .sd-erase { font-size: 1rem; }
+.sd-sizes, .sd-tools { justify-content: center; }
+.sd-rule { margin-top: 4px; }
